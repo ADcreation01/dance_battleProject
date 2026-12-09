@@ -1,0 +1,32 @@
+# The free Supabase plan pauses a project after a week with no activity. This asks the app's health
+# route once a day; the route runs one database query. Set the repository variable APP_URL
+# (Settings > Secrets and variables > Actions > Variables), for example
+# https://battlekrew.<account>.workers.dev, with no trailing slash.
+name: Keep alive
+
+on:
+  schedule:
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    name: Ask /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the variable is set
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "Set the APP_URL variable to the app's address first." >&2
+            exit 1
+          fi
+      - name: Ping
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+        run: curl --fail --silent --show-error --retry 3 --retry-delay 10 "$APP_URL/api/health"

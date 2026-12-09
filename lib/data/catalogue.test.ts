@@ -1,0 +1,100 @@
+import { describe, expect, it } from "vitest";
+import { shortName, toCatalogue } from "./catalogue";
+
+const now = Date.parse("2026-12-09T00:00:00Z");
+const event = (over = {}) => ({
+  id: "e1",
+  organizer_id: "o1",
+  title: "Winter Clash 2026",
+  slug: "winter-clash-2026",
+  venue: "Hall",
+  city: "Bengaluru",
+  starts_at: "2026-12-26T05:30:00Z",
+  ends_at: "2026-12-26T15:30:00Z",
+  status: "published",
+  ...over,
+});
+const category = (over = {}) => ({
+  id: "c1",
+  event_id: "e1",
+  name: "1v1 Breaking",
+  format: "1v1",
+  entry_size: 1,
+  price_paise: 30000,
+  capacity: 64,
+  closes_at: "2026-12-25T12:00:00Z",
+  ...over,
+});
+const build = (events = [event()], categories = [category()], taken = {}) =>
+  toCatalogue({ events, categories, organizers: [{ id: "o1", name: "Stage Night" }], taken, now });
+
+describe("EVT-3 events and categories from the database", () => {
+  it("shows a published event as upcoming, with the organizer and its categories", () => {
+    const { events, categories } = build();
+    expect(events[0]).toMatchObject({
+      id: "e1",
+      name: "Winter Clash 2026",
+      shortName: "Winter Clash",
+      status: "upcoming",
+      organizer: { name: "Stage Night", verified: true },
+    });
+    expect(categories[0]).toMatchObject({ id: "c1", eventId: "e1", pricePaise: 30000 });
+  });
+
+  it("maps live and done, and treats a published event that already ended as past", () => {
+    const { events } = build([
+      event({ id: "a", status: "live" }),
+      event({ id: "b", status: "done" }),
+      event({ id: "c", ends_at: "2026-11-01T00:00:00Z", starts_at: "2026-11-01T00:00:00Z" }),
+    ]);
+    expect(events.map((e) => e.status)).toEqual(["live", "past", "past"]);
+  });
+
+  it("leaves out drafts and cancelled events, and the categories of events it left out", () => {
+    const { events, categories } = build(
+      [event({ id: "d", status: "draft" }), event({ id: "x", status: "cancelled" }), event()],
+      [category({ id: "c9", event_id: "d" }), category()],
+    );
+    expect(events.map((e) => e.id)).toEqual(["e1"]);
+    expect(categories.map((c) => c.id)).toEqual(["c1"]);
+  });
+
+  it("counts seats from approved entries and never goes below zero", () => {
+    expect(build(undefined, undefined, { c1: 10 }).categories[0]!.seatsLeft).toBe(54);
+    expect(build(undefined, undefined, { c1: 90 }).categories[0]!.seatsLeft).toBe(0);
+  });
+
+  it("marks a team category with its size", () => {
+    const c = build(undefined, [category({ format: "crew", entry_size: 5 })]).categories[0]!;
+    expect(c).toMatchObject({ perCrew: true, teamSize: 5 });
+  });
+
+  it("drops only a trailing year from the short name", () => {
+    expect(shortName("Cypher City Vol.3")).toBe("Cypher City Vol.3");
+    expect(shortName("Winter Clash 2026")).toBe("Winter Clash");
+  });
+});
+
+describe("PUB-1 lists", () => {
+  it("orders upcoming soonest first and past newest first", async () => {
+    const { eventsByStatus } = await import("./catalogue");
+    const { events } = build([
+      event({ id: "b", starts_at: "2026-12-30T00:00:00Z", ends_at: "2026-12-30T10:00:00Z" }),
+      event({ id: "a", starts_at: "2026-12-26T00:00:00Z", ends_at: "2026-12-26T10:00:00Z" }),
+      event({ id: "p1", starts_at: "2026-10-01T00:00:00Z", ends_at: "2026-10-01T10:00:00Z" }),
+      event({ id: "p2", starts_at: "2026-11-01T00:00:00Z", ends_at: "2026-11-01T10:00:00Z" }),
+    ]);
+    expect(eventsByStatus(events, "upcoming").map((e) => e.id)).toEqual(["a", "b"]);
+    expect(eventsByStatus(events, "past").map((e) => e.id)).toEqual(["p2", "p1"]);
+  });
+
+  it("finds the lowest price of an event, or null with no categories", async () => {
+    const { lowestPrice } = await import("./catalogue");
+    const { categories } = build(undefined, [
+      category(),
+      category({ id: "c2", price_paise: 20000 }),
+    ]);
+    expect(lowestPrice(categories, "e1")).toBe(20000);
+    expect(lowestPrice(categories, "nope")).toBeNull();
+  });
+});

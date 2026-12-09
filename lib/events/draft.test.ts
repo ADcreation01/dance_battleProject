@@ -1,0 +1,148 @@
+import { describe, expect, it } from "vitest";
+import {
+  canDeleteEvent,
+  capacityIssue,
+  changeFormat,
+  emptyDraft,
+  generateEventCode,
+  istToUtc,
+  newCategory,
+  priceToPaise,
+  publishIssues,
+  registrationOpen,
+} from "./draft";
+import { formatOrder, templates } from "./templates";
+
+const ready = () => ({
+  ...emptyDraft(),
+  title: "Winter Clash",
+  poster: "poster.jpg",
+  date: "2026-12-26",
+  venue: "Koramangala Indoor Stadium",
+  upiId: "stagenight@okhdfcbank",
+  categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-24" }],
+});
+
+describe("EVT-2 format templates", () => {
+  it("has a template for every format", () => {
+    for (const format of formatOrder) expect(templates[format]).toBeDefined();
+  });
+
+  it("pre-fills entry size, rounds, judges, method and criteria", () => {
+    expect(newCategory("crew", "x")).toMatchObject({ entrySize: 5, rounds: 3, method: "vote" });
+    expect(newCategory("solo_stage", "x").criteria).toHaveLength(5);
+    expect(newCategory("solo_stage", "x")).toMatchObject({ method: "score", judges: 3 });
+    expect(newCategory("workshop", "x")).toMatchObject({ method: "none", judges: 0 });
+  });
+
+  it("does not share the criteria list with the template, so editing one category stays local", () => {
+    const a = newCategory("solo_stage", "a");
+    a.criteria.push("Extra");
+    expect(templates.solo_stage.criteria).toHaveLength(5);
+  });
+
+  it("keeps price, limits and a typed name when the format changes", () => {
+    const typed = { ...newCategory("1v1", "c"), name: "Open 1v1", priceRupees: 300, capacity: 64 };
+    expect(changeFormat(typed, "2v2")).toMatchObject({
+      name: "Open 1v1",
+      priceRupees: 300,
+      capacity: 64,
+      entrySize: 2,
+    });
+    const plain = { ...newCategory("1v1", "c"), priceRupees: 300 };
+    expect(changeFormat(plain, "crew").name).toBe("Crew battle");
+  });
+});
+
+describe("EVT-1 publish needs poster, date, venue, a category and a payment method", () => {
+  it("passes a complete draft", () => {
+    expect(publishIssues(ready())).toEqual([]);
+  });
+
+  it("lists each thing that is missing, in plain words", () => {
+    const issues = publishIssues({ ...emptyDraft() });
+    expect(issues).toEqual(
+      expect.arrayContaining([
+        "Add a poster.",
+        "Choose the event date.",
+        "Add the venue.",
+        "Add at least one category.",
+        "Add a payment method: your UPI ID.",
+      ]),
+    );
+  });
+
+  it("checks the UPI ID has the name@bank shape", () => {
+    const draft = ready();
+    draft.upiId = "stagenight";
+    expect(publishIssues(draft)).toEqual(["Enter a valid UPI ID, like name@bank."]);
+  });
+
+  it("asks for a close date and rejects one after the event", () => {
+    const draft = ready();
+    draft.categories[0]!.closesOn = "";
+    expect(publishIssues(draft)[0]).toMatch(/close date/);
+    draft.categories[0]!.closesOn = "2026-12-27";
+    expect(publishIssues(draft)[0]).toMatch(/closes after the event/);
+  });
+});
+
+describe("EVT-3 registration closes by date or when full", () => {
+  const category = { closesOn: "2026-12-24", capacity: 10 };
+  // 24 Dec 2026, 23:00 IST is 17:30 UTC.
+  it("is open until the end of the close date in IST", () => {
+    expect(registrationOpen(category, 3, new Date("2026-12-24T17:30:00Z"))).toBe(true);
+    expect(registrationOpen(category, 3, new Date("2026-12-24T18:31:00Z"))).toBe(false);
+  });
+
+  it("closes when the seats are gone", () => {
+    expect(registrationOpen(category, 10, new Date("2026-12-01T00:00:00Z"))).toBe(false);
+  });
+});
+
+describe("EVT-5 delete or cancel", () => {
+  it("allows delete only before the first registration", () => {
+    expect(canDeleteEvent(0)).toBe(true);
+    expect(canDeleteEvent(1)).toBe(false);
+  });
+});
+
+describe("EVT-4 event code", () => {
+  it("is 6 digits and never one already taken", () => {
+    const code = generateEventCode(new Set(), () => 0);
+    expect(code).toBe("100000");
+    expect(
+      generateEventCode(
+        new Set(["100000"]),
+        (() => {
+          let n = 0;
+          return () => (n++ === 0 ? 0 : 0.5);
+        })(),
+      ),
+    ).toMatch(/^\d{6}$/);
+  });
+
+  it("gives up with a clear error when no code is free", () => {
+    expect(() => generateEventCode(new Set(["100000"]), () => 0)).toThrow(/free event code/);
+  });
+});
+
+describe("dates and money", () => {
+  it("converts IST to UTC", () => {
+    expect(istToUtc("2026-12-26", "11:00")).toBe("2026-12-26T05:30:00.000Z");
+  });
+
+  it("stores money as whole paise", () => {
+    expect(priceToPaise(300)).toBe(30000);
+    expect(priceToPaise(499.99)).toBe(49999);
+  });
+});
+
+describe("EVT-3 changing seats after people have registered", () => {
+  it("allows more seats, and the same, but not fewer than registered", () => {
+    expect(capacityIssue(64, 52)).toBeNull();
+    expect(capacityIssue(52, 52)).toBeNull();
+    expect(capacityIssue(40, 52)).toMatch(/52 people/);
+    expect(capacityIssue(0, 0)).toMatch(/whole number/);
+  });
+});

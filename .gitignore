@@ -1,0 +1,23 @@
+# dependencies and build output
+node_modules/
+.next/
+.open-next/
+.wrangler/
+coverage/
+playwright-report/
+test-results/
+*.tsbuildinfo
+next-env.d.ts
+
+# secrets
+.env*
+.dev.vars*
+*.pem
+
+# local only
+.claude/settings.local.json
+dot-claude-folder.zip
+.DS_Store
+*.log
+
+e2e/.auth/

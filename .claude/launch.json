@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "workers-preview",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["exec", "opennextjs-cloudflare", "preview", "--port", "8787"],
+      "port": 8787
+    },
+    {
+      "name": "dev",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": ["dev"],
+      "port": 3000
+    }
+  ]
+}

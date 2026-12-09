@@ -1,0 +1,10 @@
+# Flat node_modules: the OpenNext build cannot copy pnpm's symlinks on Windows without
+# Developer Mode.
+nodeLinker: hoisted
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - supabase
+  - unrs-resolver
+  - workerd

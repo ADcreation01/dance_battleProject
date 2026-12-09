@@ -1,0 +1,52 @@
+# Applies the migrations in supabase/migrations to a hosted Supabase project. This is the only way
+# migrations reach staging or production (see CLAUDE.md).
+#
+# - A change to the migrations that lands on main goes to STAGING by itself.
+# - PRODUCTION runs only when someone starts it by hand, picks "production", and the `production`
+#   environment's required reviewer approves. Set that reviewer in GitHub: Settings > Environments.
+#
+# Each environment needs this secret and variable (Settings > Environments > <name>):
+#   secret   SUPABASE_ACCESS_TOKEN   a personal access token from the Supabase dashboard
+#   secret   SUPABASE_DB_PASSWORD    the project's database password
+#   variable SUPABASE_PROJECT_REF    the project reference (the code in the project URL)
+name: Migrate database
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "supabase/migrations/**"
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Which hosted project to migrate
+        type: choice
+        options: [staging, production]
+        default: staging
+
+concurrency:
+  group: migrate-${{ inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  migrate:
+    name: Migrate ${{ inputs.target || 'staging' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: ${{ inputs.target || 'staging' }}
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+      - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+      - name: Show what will run
+        run: supabase db push --dry-run
+      - name: Apply the migrations
+        run: supabase db push

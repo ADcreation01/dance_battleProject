@@ -1,0 +1,60 @@
+// Test data goes straight into the local database with the service role key. That key lives only in
+// test code and never reaches the app (project security rule).
+import { createClient } from "@supabase/supabase-js";
+import { e2eEnv } from "./env";
+
+export const ids = {
+  event: "5eed0000-0000-4000-8000-0000000000e1",
+  solo: "5eed0000-0000-4000-8000-0000000000c3",
+  oneVone: "5eed0000-0000-4000-8000-0000000000c1",
+  organizerUser: "5eed0000-0000-4000-8000-000000000001",
+  dancerUser: "5eed0000-0000-4000-8000-000000000002",
+} as const;
+
+export function admin() {
+  const env = e2eEnv();
+  return createClient(env.supabaseUrl, env.serviceKey, { auth: { persistSession: false } });
+}
+
+const some = "00000000-0000-0000-0000-000000000000";
+
+/** The extra judges some tests add. Fixed ids, so a test can clear them and a rerun finds them. */
+export const extraJudgeId = (n: number) => `e2e10000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+/** Takes the extra judges off the event, so a bracket test starts with one judge again. */
+export async function removeExtraJudges() {
+  const { error } = await admin()
+    .from("event_staff")
+    .delete()
+    .eq("event_id", ids.event)
+    .like("invited_email", "e2e-judge-%");
+  if (error) throw new Error(`Could not clear extra judges: ${error.message}`);
+}
+
+/** Clears what earlier tests did to the seeded event: entries, battles, scores and live state. */
+export async function resetActivity() {
+  const db = admin();
+  const wipe = async (table: string, column = "id") => {
+    const { error } = await db.from(table).delete().neq(column, some);
+    if (error) throw new Error(`Could not clear ${table}: ${error.message}`);
+  };
+  await removeExtraJudges();
+  await wipe("live_state", "event_id");
+  await wipe("stages"); // takes battles, rounds and votes with it
+  await wipe("entries"); // takes payments, tickets, scores and decisions with it
+  const { error } = await db
+    .from("categories")
+    .update({ results_mode: "none" })
+    .eq("event_id", ids.event);
+  if (error) throw new Error(error.message);
+}
+
+/** Returns the data, or throws with the database's message so a test never runs on half data. */
+export async function must<T>(
+  result: PromiseLike<{ data: T; error: { message: string } | null }>,
+): Promise<NonNullable<T>> {
+  const { data, error } = await result;
+  if (error) throw new Error(error.message);
+  if (data === null || data === undefined) throw new Error("The database returned nothing.");
+  return data as NonNullable<T>;
+}

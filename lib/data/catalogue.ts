@@ -1,0 +1,138 @@
+// Events and categories as the screens use them (MockEvent and MockCategory), built from what the
+// database returns. The database has no schedule, judge line-up, styles or poster art yet, so those
+// stay empty in the live app and the screens hide them: the PRD does not say where they come from.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { EventStatus, MockCategory, MockEvent } from "@/lib/mock/data";
+import { formatLabels } from "@/lib/mock/data";
+import type { Database } from "@/lib/supabase/types";
+
+export type EventRow = {
+  id: string;
+  organizer_id: string;
+  title: string;
+  slug: string;
+  venue: string | null;
+  city: string | null;
+  starts_at: string | null;
+  ends_at: string | null;
+  status: string;
+};
+
+export type CategoryRow = {
+  id: string;
+  event_id: string;
+  name: string;
+  format: string;
+  entry_size: number;
+  price_paise: number;
+  capacity: number;
+  closes_at: string;
+};
+
+export type Catalogue = { events: MockEvent[]; categories: MockCategory[] };
+
+/** "Winter Clash 2026" stays whole; the short name only drops a trailing year. */
+export const shortName = (title: string) => title.replace(/\s+20\d\d$/, "");
+
+function eventStatus(row: EventRow, now: number): MockEvent["status"] {
+  if (row.status === "live") return "live";
+  if (row.status === "done") return "past";
+  const end = Date.parse(row.ends_at ?? row.starts_at ?? "");
+  return Number.isFinite(end) && end < now ? "past" : "upcoming";
+}
+
+export function toCatalogue(input: {
+  events: readonly EventRow[];
+  categories: readonly CategoryRow[];
+  organizers: readonly { id: string; name: string }[];
+  /** Approved entries per category, from public_entries. */
+  taken: Readonly<Record<string, number>>;
+  now?: number;
+}): Catalogue {
+  const now = input.now ?? Date.now();
+  const names = new Map(input.organizers.map((o) => [o.id, o.name]));
+  const events: MockEvent[] = input.events
+    .filter((row) => row.status !== "draft" && row.status !== "cancelled")
+    .map((row, index) => ({
+      id: row.id,
+      slug: row.slug,
+      name: row.title,
+      shortName: shortName(row.title),
+      status: eventStatus(row, now),
+      startsAt: row.starts_at ?? row.ends_at ?? new Date(now).toISOString(),
+      endsAt: row.ends_at ?? row.starts_at ?? new Date(now).toISOString(),
+      city: row.city ?? "",
+      venue: row.venue ?? "",
+      organizer: {
+        name: names.get(row.organizer_id) ?? "Organizer",
+        verified: names.has(row.organizer_id),
+      },
+      styles: [],
+      art: index % 2 === 0 ? "primary" : "secondary",
+      judges: [],
+      schedule: [],
+    }));
+  const known = new Set(events.map((e) => e.id));
+  const categories: MockCategory[] = input.categories
+    .filter((row) => known.has(row.event_id))
+    .map((row) => {
+      const format = (row.format in formatLabels ? row.format : "1v1") as MockCategory["format"];
+      return {
+        id: row.id,
+        eventId: row.event_id,
+        name: row.name,
+        format,
+        about: formatLabels[format],
+        pricePaise: row.price_paise,
+        ...(row.entry_size > 1 ? { perCrew: true, teamSize: row.entry_size } : {}),
+        capacity: row.capacity,
+        seatsLeft: Math.max(0, row.capacity - (input.taken[row.id] ?? 0)),
+        closesAt: row.closes_at,
+      };
+    });
+  return { events, categories };
+}
+
+/** Reads the public rows. Works with the browser client, a logged-in server client or the anonymous one. */
+export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Catalogue | null> {
+  const [events, categories, organizers, entries] = await Promise.all([
+    db
+      .from("events")
+      .select("id, organizer_id, title, slug, venue, city, starts_at, ends_at, status"),
+    db
+      .from("categories")
+      .select("id, event_id, name, format, entry_size, price_paise, capacity, closes_at")
+      .order("position"),
+    db.from("public_organizers").select("id, name"),
+    db.from("public_entries").select("category_id").eq("status", "approved"),
+  ]);
+  if (events.error || categories.error || organizers.error || entries.error) return null;
+  const taken: Record<string, number> = {};
+  for (const row of entries.data) {
+    if (row.category_id) taken[row.category_id] = (taken[row.category_id] ?? 0) + 1;
+  }
+  return toCatalogue({
+    events: events.data,
+    categories: categories.data,
+    organizers: organizers.data.flatMap((o) =>
+      o.id && o.name ? [{ id: o.id, name: o.name }] : [],
+    ),
+    taken,
+  });
+}
+
+/** Upcoming and live soonest first, past newest first. */
+export function eventsByStatus(events: readonly MockEvent[], status: EventStatus) {
+  return events
+    .filter((e) => e.status === status)
+    .sort((a, b) =>
+      status === "past"
+        ? b.startsAt.localeCompare(a.startsAt)
+        : a.startsAt.localeCompare(b.startsAt),
+    );
+}
+
+export function lowestPrice(categories: readonly MockCategory[], eventId: string) {
+  const prices = categories.filter((c) => c.eventId === eventId).map((c) => c.pricePaise);
+  return prices.length ? Math.min(...prices) : null;
+}

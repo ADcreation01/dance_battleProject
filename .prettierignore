@@ -1,0 +1,10 @@
+.next/
+.open-next/
+.wrangler/
+.claude/
+ui-prototype/
+docs/architecture.md
+CLAUDE.md
+README-spec.md
+pnpm-lock.yaml
+next-env.d.ts

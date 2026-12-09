@@ -1,0 +1,117 @@
+import { describe, expect, it } from "vitest";
+import { emptyDraft, newCategory } from "@/lib/events/draft";
+import {
+  categoryRow,
+  draftFromRows,
+  eventFields,
+  eventSlug,
+  holdsSeat,
+  istClock,
+  istDay,
+  judgingOf,
+} from "./event-builder-rows";
+
+describe("EVT-1 draft rows", () => {
+  const category = {
+    ...newCategory("solo_stage", "c1"),
+    priceRupees: 250,
+    capacity: 20,
+    closesOn: "2026-12-20",
+  };
+
+  it("EVT-1 turns the date and time into UTC and trims text", () => {
+    const fields = eventFields({
+      ...emptyDraft(),
+      title: "  Winter Clash ",
+      date: "2026-12-26",
+      time: "11:00",
+    });
+    expect(fields.title).toBe("Winter Clash");
+    expect(fields.starts_at).toBe("2026-12-26T05:30:00.000Z");
+    expect(fields.venue).toBeNull();
+  });
+
+  it("EVT-3 stores price in paise and closes at the end of the close day, IST", () => {
+    const row = categoryRow(category, "e1", "2026-12-26", 2);
+    expect(row.price_paise).toBe(25000);
+    expect(row.closes_at).toBe("2026-12-20T18:29:00.000Z");
+    expect(row.position).toBe(2);
+  });
+
+  it("EVT-2 writes score sheets as criteria with a weight and top score", () => {
+    const judging = judgingOf(category);
+    expect(judging.method).toBe("score");
+    expect(judging.criteria[0]).toEqual({ name: "Technique", weight: 1, max: 10 });
+    expect(judging).toMatchObject({ drop_high_low: true });
+    expect(judgingOf(newCategory("1v1", "c2"))).not.toHaveProperty("drop_high_low");
+  });
+
+  it("EVT-1 reads a saved draft back the way it was written", () => {
+    const row = categoryRow(category, "e1", "2026-12-26", 0);
+    const draft = draftFromRows(
+      {
+        id: "e1",
+        title: "Winter Clash",
+        poster_url: "https://x/p.jpg",
+        venue: "Hall",
+        city: "Mysuru",
+        about: null,
+        starts_at: "2026-12-26T05:30:00.000Z",
+      },
+      [{ ...row, id: "c1", judging: row.judging }],
+      ["judge@example.com"],
+      "me@upi",
+    );
+    expect(draft).toMatchObject({
+      eventId: "e1",
+      date: "2026-12-26",
+      time: "11:00",
+      poster: "Poster uploaded",
+      judgeEmails: ["judge@example.com"],
+      upiId: "me@upi",
+    });
+    expect(draft.categories[0]).toMatchObject({
+      id: "c1",
+      priceRupees: 250,
+      closesOn: "2026-12-20",
+      method: "score",
+      criteria: category.criteria,
+    });
+  });
+
+  it("EVT-1 skips a category whose format is unknown", () => {
+    const row = { ...categoryRow(category, "e1", "", 0), id: "c1", format: "mystery" };
+    const draft = draftFromRows(
+      {
+        id: "e1",
+        title: "T",
+        poster_url: null,
+        venue: null,
+        city: null,
+        about: null,
+        starts_at: null,
+      },
+      [row],
+      [],
+      "",
+    );
+    expect(draft.categories).toEqual([]);
+  });
+
+  it("makes a web address from the title", () => {
+    expect(eventSlug("Winter Clash 2026!", "-ab12")).toBe("winter-clash-2026-ab12");
+    expect(eventSlug("!!", "-x")).toBe("event-x");
+  });
+
+  it("shows IST clock times", () => {
+    expect(istDay("2026-12-20T18:29:00Z")).toBe("2026-12-20");
+    expect(istClock("2026-12-26T05:30:00Z")).toBe("11:00");
+  });
+
+  it("EVT-3 counts only entries that hold a seat", () => {
+    expect(holdsSeat("approved")).toBe(true);
+    expect(holdsSeat("pending_payment")).toBe(true);
+    expect(holdsSeat("cancelled")).toBe(false);
+    expect(holdsSeat("rejected")).toBe(false);
+  });
+});

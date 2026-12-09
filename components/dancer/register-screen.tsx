@@ -1,0 +1,62 @@
+"use client";
+
+import Link from "next/link";
+import { useState } from "react";
+import { RegisterForm } from "@/components/dancer/register-form";
+import { PageHeader } from "@/components/layout/page-header";
+import { buttonClass } from "@/components/ui/button";
+import { EmptyState, PageSkeleton } from "@/components/ui/states";
+import { useCatalogue } from "@/lib/data/catalogue-store";
+
+/** REG-1: finds the event and its open categories, then shows the form. */
+export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string }) {
+  const { ready, failed, findEventBySlug, categoriesOf } = useCatalogue();
+  const [now] = useState(() => Date.now());
+  if (!ready) return <PageSkeleton />;
+
+  const event = findEventBySlug(slug);
+  if (!event) {
+    return (
+      <EmptyState
+        title={failed ? "We could not load events" : "Event not found"}
+        action={
+          <Link href="/events" className={buttonClass({ variant: "secondary" })}>
+            See all events
+          </Link>
+        }
+      >
+        {failed
+          ? "Check your connection and refresh the page."
+          : "This event may have been removed."}
+      </EmptyState>
+    );
+  }
+
+  const categories = categoriesOf(event.id);
+  const open = categories.filter((c) => c.seatsLeft > 0 && Date.parse(c.closesAt) > now);
+
+  if (event.status === "past" || open.length === 0) {
+    return (
+      <EmptyState
+        title="Registration is closed"
+        action={
+          <Link href={`/event/${event.slug}`} className={buttonClass({ variant: "secondary" })}>
+            Back to the event
+          </Link>
+        }
+      >
+        {event.status === "past"
+          ? "This event has finished."
+          : "Every category is full or closed. Check the event page for updates."}
+      </EmptyState>
+    );
+  }
+
+  const initial = open.find((c) => c.id === chosen) ?? open[0]!;
+  return (
+    <div className="flex flex-col gap-3">
+      <PageHeader title="Register" backHref={`/event/${event.slug}`} />
+      <RegisterForm event={event} categories={categories} initialCategoryId={initial.id} />
+    </div>
+  );
+}

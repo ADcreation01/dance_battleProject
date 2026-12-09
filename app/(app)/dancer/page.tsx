@@ -1,0 +1,73 @@
+import type { Metadata } from "next";
+import { Greeting } from "@/components/dancer/greeting";
+import { HomeShortcuts } from "@/components/dancer/home-shortcuts";
+import { MyRegistrations } from "@/components/dancer/my-registrations";
+import { EventCard } from "@/components/stage/event-card";
+import { LiveCard } from "@/components/stage/live-card";
+import { LinkRow } from "@/components/ui/link-row";
+import { Section } from "@/components/ui/section";
+import { eventsByStatus, lowestPrice } from "@/lib/data/catalogue";
+import { getCatalogue } from "@/lib/data/catalogue-server";
+import { boards } from "@/lib/mock/show";
+
+export const metadata: Metadata = { title: "Home" };
+
+// Next needs a number written out here, so this repeats PUBLIC_REVALIDATE_SECONDS (5 seconds).
+export const revalidate = 5;
+
+export default async function Page() {
+  const { events, categories } = await getCatalogue();
+  const live = eventsByStatus(events, "live");
+  const upcoming = eventsByStatus(events, "upcoming").slice(0, 3);
+  const leader = boards["wc-solo-stage"]?.rows[0];
+
+  return (
+    <div className="flex flex-col gap-1">
+      <Greeting />
+
+      {live.length > 0 && (
+        <Section title="Live now" className="mt-4">
+          <ul className="flex flex-col gap-3">
+            {live.map((event) => (
+              <li key={event.id}>
+                <LiveCard event={event} />
+              </li>
+            ))}
+          </ul>
+        </Section>
+      )}
+
+      <div className="mt-5">
+        <MyRegistrations />
+      </div>
+
+      <Section title="Upcoming events" action={{ href: "/events", label: "See all" }}>
+        <ul className="flex flex-col gap-3">
+          {upcoming.map((event) => (
+            <li key={event.id}>
+              <EventCard event={event} from={lowestPrice(categories, event.id)} />
+            </li>
+          ))}
+        </ul>
+      </Section>
+
+      {leader && (
+        <Section
+          title="Top this month"
+          action={{ href: "/leaderboard/wc-solo-stage", label: "Leaderboard" }}
+        >
+          <LinkRow
+            href="/leaderboard/wc-solo-stage"
+            leading={<span className="display-title text-gold text-2xl">#1</span>}
+            title={leader.name}
+            note={`Solo Stage · ${leader.score} points`}
+          />
+        </Section>
+      )}
+
+      <Section title="More">
+        <HomeShortcuts />
+      </Section>
+    </div>
+  );
+}

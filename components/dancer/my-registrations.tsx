@@ -1,0 +1,36 @@
+"use client";
+
+import Link from "next/link";
+import { useCatalogue } from "@/lib/data/catalogue-store";
+import { useRegistrationList } from "@/lib/data/registrations";
+import { describeRegistration } from "@/lib/mock/registrations";
+import { RegistrationRow } from "./registration-row";
+
+/** SHR-1: the registrations that still matter, on the home screen. */
+export function MyRegistrations() {
+  const catalogue = useCatalogue();
+  const { list } = useRegistrationList();
+  const upcoming = list.filter((r) => describeRegistration(r, catalogue)?.past === false);
+  return (
+    <section aria-labelledby="mine" className="flex flex-col gap-2.5">
+      <div className="flex min-h-11 items-center justify-between">
+        <h2 id="mine" className="display-title text-2xl">
+          My registrations
+        </h2>
+        <Link
+          href="/dancer/tickets"
+          className="text-accent flex min-h-11 min-w-11 items-center justify-end text-[13px] font-semibold"
+        >
+          All tickets
+        </Link>
+      </div>
+      {upcoming.length ? (
+        upcoming.slice(0, 3).map((r) => <RegistrationRow key={r.id} registration={r} />)
+      ) : (
+        <p className="text-muted text-[13px]">
+          You have not registered for anything yet. Pick an event below.
+        </p>
+      )}
+    </section>
+  );
+}
