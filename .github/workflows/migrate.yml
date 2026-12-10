@@ -46,7 +46,8 @@ jobs:
         with:
           version: latest
       - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+      # --remote matters: without it newer CLI versions target a local database.
       - name: Show what will run
-        run: supabase db push --dry-run
+        run: supabase db push --remote --dry-run
       - name: Apply the migrations
-        run: supabase db push
+        run: supabase db push --remote

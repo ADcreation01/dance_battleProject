@@ -6,4 +6,7 @@
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
+  // Public, not a secret. This is the staging address; change it when the domain is bought.
+  // TICKET_SECRET is a secret and is set with `wrangler secret put`, never written here.
+  "vars": { "APP_URL": "https://battlekrew.battlekrew.workers.dev" },
 }

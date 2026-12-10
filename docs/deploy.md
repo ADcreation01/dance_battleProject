@@ -32,8 +32,35 @@ Workers & Pages > Create > connect the GitHub repository (Workers Builds).
 
 `NEXT_PUBLIC_*` values are read while building, so set them as build variables too.
 
-## 4. After the first deploy
+## 4. Login email (needed before anyone can log in)
 
-Run the release-check smoke test on a real phone. Email OTP login needs the real domain and an SMTP
-provider (Brevo or Resend). Until then Supabase's built-in mailer sends only 2 emails an hour, so
-staging login is barely usable.
+Supabase's built-in mailer only delivers to the project team, and new free projects cannot edit its
+email templates. So set up your own SMTP. Before the domain is bought, Gmail with an app password
+works for staging; move to Brevo or Resend with the domain for production.
+
+In the Supabase dashboard, under Authentication:
+
+- SMTP settings: `smtp.gmail.com`, port `465`, the Gmail address as user and sender, the app password.
+- Email templates "Confirm signup" and "Magic Link": subject `Your Battlekrew code`, body from
+  `supabase/templates/login-code.html`.
+- Email provider: OTP length `6`, expiry `3600` seconds.
+- URL configuration: Site URL is the app's address.
+
+## 5. First super admin and organizer
+
+There is no organizer sign-up screen yet. Log in to the app once, then run these in the SQL editor
+with your own details, and approve the organizer on the app's admin screen.
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'super_admin' from auth.users where email = 'you@example.com'
+on conflict do nothing;
+
+insert into public.organizers (owner_id, name, city, phone, social, upi_id)
+select id, 'Organizer name', 'City', '9000000000', 'https://instagram.com/handle', 'name@bank'
+from auth.users where email = 'you@example.com';
+```
+
+## 6. After the first deploy
+
+Run the release-check smoke test on a real phone.
