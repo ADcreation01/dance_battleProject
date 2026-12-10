@@ -62,7 +62,7 @@ function PreviewStaffManager() {
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="display-title text-3xl">Judges &amp; staff</h1>
+      <h1 className="display-title page-title text-3xl">Judges &amp; staff</h1>
 
       <section aria-label="Event code" className="rounded-card bg-surface border p-3.5">
         <p className="text-muted text-[11px] font-bold tracking-wider">EVENT CODE FOR JUDGES</p>

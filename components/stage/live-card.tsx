@@ -11,7 +11,7 @@ export function LiveCard({ event }: { event: MockEvent }) {
   return (
     <Link
       href={`/live/${event.id}`}
-      className="rounded-card border-primary/50 bg-surface block border p-3.5"
+      className="rounded-card border-primary/50 bg-surface card-lift block border p-3.5"
     >
       <p className="flex items-center gap-2 text-xs">
         <LiveBadge />

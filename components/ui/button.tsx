@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const variants = {
-  primary: "bg-primary text-primary-foreground",
+  primary: "bg-primary text-primary-foreground button-glow",
   secondary: "border bg-surface-raised text-foreground",
   success: "bg-success text-success-foreground",
   danger: "border-[1.5px] border-danger text-danger",

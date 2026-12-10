@@ -82,7 +82,9 @@ export function TeamSideNav({ eventId, slug }: { eventId: string; slug: string }
             aria-current={current ? "page" : undefined}
             className={cn(
               "flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-[13px]",
-              current ? "bg-primary-deep text-foreground" : "text-muted",
+              current
+                ? "from-primary-deep to-secondary-deep text-foreground bg-linear-to-r"
+                : "text-muted",
             )}
           >
             <Icon aria-hidden className="size-4" />

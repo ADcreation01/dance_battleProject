@@ -21,7 +21,13 @@ export function Section({
   return (
     <section className={cn("mt-7", className)}>
       <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-        <h2 className="display-title text-2xl lg:text-3xl">{title}</h2>
+        <h2 className="display-title flex items-center gap-2.5 text-2xl lg:text-3xl">
+          <span
+            aria-hidden
+            className="from-accent to-secondary h-[0.9em] w-1 shrink-0 rounded-full bg-linear-to-b"
+          />
+          {title}
+        </h2>
         {action && (
           <Link
             href={action.href}
@@ -43,7 +49,7 @@ export function Stats({ items }: { items: { value: string; label: string }[] }) 
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-card bg-surface flex flex-col border p-2.5 text-center"
+          className="rounded-card bg-surface tile-tint flex flex-col border p-2.5 text-center"
         >
           <dt className="text-muted order-2 text-[11px]">{item.label}</dt>
           <dd className="display-name text-2xl">{item.value}</dd>

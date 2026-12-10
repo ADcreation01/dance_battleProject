@@ -236,7 +236,7 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
     <div className="flex flex-col gap-4">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="display-title text-3xl">Event setup</h1>
+          <h1 className="display-title page-title text-3xl">Event setup</h1>
           <p className="text-muted text-xs">
             {model.title} · {formatDate(model.startsAt)} · {model.venue}, {model.city}
           </p>

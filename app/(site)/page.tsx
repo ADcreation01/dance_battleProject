@@ -28,7 +28,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <div className="stage-glow">
+      <div className="stage-lights">
         <Container className="py-8 lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-10 lg:py-16">
           <div>
             {live.length > 0 && (
@@ -37,13 +37,13 @@ export default async function HomePage() {
                 {live.length === 1 ? "1 event is running now" : `${live.length} events running now`}
               </p>
             )}
-            <h1 className="display-title text-5xl sm:text-6xl lg:text-8xl">
-              Find your next battle. Watch it live.
+            <h1 className="display-title slide-up text-5xl sm:text-6xl lg:text-8xl">
+              Find your next battle. <span className="text-gradient">Watch it live.</span>
             </h1>
-            <p className="text-muted mt-4 max-w-lg text-base">
+            <p className="text-muted rise-in mt-4 max-w-lg text-base [animation-delay:120ms]">
               Upcoming dance battles, live brackets and results. Sign up only when you register.
             </p>
-            <div className="mt-6 flex flex-wrap gap-2.5">
+            <div className="rise-in mt-6 flex flex-wrap gap-2.5 [animation-delay:220ms]">
               <Link href="/events" className={buttonClass()}>
                 Browse events
               </Link>
@@ -52,7 +52,7 @@ export default async function HomePage() {
               </Link>
             </div>
           </div>
-          <div className="hidden flex-col gap-3 lg:flex">
+          <div className="rise-in hidden flex-col gap-3 [animation-delay:300ms] lg:flex">
             {live.slice(0, 1).map((event) => (
               <LiveCard key={event.id} event={event} />
             ))}
@@ -88,7 +88,7 @@ export default async function HomePage() {
           {upcoming.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {upcoming.slice(0, 4).map((event) => (
-                <li key={event.id}>
+                <li key={event.id} className="reveal-on-scroll">
                   <EventCard event={event} from={lowestPrice(categories, event.id)} />
                 </li>
               ))}
@@ -102,7 +102,7 @@ export default async function HomePage() {
           {past.length ? (
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {past.map((event) => (
-                <li key={event.id}>
+                <li key={event.id} className="reveal-on-scroll">
                   <PastEventCard event={event} categories={categories} />
                 </li>
               ))}
@@ -115,7 +115,7 @@ export default async function HomePage() {
 
       <div className="art-primary mt-10">
         <Container className="flex flex-col items-start gap-4 py-10">
-          <h2 className="display-title text-4xl">Running a battle?</h2>
+          <h2 className="display-title reveal-on-scroll text-4xl lg:text-5xl">Running a battle?</h2>
           <p className="max-w-xl">
             Registrations, UPI payment approval, QR entry, a one-tap judge app, brackets and
             projector screens in one place.

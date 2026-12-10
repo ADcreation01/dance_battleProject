@@ -91,13 +91,13 @@ const questions = [
 export default function ForOrganizersPage() {
   return (
     <>
-      <div className="stage-glow">
+      <div className="stage-lights">
         <Container className="py-8 lg:py-16">
           <p className="text-accent mb-2 text-xs font-semibold">For organizers</p>
-          <h1 className="display-title max-w-3xl text-5xl lg:text-8xl">
-            Run your whole battle from one app.
+          <h1 className="display-title slide-up max-w-3xl text-5xl lg:text-8xl">
+            Run your whole battle <span className="text-gradient">from one app.</span>
           </h1>
-          <div className="mt-6 flex flex-wrap gap-2.5">
+          <div className="rise-in mt-6 flex flex-wrap gap-2.5 [animation-delay:200ms]">
             <a href="#contact" className={buttonClass()}>
               Talk to us
             </a>
@@ -109,13 +109,18 @@ export default function ForOrganizersPage() {
       <Container className="pb-4">
         <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {groups.map((group) => (
-            <section key={group.title} className="rounded-card bg-surface border p-4">
+            <section
+              key={group.title}
+              className="rounded-card bg-surface card-lift reveal-on-scroll border p-4"
+            >
               <h2 className="display-name mb-3 text-lg">{group.title}</h2>
               <ul className="flex flex-col gap-2.5">
                 {group.tools.map(([Icon, line]) => (
                   <li key={line} className="flex gap-2.5">
-                    <Icon aria-hidden className="text-accent mt-0.5 size-4.5 shrink-0" />
-                    {line}
+                    <span className="bg-primary/15 text-accent flex size-7 shrink-0 items-center justify-center rounded-lg">
+                      <Icon aria-hidden className="size-4" />
+                    </span>
+                    <span className="self-center">{line}</span>
                   </li>
                 ))}
               </ul>

@@ -17,7 +17,9 @@ export default async function EventsPage() {
   const catalogue = await getCatalogue();
   return (
     <Container className="py-5">
-      <h1 className="display-title mb-4 text-4xl lg:text-6xl">Events</h1>
+      <h1 className="display-title slide-up mb-4 text-4xl lg:text-6xl">
+        <span className="text-gradient">Events</span>
+      </h1>
       {/* The static page already holds the upcoming list, so search engines can read it. */}
       <Suspense fallback={<EventsView status="upcoming" {...catalogue} />}>
         <EventsFromUrl {...catalogue} />

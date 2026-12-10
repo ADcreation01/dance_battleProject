@@ -168,11 +168,11 @@ function AdminScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="display-title text-3xl">Admin</h1>
+      <h1 className="display-title page-title text-3xl">Admin</h1>
 
       <section aria-label="Platform counts" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {counts.map((c) => (
-          <div key={c.label} className="rounded-card bg-surface border p-3">
+          <div key={c.label} className="rounded-card bg-surface tile-tint border p-3">
             <p className="display-title text-3xl">{c.value}</p>
             <p className="text-muted text-xs">{c.label}</p>
           </div>

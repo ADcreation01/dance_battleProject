@@ -9,7 +9,7 @@ export function EventCard({ event, from }: { event: MockEvent; from: number | nu
   return (
     <Link
       href={`/event/${event.slug}`}
-      className="rounded-card bg-surface block overflow-hidden border"
+      className="rounded-card bg-surface card-lift block overflow-hidden border"
     >
       <PosterArt art={event.art} ghost={event.shortName.split(" ")[0]} className="h-32 p-3.5">
         <p className="display-title text-3xl">{event.shortName}</p>
@@ -39,7 +39,10 @@ export function PastEventCard({
   const category = categories.filter((c) => c.eventId === event.id).find((c) => championOf(c.id));
   const champion = category && championOf(category.id);
   return (
-    <Link href={`/event/${event.slug}`} className="rounded-card bg-surface block border p-3.5">
+    <Link
+      href={`/event/${event.slug}`}
+      className="rounded-card bg-surface card-lift block border p-3.5"
+    >
       <p className="display-name text-xl">{event.name}</p>
       <p className="text-muted text-xs">
         {formatMonth(event.startsAt)} · {event.city}

@@ -49,7 +49,8 @@ function Stat({
     </>
   );
   const frame = cn(
-    "rounded-control bg-surface block border p-3",
+    "rounded-control bg-surface tile-tint block border p-3",
+    href && "card-lift",
     tone === "warning" && "border-gold",
   );
   return href ? (
@@ -176,7 +177,7 @@ function OverviewScreen({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h1 className="display-title text-3xl">{title}</h1>
+            <h1 className="display-title page-title text-3xl">{title}</h1>
             {live && <LiveBadge />}
           </div>
           <p className="text-muted text-xs">

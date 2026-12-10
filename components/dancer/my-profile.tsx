@@ -129,7 +129,9 @@ function ProfileScreen({
         )}
       </div>
 
-      <h1 className="display-title mt-3 text-4xl">{name}</h1>
+      <h1 className="display-title mt-3 text-4xl">
+        <span className="text-gradient">{name}</span>
+      </h1>
       <p className="text-muted flex flex-wrap items-center gap-x-2 text-[13px]">
         {summary.city}
         {crew && (

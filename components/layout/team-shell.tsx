@@ -31,7 +31,7 @@ export function TeamShell({ eventId, children }: { eventId: string; children: Re
         <TeamSideNav eventId={event.id} slug={event.slug} />
       </aside>
 
-      <div className="flex min-h-dvh min-w-0 flex-col">
+      <div className="stage-glow flex min-h-dvh min-w-0 flex-col">
         <header className="flex items-center gap-2 px-4.5 pt-[calc(env(safe-area-inset-top)+0.5rem)] print:hidden">
           <p className="display-name min-w-0 flex-1 truncate text-base lg:invisible">
             {event.name}

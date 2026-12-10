@@ -143,6 +143,275 @@
     );
 }
 
+/*
+ * Colour and motion for the public pages, drawn in CSS to keep pages light. Only the live backdrop
+ * moves for more than 5 seconds on its own, and it has a pause button (WCAG 2.2.2). Reduced motion
+ * switches every animation off below.
+ */
+
+/* Two-colour headline words. The colour sweeps across twice, then rests. */
+@utility text-gradient {
+  background-image: linear-gradient(100deg, var(--accent), var(--secondary) 50%, var(--accent));
+  background-size: 200% 100%;
+  background-clip: text;
+  color: transparent;
+  /* Italic letters lean past their box and would be cut off without this. */
+  padding-inline-end: 0.08em;
+  box-decoration-break: clone;
+  animation: sheen 2.2s ease-in-out 0.2s 2 both;
+
+  @media (forced-colors: active) {
+    background-image: none;
+    color: CanvasText;
+  }
+}
+
+@keyframes sheen {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+/* A spotlight behind a full-width hero that swings in and settles. */
+@utility stage-lights {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+
+  &::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: -14rem;
+    right: -12rem;
+    width: 34rem;
+    height: 30rem;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--primary) 55%, transparent),
+      transparent
+    );
+    animation: light-in-right 4.5s ease-out both;
+  }
+}
+
+@keyframes light-in-right {
+  from {
+    opacity: 0.2;
+    transform: translate(-45%, -10%) scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* A headline sliding into place. Transform only, so the text paints straight away. */
+@utility slide-up {
+  animation: slide-up 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes slide-up {
+  from {
+    transform: translateY(18px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+/* Supporting lines and buttons arriving after the headline. Stagger with animation-delay. */
+@utility rise-in {
+  animation: rise-in 0.45s ease-out both;
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* Blocks that rise as they are scrolled to. Browsers without scroll timelines just show them. */
+@utility reveal-on-scroll {
+  @supports (animation-timeline: view()) {
+    animation: rise-in linear both;
+    animation-timeline: view();
+    animation-range: entry 0% entry 45%;
+  }
+}
+
+/* Cards that lift and light up under a mouse, and press in under a thumb. */
+@utility card-lift {
+  /* `translate` and `scale`, not `transform`, so this also works on a block that rose in. */
+  transition:
+    translate 0.2s ease,
+    scale 0.2s ease,
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+
+  &:hover {
+    translate: 0 -3px;
+    border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    box-shadow: 0 16px 36px -20px var(--primary);
+  }
+
+  &:active {
+    scale: 0.98;
+  }
+}
+
+/* The main button: a soft two-tone fill with light under it. */
+@utility button-glow {
+  background-image: linear-gradient(
+    160deg,
+    var(--primary),
+    color-mix(in srgb, var(--primary) 68%, var(--primary-deep))
+  );
+  box-shadow: 0 10px 24px -12px var(--primary);
+}
+
+/* The colour bar under a screen's title on the logged-in screens. */
+@utility page-title {
+  &::after {
+    content: "";
+    display: block;
+    width: 3rem;
+    height: 0.25rem;
+    margin-top: 0.35rem;
+    border-radius: 9999px;
+    background-image: linear-gradient(90deg, var(--accent), var(--secondary));
+    transform-origin: left;
+    animation: bar-grow 0.5s ease-out both;
+  }
+
+  @media print {
+    &::after {
+      display: none;
+    }
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+/* A faint wash of colour on number tiles and dashboard cards. */
+@utility tile-tint {
+  background-image: linear-gradient(
+    160deg,
+    color-mix(in srgb, var(--primary) 18%, transparent),
+    transparent 60%
+  );
+}
+
+/*
+ * The live backdrop. Only `transform` and `opacity` move, so the phone's graphics chip does the work
+ * and scrolling stays smooth. The colours are kept faint so text on top still passes AA.
+ */
+.live-backdrop {
+  .glow-a,
+  .glow-b,
+  .glow-c {
+    position: absolute;
+    width: max(36rem, 60vw);
+    aspect-ratio: 1;
+    border-radius: 9999px;
+  }
+
+  .glow-a {
+    top: -20%;
+    left: -35%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--primary) 18%, transparent),
+      transparent
+    );
+    animation: drift-a 14s ease-in-out infinite alternate;
+  }
+
+  .glow-b {
+    top: 25%;
+    right: -40%;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--secondary) 12%, transparent),
+      transparent
+    );
+    animation: drift-b 18s ease-in-out infinite alternate;
+  }
+
+  .glow-c {
+    bottom: -30%;
+    left: 0;
+    background: radial-gradient(
+      closest-side,
+      color-mix(in srgb, var(--primary) 15%, transparent),
+      transparent
+    );
+    animation: drift-c 22s ease-in-out infinite alternate;
+  }
+
+  .mote {
+    position: absolute;
+    top: 100%;
+    border-radius: 9999px;
+    opacity: 0;
+    animation: float-up linear infinite;
+  }
+}
+
+[data-motion="paused"] .live-backdrop * {
+  animation-play-state: paused;
+}
+
+@keyframes drift-a {
+  to {
+    transform: translate(45%, 30%) scale(1.25);
+  }
+}
+
+@keyframes drift-b {
+  to {
+    transform: translate(-50%, -25%) scale(0.8);
+  }
+}
+
+@keyframes drift-c {
+  to {
+    transform: translate(35%, -40%) scale(1.2);
+  }
+}
+
+@keyframes float-up {
+  0% {
+    opacity: 0;
+    transform: none;
+  }
+  12%,
+  75% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--drift), -105vh);
+  }
+}
+
 /* Poster and banner art, until real images are uploaded. Text sits on the darker lower half. */
 @utility art-primary {
   background-image:

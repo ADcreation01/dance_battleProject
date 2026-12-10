@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Brand } from "./brand";
+import { MotionToggle } from "./motion-toggle";
 import { SiteLoginLink } from "./site-login-link";
 
 const links = [
@@ -25,6 +26,7 @@ export function SiteHeader() {
           ))}
         </nav>
         <span className="flex-1" />
+        <MotionToggle />
         <SiteLoginLink />
       </div>
     </header>

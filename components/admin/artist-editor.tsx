@@ -254,7 +254,7 @@ export function ArtistScreen({
   if (!profile.on) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="display-title text-3xl">Artist profile</h1>
+        <h1 className="display-title page-title text-3xl">Artist profile</h1>
         <p className="text-muted text-[13px]">
           Turn on a public artist page with your banner, bio, styles and videos. Events you judge
           show on it by themselves. The super admin can add the gold verified ring.
@@ -280,7 +280,7 @@ export function ArtistScreen({
       }}
       className="flex flex-col gap-4"
     >
-      <h1 className="display-title text-3xl">Artist profile</h1>
+      <h1 className="display-title page-title text-3xl">Artist profile</h1>
 
       <p className="text-muted flex items-center gap-1.5 text-xs">
         <BadgeCheck aria-hidden className="text-gold size-4 shrink-0" />

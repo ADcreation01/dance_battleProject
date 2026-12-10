@@ -50,7 +50,7 @@ function CategoryCard({ category, past }: { category: MockCategory; past: boolea
   // The tournament and rank pages for database events arrive with the live screens.
   const showLinks = !hasSupabase;
   return (
-    <li className="rounded-card bg-surface flex flex-col border p-3.5">
+    <li className="rounded-card bg-surface card-lift reveal-on-scroll flex flex-col border p-3.5">
       <div className="flex items-start justify-between gap-3">
         <h3 className="display-name text-lg">{category.name}</h3>
         {!past && (
@@ -137,7 +137,7 @@ export default async function EventPage({ params }: PageProps<"/event/[slug]">) 
               <Pill key={style}>{style}</Pill>
             ))}
           </div>
-          <h1 className="display-title text-5xl lg:text-8xl">{event.name}</h1>
+          <h1 className="display-title slide-up text-5xl lg:text-8xl">{event.name}</h1>
         </Container>
       </PosterArt>
 

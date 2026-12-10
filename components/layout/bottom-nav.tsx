@@ -29,7 +29,14 @@ export function BottomNav({ items, className }: { items: NavItem[]; className?: 
               current ? "text-accent" : "text-muted",
             )}
           >
-            {item.icon}
+            <span
+              className={cn(
+                "rounded-full px-3.5 py-0.5 transition-colors duration-200",
+                current && "bg-primary/20",
+              )}
+            >
+              {item.icon}
+            </span>
             {item.label}
           </Link>
         );

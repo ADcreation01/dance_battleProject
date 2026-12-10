@@ -48,8 +48,9 @@ In the Supabase dashboard, under Authentication:
 
 ## 5. First super admin and organizer
 
-There is no organizer sign-up screen yet. Log in to the app once, then run these in the SQL editor
-with your own details, and approve the organizer on the app's admin screen.
+The "Become an organizer" screen does not save applications yet (ORG-1). Log in to the app once,
+then run these in the SQL editor with your own details, and approve the organizer on the app's
+admin screen.
 
 ```sql
 insert into public.user_roles (user_id, role)
