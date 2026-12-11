@@ -50,15 +50,12 @@ export const organizerApplicationSchema = z.object({
   phone: z
     .string()
     .check(z.overwrite(toIndianMobile), z.regex(/^[6-9]\d{9}$/, "Enter a 10-digit mobile number.")),
-  social: z
-    .string()
-    .check(
-      z.trim(),
-      z.regex(
-        /^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?$|^@[\w.]{2,30}$/i,
-        "Add a link or @handle.",
-      ),
-    ),
+  social: z.string().check(
+    z.trim(),
+    // The database takes up to 200 characters.
+    z.maxLength(200, "Use a shorter link."),
+    z.regex(/^(https?:\/\/)?[\w.-]+\.[a-z]{2,}(\/\S*)?$|^@[\w.]{2,30}$/i, "Add a link or @handle."),
+  ),
   upiId: z
     .string()
     .check(z.trim(), z.regex(/^[\w.-]{2,}@[a-z]{2,}$/i, "Enter a UPI ID like name@bank.")),

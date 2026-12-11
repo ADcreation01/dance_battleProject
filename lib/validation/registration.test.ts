@@ -99,6 +99,11 @@ describe("ORG-1 organizer application", () => {
       errorsFor(organizerApplicationSchema, { ...application, upiId: "stagenight", social: "hi" }),
     ).toEqual(["social", "upiId"]);
   });
+
+  it("rejects a link longer than the database takes", () => {
+    const social = `instagram.com/${"a".repeat(200)}`;
+    expect(errorsFor(organizerApplicationSchema, { ...application, social })).toEqual(["social"]);
+  });
 });
 
 describe("PRO-2 crew invite", () => {

@@ -1,4 +1,4 @@
-// "Talk to us" form (PUB-4). The same schema will check the server action in step 4.
+// "Talk to us" form (PUB-4). The database checks the same limits (the leads table and submit_lead).
 // zod/mini keeps the public page small.
 import * as z from "zod/mini";
 import { eventTypes } from "./event-types";

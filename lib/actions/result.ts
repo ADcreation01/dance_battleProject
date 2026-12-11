@@ -8,6 +8,9 @@ export const fail = (message: string): ActionResult<never> => ({ ok: false, mess
 
 const FALLBACK = "Something went wrong on our side. Try again in a moment.";
 
+/** For a form that never reached the database. */
+export const NO_CONNECTION = "Could not send. Check your connection and try again.";
+
 /**
  * Turns a database error into something to show. The SQL functions raise plain-English messages
  * for the problems a person can fix (codes P0001, P0002 and 42501 from inside a function); those

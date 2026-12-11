@@ -48,19 +48,17 @@ In the Supabase dashboard, under Authentication:
 
 ## 5. First super admin and organizer
 
-The "Become an organizer" screen does not save applications yet (ORG-1). Log in to the app once,
-then run these in the SQL editor with your own details, and approve the organizer on the app's
-admin screen.
+Log in to the app once, then run this in the SQL editor with your own email to become the super
+admin:
 
 ```sql
 insert into public.user_roles (user_id, role)
 select id, 'super_admin' from auth.users where email = 'you@example.com'
 on conflict do nothing;
-
-insert into public.organizers (owner_id, name, city, phone, social, upi_id)
-select id, 'Organizer name', 'City', '9000000000', 'https://instagram.com/handle', 'name@bank'
-from auth.users where email = 'you@example.com';
 ```
+
+Organizers apply in the app (ORG-1): log in, open "Become an organizer" and send the form. Approve
+it on the admin screen.
 
 ## 6. After the first deploy
 
