@@ -9,6 +9,7 @@ import { Section } from "@/components/ui/section";
 import { eventsByStatus, lowestPrice } from "@/lib/data/catalogue";
 import { getCatalogue } from "@/lib/data/catalogue-server";
 import { boards } from "@/lib/mock/show";
+import { hasSupabase } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -19,7 +20,8 @@ export default async function Page() {
   const { events, categories } = await getCatalogue();
   const live = eventsByStatus(events, "live");
   const upcoming = eventsByStatus(events, "upcoming").slice(0, 3);
-  const leader = boards["wc-solo-stage"]?.rows[0];
+  // The monthly ranking has no real data yet, so only the preview shows the sample one.
+  const leader = hasSupabase ? undefined : boards["wc-solo-stage"]?.rows[0];
 
   return (
     <div className="flex flex-col gap-1">
@@ -27,7 +29,7 @@ export default async function Page() {
 
       {live.length > 0 && (
         <Section title="Live now" className="mt-4">
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-3 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
             {live.map((event) => (
               <li key={event.id}>
                 <LiveCard event={event} />
@@ -42,7 +44,10 @@ export default async function Page() {
       </div>
 
       <Section title="Upcoming events" action={{ href: "/dancer/events", label: "See all" }}>
-        <ul className="flex flex-col gap-3">
+        {upcoming.length === 0 && (
+          <p className="text-muted text-[13px]">No upcoming events yet. Check back soon.</p>
+        )}
+        <ul className="flex flex-col gap-3 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
           {upcoming.map((event) => (
             <li key={event.id}>
               <EventCard

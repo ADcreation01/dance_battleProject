@@ -12,7 +12,10 @@ export function MyRegistrations() {
   const { list } = useRegistrationList();
   const upcoming = list.filter((r) => describeRegistration(r, catalogue)?.past === false);
   return (
-    <section aria-labelledby="mine" className="flex flex-col gap-2.5">
+    <section
+      aria-labelledby="mine"
+      className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:*:first:col-span-full"
+    >
       <div className="flex min-h-11 items-center justify-between">
         <h2 id="mine" className="display-title text-2xl">
           My registrations

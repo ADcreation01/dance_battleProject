@@ -10,7 +10,7 @@ export default function JudgeHomePage() {
   return (
     <>
       <AppHeader />
-      <main className="flex flex-1 flex-col gap-4 px-4.5 py-3">
+      <main className="flex flex-1 flex-col gap-4 px-4.5 py-3 wide:lg:px-10">
         {/* Any account may open this: entering the event code is how you become a judge. */}
         <RequireAccess access="account">
           <PageHeader title="Join as judge" backHref="/dancer" />

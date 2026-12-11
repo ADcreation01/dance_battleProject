@@ -49,7 +49,7 @@ test("PAY-2 register, pay, approve, get a ticket, check in at the gate", async (
   await gate.goto(`/gate/${ids.event}`);
   await gate.getByLabel("Ticket code or name").fill("Raze");
   await gate.getByRole("button", { name: "Check", exact: true }).click();
-  await expect(gate.getByRole("heading", { name: "Valid" })).toBeVisible();
+  await expect(gate.getByRole("heading", { name: "Valid", exact: true })).toBeVisible();
   await expect(gate.getByText("Raze").first()).toBeVisible();
   await gate.getByLabel("Ticket code or name").fill("Raze");
   await gate.getByRole("button", { name: "Check", exact: true }).click();

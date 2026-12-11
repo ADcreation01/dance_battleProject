@@ -9,7 +9,7 @@ export const metadata: Metadata = { title: "Events" };
 // Next needs a number written out here, so this repeats PUBLIC_REVALIDATE_SECONDS (5 seconds).
 export const revalidate = 5;
 
-/** The app's Events tab. The same list as the public page, kept in the phone layout. */
+/** The app's Events tab. The same list as the public page, inside the app's shell. */
 export default async function Page() {
   const catalogue = await getCatalogue();
   return (

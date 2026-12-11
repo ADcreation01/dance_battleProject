@@ -11,8 +11,7 @@ const items = [
   { href: "/dancer", label: "Home", icon: <House aria-hidden className={icon} />, exact: true },
   { href: "/dancer/events", label: "Events", icon: <CalendarDays aria-hidden className={icon} /> },
   { href: "/dancer/tickets", label: "Tickets", icon: <Ticket aria-hidden className={icon} /> },
-  // The sample event. Step 4 points this at the event the person is part of.
-  { href: "/live/winter-clash", label: "Live", icon: <Zap aria-hidden className={icon} /> },
+  { href: "/dancer/live", label: "Live", icon: <Zap aria-hidden className={icon} /> },
   { href: "/dancer/me", label: "Me", icon: <User aria-hidden className={icon} /> },
 ];
 

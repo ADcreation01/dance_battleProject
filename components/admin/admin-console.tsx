@@ -190,7 +190,7 @@ function AdminScreen({
       </div>
 
       {tab === "organizers" && (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {organizers.map((o) => (
             <li key={o.id} className="rounded-card bg-surface border p-3.5">
               <div className="flex items-start gap-2">
@@ -263,7 +263,7 @@ function AdminScreen({
       )}
 
       {tab === "moderation" && (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {moderation.map((m) => (
             <li key={m.id} className="rounded-card bg-surface border p-3.5">
               <div className="flex items-center gap-2">
@@ -308,7 +308,7 @@ function AdminScreen({
       )}
 
       {tab === "artists" && (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {artists.map((a) => (
             <li key={a.id} className="rounded-card bg-surface flex items-center gap-2 border p-3.5">
               <div className="min-w-0 flex-1">
@@ -335,7 +335,7 @@ function AdminScreen({
       )}
 
       {tab === "leads" && (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {leads.map((l) => (
             <li key={l.id} className="rounded-card bg-surface border p-3.5">
               <p className="font-semibold">

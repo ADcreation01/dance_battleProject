@@ -56,7 +56,11 @@ export function StaffHub() {
       <PageHeader title="Your shifts" backHref="/dancer" />
       {mine.length ? (
         mine.map(({ event, allowed }) => (
-          <section key={event.id} aria-label={event.name} className="flex flex-col gap-2">
+          <section
+            key={event.id}
+            aria-label={event.name}
+            className="flex flex-col gap-2 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:*:first:col-span-full"
+          >
             <div>
               <h2 className="display-name text-xl">{event.name}</h2>
               <p className="text-muted text-xs">

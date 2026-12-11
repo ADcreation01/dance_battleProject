@@ -92,7 +92,7 @@ function Rows({ rows: mine }: { rows: Row[] }) {
       </div>
 
       {mine.length ? (
-        <ul className="flex flex-col gap-2.5">
+        <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
           {mine.map((event) => {
             const { categories, registered } = event;
             return (

@@ -37,8 +37,13 @@ export const shortName = (title: string) => title.replace(/\s+20\d\d$/, "");
 function eventStatus(row: EventRow, now: number): MockEvent["status"] {
   if (row.status === "live") return "live";
   if (row.status === "done") return "past";
+  // Nothing in the app sets the "live" status, so a published event is live from its start time
+  // until its end time, and past after that.
+  const start = Date.parse(row.starts_at ?? "");
   const end = Date.parse(row.ends_at ?? row.starts_at ?? "");
-  return Number.isFinite(end) && end < now ? "past" : "upcoming";
+  if (Number.isFinite(end) && end < now) return "past";
+  if (Number.isFinite(start) && start <= now) return "live";
+  return "upcoming";
 }
 
 export function toCatalogue(input: {

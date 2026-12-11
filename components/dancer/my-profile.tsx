@@ -115,8 +115,12 @@ function ProfileScreen({
 
   return (
     <div className="flex flex-col">
-      <PosterArt art="primary" ghost={session.name} className="-mx-4.5 -mt-3 h-28 px-4.5" />
-      <div className="-mt-9 flex items-end justify-between gap-3">
+      <PosterArt
+        art="primary"
+        ghost={session.name}
+        className="wide:lg:-mx-10 wide:lg:px-10 -mx-4.5 -mt-3 h-28 px-4.5"
+      />
+      <div className="relative -mt-9 flex items-end justify-between gap-3">
         <Avatar name={name} size="xl" ring={artist ? "gold" : "a"} />
         {summary.handle && (
           <Link
@@ -150,7 +154,7 @@ function ProfileScreen({
 
       {invites.length > 0 && (
         <Section title="Crew invites">
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
             {invites.map((invite) => (
               <li
                 key={invite.crewId}
@@ -175,7 +179,7 @@ function ProfileScreen({
           {summary.results.length === 0 && (
             <p className="text-muted text-[13px]">No results yet.</p>
           )}
-          <ul className="flex flex-col gap-2">
+          <ul className="flex flex-col gap-2 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
             {summary.results.map((result) => (
               <li key={result.event}>
                 <LinkRow
@@ -193,7 +197,7 @@ function ProfileScreen({
       )}
 
       <Section title="Account">
-        <ul className="flex flex-col gap-2">
+        <ul className="flex flex-col gap-2 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
           {crew && (
             <li>
               <LinkRow

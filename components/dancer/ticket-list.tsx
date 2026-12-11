@@ -33,7 +33,10 @@ export function TicketList() {
 
   return (
     <div className="flex flex-col gap-5">
-      <section aria-labelledby="coming-up" className="flex flex-col gap-2.5">
+      <section
+        aria-labelledby="coming-up"
+        className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:*:first:col-span-full"
+      >
         <h2 id="coming-up" className="display-name text-lg">
           Coming up
         </h2>
@@ -49,7 +52,10 @@ export function TicketList() {
         )}
       </section>
       {past.length > 0 && (
-        <section aria-labelledby="past" className="flex flex-col gap-2.5">
+        <section
+          aria-labelledby="past"
+          className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:*:first:col-span-full"
+        >
           <h2 id="past" className="display-name text-lg">
             Past
           </h2>

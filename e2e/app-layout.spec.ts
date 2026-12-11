@@ -1,26 +1,54 @@
 import { expect, test } from "./fixtures";
 
-// SHR-1 / AUTH-2: the app keeps its phone layout on every screen size, and a wide public page still
-// offers the role switch and the account.
+// SHR-1 / AUTH-2: on a wide screen the app is full width until the person asks for the phone view,
+// and a wide public page still offers the role switch and the account.
 const wide = (width: number | undefined) => (width ?? 0) >= 768;
 
-test("SHR-1 the app's Events tab and an event stay in the phone layout", async ({ as }) => {
-  const page = await as("dancer");
-  await page.goto("/dancer");
-  await page
-    .getByRole("navigation", { name: "Main" })
-    .getByRole("link", { name: "Events" })
-    .click();
-  await page.waitForURL("**/dancer/events");
-  await expect(page.getByRole("heading", { level: 1, name: "Events" })).toBeVisible();
+test("SHR-1 the app keeps its view on Events and a role switch until the button changes it", async ({
+  as,
+}) => {
+  const page = await as("organizer");
+  const big = wide(page.viewportSize()?.width);
   const column = page.locator("main");
-  expect((await column.boundingBox())!.width).toBeLessThanOrEqual(448);
-  await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  const width = async () => (await column.boundingBox())!.width;
+  const openEvents = async () => {
+    await page.goto("/dancer");
+    await page
+      .getByRole("navigation", { name: "Main" })
+      .getByRole("link", { name: "Events" })
+      .click();
+    await page.waitForURL("**/dancer/events");
+  };
+  const switchTo = async (role: string, url: string) => {
+    await page.getByRole("button", { name: "Switch role" }).click();
+    await page
+      .getByRole("dialog")
+      .getByRole("link", { name: new RegExp("^" + role) })
+      .click();
+    await page.waitForURL(url);
+  };
 
+  await openEvents();
+  if (!big) {
+    // A phone has one layout and no button.
+    await expect(page.getByRole("button", { name: "Phone view" })).toBeHidden();
+    return;
+  }
+  await expect.poll(width).toBeGreaterThan(448);
+  await switchTo("Organizer", "**/organizer");
+  await expect.poll(width).toBeGreaterThan(448);
+
+  await page.getByRole("button", { name: "Phone view" }).click();
+  await expect.poll(width).toBeLessThanOrEqual(448);
+  await openEvents();
+  await expect.poll(width).toBeLessThanOrEqual(448);
   await column.locator('a[href^="/dancer/events/"]').first().click();
   await page.waitForURL("**/dancer/events/*");
-  await expect(page.getByRole("link", { name: "All events" })).toBeVisible();
-  expect((await column.boundingBox())!.width).toBeLessThanOrEqual(448);
+  await expect.poll(width).toBeLessThanOrEqual(448);
+
+  await page.goto("/dancer");
+  await page.getByRole("button", { name: "Full view" }).click();
+  await expect.poll(width).toBeGreaterThan(448);
 });
 
 test("AUTH-2 a signed-in person can switch role and reach the account from the website", async ({

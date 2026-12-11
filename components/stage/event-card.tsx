@@ -5,7 +5,7 @@ import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { championOf } from "@/lib/mock/show";
 import { PosterArt } from "./poster-art";
 
-/** `base` is "/dancer/events" inside the app, so a tap stays in the phone layout. */
+/** `base` is "/dancer/events" inside the app, so a tap stays in the app. */
 export function EventCard({
   event,
   from,

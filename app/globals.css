@@ -111,6 +111,28 @@
   }
 }
 
+/*
+ * The app on a tablet or laptop: full width, unless "Phone view" was chosen with the button
+ * (components/layout/view-toggle.tsx).
+ */
+@custom-variant wide {
+  @media (width >= 48rem) {
+    :root:not([data-view="phone"]) & {
+      @slot;
+    }
+  }
+}
+
+@custom-variant phone-view (:root[data-view="phone"] &);
+
+/* Forms stay a comfortable width in the full view. */
+@media (width >= 48rem) {
+  :root:not([data-view="phone"]) .app-column form {
+    width: 100%;
+    max-width: 48rem;
+  }
+}
+
 /* Headlines, scores and big names. */
 @utility display-title {
   font-family: var(--font-display);

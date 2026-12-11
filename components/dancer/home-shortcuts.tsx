@@ -11,7 +11,7 @@ export function HomeShortcuts() {
   const judges = session.staff.some((s) => s.role === "judge" || s.role === "head_judge");
   const organizes = session.accountRoles.includes("organizer");
   return (
-    <ul className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-2 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3">
       {judges && (
         <li>
           <LinkRow

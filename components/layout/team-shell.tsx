@@ -6,6 +6,7 @@ import { AccountLink } from "./account-link";
 import { Brand } from "./brand";
 import { RoleSwitcher } from "./role-switcher";
 import { TeamSideNav, TeamTabs } from "./team-nav";
+import { ViewToggle } from "./view-toggle";
 
 /** Layout for organizer, approver, gate and host screens: tabs on a phone, side nav on a laptop. */
 export function TeamShell({ eventId, children }: { eventId: string; children: React.ReactNode }) {
@@ -37,10 +38,12 @@ export function TeamShell({ eventId, children }: { eventId: string; children: Re
           <p className="display-name min-w-0 flex-1 truncate text-base lg:invisible">
             {event.name}
           </p>
+          {/* A laptop has the side menu either way, so the button is for tablets. */}
+          <ViewToggle className="lg:hidden" />
           <RoleSwitcher />
           <AccountLink className="grid" />
         </header>
-        <main className="mx-auto w-full max-w-md flex-1 px-4.5 py-3 lg:mx-0 lg:max-w-5xl lg:px-8">
+        <main className="mx-auto w-full max-w-md flex-1 px-4.5 py-3 wide:max-w-none lg:mx-0 lg:max-w-none lg:px-8">
           {children}
         </main>
         <TeamTabs eventId={event.id} slug={event.slug} />

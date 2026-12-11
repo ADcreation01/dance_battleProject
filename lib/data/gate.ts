@@ -14,6 +14,7 @@ import { checkIn, checkInByHash, toScanResult, undoCheckInByHash } from "@/lib/t
 import { tokenFromScan } from "@/lib/tickets/token";
 
 export type GateView = {
+  /** False until the first try at loading the ticket list has finished. */
   ready: boolean;
   tickets: readonly Ticket[];
   scan: (input: string, by: string) => Promise<ScanResult>;
@@ -34,6 +35,10 @@ function usePreviewGate(): GateView {
 const POLL_MS = 20_000;
 const NO_CONNECTION_MESSAGE = "No connection. Scan again when the phone is back online.";
 const NO_CONNECTION: ScanResult = { kind: "error", message: NO_CONNECTION_MESSAGE };
+const NO_LIST: ScanResult = {
+  kind: "error",
+  message: "The ticket list has not loaded. Check the connection and try again.",
+};
 
 function useLiveGate(eventId: string): GateView {
   const catalogue = useCatalogue();
@@ -45,11 +50,13 @@ function useLiveGate(eventId: string): GateView {
   });
   // The list holds the hash of each ticket's token, so a name or code picked from it can be checked.
   const hashes = useRef(new Map<string, string>());
+  const loaded = useRef(false);
 
   const refresh = useCallback(async () => {
     const { data, error } = await (await getSupabase()).rpc("gate_list", { p_event: eventId });
     if (error) return setState((s) => ({ ...s, ready: true }));
     hashes.current = new Map();
+    loaded.current = true;
     const tickets = data.map((row): Ticket => {
       const code = ticketCode(
         {
@@ -97,7 +104,8 @@ function useLiveGate(eventId: string): GateView {
           // A typed code or name: find it on the list, then check that ticket in by its hash.
           const found = findTicket(state.tickets, input);
           const hash = found && hashes.current.get(found.code);
-          if (!hash) return { kind: "invalid" };
+          // With no list, a good ticket must not read as a bad one.
+          if (!hash) return loaded.current ? { kind: "invalid" } : NO_LIST;
           outcome = await checkInByHash(db, eventId, hash);
         }
         if (!outcome.ok) return { kind: "error", message: outcome.message };

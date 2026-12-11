@@ -10,7 +10,6 @@ import { filterEvents, type EventFilters } from "@/lib/events/filter";
 import { formatMonth, monthKey } from "@/lib/format";
 import { lowestPrice, type Catalogue } from "@/lib/data/catalogue";
 import { formatLabels, type EventStatus, type Format } from "@/lib/mock/data";
-import { liveBattles } from "@/lib/mock/show";
 import { cn } from "@/lib/utils";
 
 export const tabs: { status: EventStatus; label: string }[] = [
@@ -85,7 +84,12 @@ export function EventsView({
         ))}
       </div>
 
-      <div className={cn("mt-3 grid grid-cols-2 gap-2.5", !inApp && "lg:grid-cols-4")}>
+      <div
+        className={cn(
+          "mt-3 grid grid-cols-2 gap-2.5",
+          inApp ? "wide:grid-cols-4" : "lg:grid-cols-4",
+        )}
+      >
         {filters.map((filter) => (
           <SelectField
             key={filter.key}
@@ -110,12 +114,19 @@ export function EventsView({
       </p>
 
       {shown.length ? (
-        <ul className={cn("grid gap-3", !inApp && "sm:grid-cols-2 lg:grid-cols-3")}>
+        <ul
+          className={cn(
+            "grid gap-3",
+            inApp
+              ? "wide:grid-cols-2 wide:lg:grid-cols-3 wide:2xl:grid-cols-4"
+              : "sm:grid-cols-2 lg:grid-cols-3",
+          )}
+        >
           {shown.map((event) => (
             <li key={event.id}>
               {status === "past" ? (
                 <PastEventCard event={event} categories={categories} base={base} />
-              ) : status === "live" && liveBattles[event.id] ? (
+              ) : status === "live" ? (
                 <LiveCard event={event} />
               ) : (
                 <EventCard event={event} from={lowestPrice(categories, event.id)} base={base} />

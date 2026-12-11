@@ -4,10 +4,28 @@ import { LiveBadge } from "@/components/ui/badge";
 import { findCategory, type MockEvent } from "@/lib/mock/data";
 import { liveBattles } from "@/lib/mock/show";
 
-/** The current battle of a running event, linking to its live view. */
+/** A running event, with its current battle where known, linking to its live view. */
 export function LiveCard({ event }: { event: MockEvent }) {
   const battle = liveBattles[event.id];
-  if (!battle) return null;
+  // Events from the database carry no battle summary here, so the card names the event and the
+  // live view shows the battle.
+  if (!battle) {
+    return (
+      <Link
+        href={`/live/${event.id}`}
+        className="rounded-card border-primary/50 bg-surface card-lift block border p-3.5"
+      >
+        <p className="flex items-center gap-2 text-xs">
+          <LiveBadge />
+          <span className="text-muted truncate">
+            {[event.venue, event.city].filter(Boolean).join(" · ")}
+          </span>
+        </p>
+        <p className="display-title my-3 text-xl">{event.name}</p>
+        <p className="text-accent text-right text-xs font-semibold">Watch live</p>
+      </Link>
+    );
+  }
   return (
     <Link
       href={`/live/${event.id}`}

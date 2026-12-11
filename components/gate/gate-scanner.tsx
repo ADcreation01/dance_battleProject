@@ -140,8 +140,8 @@ export function GateScanner({ eventId }: { eventId: string }) {
             onChange={(change) => setCode(change.target.value)}
           />
         </div>
-        <Button type="submit" className="h-13" disabled={!code.trim()}>
-          Check
+        <Button type="submit" className="h-13" disabled={!code.trim() || !gate.ready}>
+          {gate.ready ? "Check" : "Loading…"}
         </Button>
       </form>
 

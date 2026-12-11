@@ -50,6 +50,21 @@ describe("EVT-3 events and categories from the database", () => {
     expect(events.map((e) => e.status)).toEqual(["live", "past", "past"]);
   });
 
+  it("LIVE-1 shows a published event as live from its start time until its end time", () => {
+    const at = (iso: string) =>
+      toCatalogue({
+        events: [event()],
+        categories: [],
+        organizers: [],
+        taken: {},
+        now: Date.parse(iso),
+      }).events[0]!.status;
+    expect(at("2026-12-26T05:29:59Z")).toBe("upcoming");
+    expect(at("2026-12-26T05:30:00Z")).toBe("live");
+    expect(at("2026-12-26T15:30:00Z")).toBe("live");
+    expect(at("2026-12-26T15:30:01Z")).toBe("past");
+  });
+
   it("leaves out drafts and cancelled events, and the categories of events it left out", () => {
     const { events, categories } = build(
       [event({ id: "d", status: "draft" }), event({ id: "x", status: "cancelled" }), event()],

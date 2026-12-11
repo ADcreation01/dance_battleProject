@@ -79,7 +79,7 @@ function Champions({
   return (
     <Section title="Champions">
       {finished.length ? (
-        <ul className={cn("grid gap-4", !inApp && "sm:grid-cols-2")}>
+        <ul className={cn("grid gap-4", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
           {finished.map((category) => (
             <li key={category.id} className="rounded-card bg-surface border p-3.5 pb-0">
               <h3 className="display-name mb-3 text-lg">{category.name}</h3>
@@ -95,8 +95,8 @@ function Champions({
 }
 
 /**
- * One event. `inApp` keeps the phone layout inside the app on any screen size; the public website
- * spreads out on a laptop.
+ * One event. `inApp` is the app's version, which follows the person's phone or full view; the public
+ * website always spreads out on a laptop.
  */
 export function EventDetail({
   event,
@@ -121,9 +121,9 @@ export function EventDetail({
       <PosterArt
         art={event.art}
         ghost={event.shortName}
-        className={inApp ? "-mx-4.5 -mt-3 min-h-52" : "min-h-64 lg:min-h-80"}
+        className={inApp ? "wide:lg:-mx-10 -mx-4.5 -mt-3 min-h-52" : "min-h-64 lg:min-h-80"}
       >
-        <Wrap className={inApp ? "px-4.5 pb-5" : "pb-5"}>
+        <Wrap className={inApp ? "wide:lg:px-10 px-4.5 pb-5" : "pb-5"}>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {event.status === "live" && <LiveBadge />}
             {past && <Pill>Finished</Pill>}
@@ -131,7 +131,12 @@ export function EventDetail({
               <Pill key={style}>{style}</Pill>
             ))}
           </div>
-          <h1 className={cn("display-title slide-up text-5xl", !inApp && "lg:text-8xl")}>
+          <h1
+            className={cn(
+              "display-title slide-up text-5xl",
+              inApp ? "wide:text-6xl" : "lg:text-8xl",
+            )}
+          >
             {event.name}
           </h1>
         </Wrap>
@@ -197,7 +202,14 @@ export function EventDetail({
 
             <Section title="Categories">
               {list.length ? (
-                <ul className={cn("grid gap-3", !inApp && "sm:grid-cols-2 xl:grid-cols-3")}>
+                <ul
+                  className={cn(
+                    "grid gap-3",
+                    inApp
+                      ? "wide:grid-cols-2 wide:xl:grid-cols-3"
+                      : "sm:grid-cols-2 xl:grid-cols-3",
+                  )}
+                >
                   {list.map((category) => (
                     <CategoryCard key={category.id} category={category} past={past} />
                   ))}
@@ -209,7 +221,14 @@ export function EventDetail({
 
             {event.judges.length > 0 && (
               <Section title="Judges">
-                <ul className={cn("grid gap-2.5", !inApp && "sm:grid-cols-2 xl:grid-cols-3")}>
+                <ul
+                  className={cn(
+                    "grid gap-2.5",
+                    inApp
+                      ? "wide:grid-cols-2 wide:xl:grid-cols-3"
+                      : "sm:grid-cols-2 xl:grid-cols-3",
+                  )}
+                >
                   {event.judges.map((judge) => (
                     <li key={judge.name}>
                       <LinkRow
@@ -252,7 +271,7 @@ export function EventDetail({
         <div
           className={cn(
             "bg-background/95 sticky bottom-0 z-20 mt-6 flex items-center gap-4 border-t px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
-            inApp ? "-mx-4.5 -mb-3" : "lg:hidden",
+            inApp ? "wide:lg:-mx-10 wide:lg:px-10 -mx-4.5 -mb-3" : "lg:hidden",
           )}
         >
           <p className="text-muted text-xs">
