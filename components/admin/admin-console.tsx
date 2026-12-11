@@ -179,7 +179,7 @@ function AdminScreen({
         ))}
       </section>
 
-      <div role="group" aria-label="Section" className="-mx-4.5 flex gap-2 overflow-x-auto px-4.5">
+      <div role="group" aria-label="Section" className="flex flex-wrap gap-2">
         {tabs.map((t) => (
           <Chip key={t.key} selected={tab === t.key} onClick={() => setTab(t.key)}>
             {t.label}

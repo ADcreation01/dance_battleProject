@@ -21,7 +21,7 @@ export function TicketList() {
       <EmptyState
         title="No registrations yet"
         action={
-          <Link href="/events" className={buttonClass()}>
+          <Link href="/dancer/events" className={buttonClass()}>
             Find an event
           </Link>
         }
@@ -42,7 +42,7 @@ export function TicketList() {
         ) : (
           <p className="text-muted text-[13px]">
             Nothing coming up.{" "}
-            <Link href="/events" className="text-accent font-semibold">
+            <Link href="/dancer/events" className="text-accent font-semibold">
               Find an event
             </Link>
           </p>

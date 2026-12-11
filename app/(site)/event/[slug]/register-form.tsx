@@ -3,15 +3,28 @@ import Form from "next/form";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import type { MockCategory } from "@/lib/mock/data";
+import { cn } from "@/lib/utils";
 
 /** Pick a category, then go to registration. Login is asked there, not before (PUB-2). */
-export function RegisterForm({ slug, categories }: { slug: string; categories: MockCategory[] }) {
+export function RegisterForm({
+  slug,
+  categories,
+  sticky = true,
+}: {
+  slug: string;
+  categories: MockCategory[];
+  /** Stays in view beside the details on a wide website page. */
+  sticky?: boolean;
+}) {
   const firstOpen = categories.find((c) => c.seatsLeft > 0)?.id;
   return (
     <Form
       action={`/dancer/register/${slug}`}
       id="register"
-      className="rounded-card bg-surface border-primary/40 scroll-mt-28 border p-4 lg:sticky lg:top-24"
+      className={cn(
+        "rounded-card bg-surface border-primary/40 scroll-mt-28 border p-4",
+        sticky && "lg:sticky lg:top-24",
+      )}
     >
       <fieldset className="flex flex-col gap-2">
         <legend className="display-name mb-3 text-xl">Register</legend>

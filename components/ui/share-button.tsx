@@ -4,9 +4,9 @@ import { Share2 } from "lucide-react";
 import { toast } from "./toast";
 
 /** Opens the phone's share sheet, or copies the link where there is none. */
-export function ShareButton({ title }: { title: string }) {
+export function ShareButton({ title, path }: { title: string; path?: string }) {
   async function share() {
-    const url = window.location.href;
+    const url = path ? new URL(path, window.location.origin).href : window.location.href;
     try {
       if (navigator.share) {
         await navigator.share({ title, url });

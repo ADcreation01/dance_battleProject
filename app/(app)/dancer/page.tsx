@@ -41,11 +41,15 @@ export default async function Page() {
         <MyRegistrations />
       </div>
 
-      <Section title="Upcoming events" action={{ href: "/events", label: "See all" }}>
+      <Section title="Upcoming events" action={{ href: "/dancer/events", label: "See all" }}>
         <ul className="flex flex-col gap-3">
           {upcoming.map((event) => (
             <li key={event.id}>
-              <EventCard event={event} from={lowestPrice(categories, event.id)} />
+              <EventCard
+                event={event}
+                from={lowestPrice(categories, event.id)}
+                base="/dancer/events"
+              />
             </li>
           ))}
         </ul>

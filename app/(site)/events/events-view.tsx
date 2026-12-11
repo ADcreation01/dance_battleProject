@@ -1,5 +1,6 @@
 "use client";
 
+import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { EventCard, PastEventCard } from "@/components/stage/event-card";
 import { LiveCard } from "@/components/stage/live-card";
@@ -22,8 +23,15 @@ type Choices = Omit<EventFilters, "status">;
 
 const unique = (values: string[]) => [...new Set(values)].sort();
 
-export function EventsView({ status, events, categories }: Catalogue & { status: EventStatus }) {
+export function EventsView({
+  status,
+  events,
+  categories,
+  inApp = false,
+}: Catalogue & { status: EventStatus; inApp?: boolean }) {
   const [choices, setChoices] = useState<Choices>({});
+  const pathname = usePathname();
+  const base = inApp ? "/dancer/events" : "/event";
 
   const inTab = events.filter((event) => event.status === status);
   const ids = new Set(inTab.map((event) => event.id));
@@ -51,7 +59,11 @@ export function EventsView({ status, events, categories }: Catalogue & { status:
   function showTab(next: EventStatus) {
     setChoices({});
     // Next.js keeps useSearchParams in step with this, without a reload.
-    window.history.replaceState(null, "", next === "upcoming" ? "/events" : `/events?tab=${next}`);
+    window.history.replaceState(
+      null,
+      "",
+      next === "upcoming" ? pathname : `${pathname}?tab=${next}`,
+    );
   }
 
   return (
@@ -73,7 +85,7 @@ export function EventsView({ status, events, categories }: Catalogue & { status:
         ))}
       </div>
 
-      <div className="mt-3 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+      <div className={cn("mt-3 grid grid-cols-2 gap-2.5", !inApp && "lg:grid-cols-4")}>
         {filters.map((filter) => (
           <SelectField
             key={filter.key}
@@ -98,15 +110,15 @@ export function EventsView({ status, events, categories }: Catalogue & { status:
       </p>
 
       {shown.length ? (
-        <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className={cn("grid gap-3", !inApp && "sm:grid-cols-2 lg:grid-cols-3")}>
           {shown.map((event) => (
             <li key={event.id}>
               {status === "past" ? (
-                <PastEventCard event={event} categories={categories} />
+                <PastEventCard event={event} categories={categories} base={base} />
               ) : status === "live" && liveBattles[event.id] ? (
                 <LiveCard event={event} />
               ) : (
-                <EventCard event={event} from={lowestPrice(categories, event.id)} />
+                <EventCard event={event} from={lowestPrice(categories, event.id)} base={base} />
               )}
             </li>
           ))}

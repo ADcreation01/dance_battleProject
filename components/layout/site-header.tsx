@@ -13,7 +13,7 @@ export function SiteHeader() {
   return (
     <header className="bg-background/90 sticky top-0 z-20 border-b pt-[env(safe-area-inset-top)] backdrop-blur">
       {/* On a phone the links drop to a second row. */}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 py-1.5">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-2 px-4 py-1.5 lg:gap-x-6">
         <Brand />
         <nav
           aria-label="Site"

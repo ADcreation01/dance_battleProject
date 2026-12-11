@@ -28,7 +28,7 @@ export function NotificationList() {
       <EmptyState
         title="Nothing yet"
         action={
-          <Link href="/events" className={buttonClass()}>
+          <Link href="/dancer/events" className={buttonClass()}>
             Find an event
           </Link>
         }

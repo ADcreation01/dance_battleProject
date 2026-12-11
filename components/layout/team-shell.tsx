@@ -2,6 +2,7 @@
 
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { useTeamEvent } from "@/lib/data/team-event";
+import { AccountLink } from "./account-link";
 import { Brand } from "./brand";
 import { RoleSwitcher } from "./role-switcher";
 import { TeamSideNav, TeamTabs } from "./team-nav";
@@ -37,6 +38,7 @@ export function TeamShell({ eventId, children }: { eventId: string; children: Re
             {event.name}
           </p>
           <RoleSwitcher />
+          <AccountLink className="grid" />
         </header>
         <main className="mx-auto w-full max-w-md flex-1 px-4.5 py-3 lg:mx-0 lg:max-w-5xl lg:px-8">
           {children}

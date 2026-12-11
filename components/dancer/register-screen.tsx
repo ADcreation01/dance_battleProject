@@ -20,7 +20,7 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
       <EmptyState
         title={failed ? "We could not load events" : "Event not found"}
         action={
-          <Link href="/events" className={buttonClass({ variant: "secondary" })}>
+          <Link href="/dancer/events" className={buttonClass({ variant: "secondary" })}>
             See all events
           </Link>
         }
@@ -40,7 +40,10 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
       <EmptyState
         title="Registration is closed"
         action={
-          <Link href={`/event/${event.slug}`} className={buttonClass({ variant: "secondary" })}>
+          <Link
+            href={`/dancer/events/${event.slug}`}
+            className={buttonClass({ variant: "secondary" })}
+          >
             Back to the event
           </Link>
         }
@@ -55,7 +58,7 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
   const initial = open.find((c) => c.id === chosen) ?? open[0]!;
   return (
     <div className="flex flex-col gap-3">
-      <PageHeader title="Register" backHref={`/event/${event.slug}`} />
+      <PageHeader title="Register" backHref={`/dancer/events/${event.slug}`} />
       <RegisterForm event={event} categories={categories} initialCategoryId={initial.id} />
     </div>
   );

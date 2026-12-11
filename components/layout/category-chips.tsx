@@ -18,10 +18,8 @@ export function CategoryChips({
   const list = given ?? categoriesOf(eventId);
   if (list.length < 2) return null;
   return (
-    <nav
-      aria-label="Category"
-      className="-mx-4.5 flex gap-2 overflow-x-auto px-4.5 [scrollbar-width:none]"
-    >
+    // Wraps rather than scrolls, so the chosen category is never cut off.
+    <nav aria-label="Category" className="flex flex-wrap gap-2">
       {list.map((category) => (
         <Link
           key={category.id}

@@ -5,10 +5,19 @@ import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { championOf } from "@/lib/mock/show";
 import { PosterArt } from "./poster-art";
 
-export function EventCard({ event, from }: { event: MockEvent; from: number | null }) {
+/** `base` is "/dancer/events" inside the app, so a tap stays in the phone layout. */
+export function EventCard({
+  event,
+  from,
+  base = "/event",
+}: {
+  event: MockEvent;
+  from: number | null;
+  base?: string;
+}) {
   return (
     <Link
-      href={`/event/${event.slug}`}
+      href={`${base}/${event.slug}`}
       className="rounded-card bg-surface card-lift block overflow-hidden border"
     >
       <PosterArt art={event.art} ghost={event.shortName.split(" ")[0]} className="h-32 p-3.5">
@@ -32,15 +41,17 @@ export function EventCard({ event, from }: { event: MockEvent; from: number | nu
 export function PastEventCard({
   event,
   categories,
+  base = "/event",
 }: {
   event: MockEvent;
   categories: readonly MockCategory[];
+  base?: string;
 }) {
   const category = categories.filter((c) => c.eventId === event.id).find((c) => championOf(c.id));
   const champion = category && championOf(category.id);
   return (
     <Link
-      href={`/event/${event.slug}`}
+      href={`${base}/${event.slug}`}
       className="rounded-card bg-surface card-lift block border p-3.5"
     >
       <p className="display-name text-xl">{event.name}</p>

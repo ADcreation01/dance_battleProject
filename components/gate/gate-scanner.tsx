@@ -73,7 +73,7 @@ export function GateScanner({ eventId }: { eventId: string }) {
         </Pill>
       </div>
 
-      <div className="rounded-card bg-surface relative grid aspect-square w-full place-items-center overflow-hidden border">
+      <div className="rounded-card bg-surface relative mx-auto grid aspect-square w-full max-w-md place-items-center overflow-hidden border">
         <video
           ref={videoRef}
           muted

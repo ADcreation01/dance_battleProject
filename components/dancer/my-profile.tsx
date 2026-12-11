@@ -179,7 +179,7 @@ function ProfileScreen({
             {summary.results.map((result) => (
               <li key={result.event}>
                 <LinkRow
-                  href={`/event/${result.slug}`}
+                  href={`/dancer/events/${result.slug}`}
                   leading={
                     <Pill tone={result.place === "1st" ? "gold" : "neutral"}>{result.place}</Pill>
                   }
