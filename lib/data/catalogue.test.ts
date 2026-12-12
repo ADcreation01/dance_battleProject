@@ -199,3 +199,56 @@ describe("PUB-1 lists", () => {
     expect(lowestPrice(categories, "nope")).toBeNull();
   });
 });
+
+describe("PUB-1 the public list when the judges cannot be read", () => {
+  type Reply = { data: unknown[] | null; error: { message: string } | null };
+  // A stand-in for the database client: each table answers with the reply given for it.
+  const fakeDb = (replies: Record<string, Reply>) =>
+    ({
+      from: (table: string) => {
+        const reply = replies[table] ?? { data: [], error: null };
+        const chain: Record<string, unknown> = {
+          select: () => chain,
+          order: () => chain,
+          eq: () => chain,
+          then: (resolve: (r: Reply) => unknown) => resolve(reply),
+        };
+        return chain;
+      },
+    }) as never;
+  const ok = (data: unknown[]): Reply => ({ data, error: null });
+  const broken: Reply = {
+    data: null,
+    error: { message: 'relation "event_judges" does not exist' },
+  };
+
+  it("still lists the events and categories when the judges table is missing", async () => {
+    const { fetchCatalogue } = await import("./catalogue");
+    const result = await fetchCatalogue(
+      fakeDb({
+        events: ok([event()]),
+        categories: ok([category()]),
+        public_organizers: ok([{ id: "o1", name: "Stage Night" }]),
+        public_entries: ok([]),
+        event_judges: broken,
+      }),
+    );
+    expect(result?.events.map((e) => e.id)).toEqual(["e1"]);
+    expect(result?.events[0]!.judges).toEqual([]);
+    expect(result?.categories).toHaveLength(1);
+  });
+
+  it("still fails as a whole when the events themselves cannot be read", async () => {
+    const { fetchCatalogue } = await import("./catalogue");
+    expect(
+      await fetchCatalogue(
+        fakeDb({
+          events: broken,
+          categories: ok([]),
+          public_organizers: ok([]),
+          public_entries: ok([]),
+        }),
+      ),
+    ).toBeNull();
+  });
+});

@@ -199,9 +199,7 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       .select("event_id, name, role_title, achievement, about, image_url, socials")
       .order("position"),
   ]);
-  if (events.error || categories.error || organizers.error || entries.error || judges.error) {
-    return null;
-  }
+  if (events.error || categories.error || organizers.error || entries.error) return null;
   const taken: Record<string, number> = {};
   for (const row of entries.data) {
     if (row.category_id) taken[row.category_id] = (taken[row.category_id] ?? 0) + 1;
@@ -213,7 +211,9 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       o.id && o.name ? [{ id: o.id, name: o.name }] : [],
     ),
     taken,
-    judges: judges.data,
+    // The line-up is extra: if it cannot be read (for example the table is not there yet), the
+    // events and categories still show, just without judge cards.
+    judges: judges.error ? [] : judges.data,
   });
 }
 
