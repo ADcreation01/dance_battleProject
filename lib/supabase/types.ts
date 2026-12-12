@@ -785,7 +785,7 @@ export type Database = {
           social: string;
           status: string;
           updated_at: string;
-          upi_id: string;
+          upi_id: string | null;
           upi_qr_url: string | null;
         };
         ComputedFields: never;
@@ -803,7 +803,7 @@ export type Database = {
           social: string;
           status?: string;
           updated_at?: string;
-          upi_id: string;
+          upi_id?: string | null;
           upi_qr_url?: string | null;
         };
         Update: {
@@ -820,7 +820,7 @@ export type Database = {
           social?: string;
           status?: string;
           updated_at?: string;
-          upi_id?: string;
+          upi_id?: string | null;
           upi_qr_url?: string | null;
         };
         Relationships: [];

@@ -1,12 +1,17 @@
 import { describe, expect, it } from "vitest";
 import {
+  bankFromRow,
+  bankIssues,
+  bankToRow,
   canDeleteEvent,
   capacityIssue,
   changeFormat,
+  emptyBank,
   emptyDraft,
   generateEventCode,
   istToUtc,
   newCategory,
+  paymentIssues,
   priceToPaise,
   publishIssues,
   registrationOpen,
@@ -23,6 +28,68 @@ const ready = () => ({
   venueLng: 77.6245,
   upiId: "stagenight@okhdfcbank",
   categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-24" }],
+});
+
+describe("EVT-1 payment details: UPI ID, bank account or both", () => {
+  const bank = {
+    accountName: "Stage Night Collective",
+    accountNumber: "5020 0012 3456 78",
+    ifsc: "hdfc0001234",
+    bankName: "",
+  };
+
+  it("accepts UPI only, bank only, or both", () => {
+    expect(paymentIssues({ upiId: "stagenight@okhdfcbank", bank: emptyBank() })).toEqual([]);
+    expect(paymentIssues({ upiId: "", bank })).toEqual([]);
+    expect(paymentIssues({ upiId: "a.b@okaxis", bank })).toEqual([]);
+  });
+
+  it("needs at least one of the two", () => {
+    expect(paymentIssues({ upiId: " ", bank: emptyBank() })).toEqual([
+      "Add a payment method: your UPI ID or your bank account.",
+    ]);
+  });
+
+  it("says what is wrong with a bank account that was started", () => {
+    expect(
+      paymentIssues({ upiId: "ab@okaxis", bank: { ...emptyBank(), ifsc: "HDFC123" } }),
+    ).toEqual([
+      "Enter the account holder name.",
+      "Enter the account number: 9 to 18 digits.",
+      "Enter a valid IFSC code, like HDFC0001234.",
+    ]);
+    expect(bankIssues({ ...bank, accountNumber: "12345" })).toEqual([
+      "Enter the account number: 9 to 18 digits.",
+    ]);
+  });
+
+  it("tidies spaces and case when saving, and leaves out a blank bank name", () => {
+    expect(bankToRow(bank)).toEqual({
+      account_name: "Stage Night Collective",
+      account_number: "50200012345678",
+      ifsc: "HDFC0001234",
+    });
+    expect(bankToRow({ ...bank, bankName: " HDFC Bank " })).toMatchObject({ bank: "HDFC Bank" });
+    expect(bankToRow(emptyBank())).toBeNull();
+    expect(bankToRow({ ...bank, ifsc: "x" })).toBeNull();
+  });
+
+  it("reads a stored bank account back into the form", () => {
+    expect(
+      bankFromRow({
+        account_name: "A",
+        account_number: "50200012345678",
+        ifsc: "HDFC0001234",
+        bank: "HDFC",
+      }),
+    ).toEqual({
+      accountName: "A",
+      accountNumber: "50200012345678",
+      ifsc: "HDFC0001234",
+      bankName: "HDFC",
+    });
+    expect(bankFromRow(null)).toEqual(emptyBank());
+  });
 });
 
 describe("EVT-2 format templates", () => {
@@ -70,7 +137,7 @@ describe("EVT-1 publish needs poster, date, venue, a category and a payment meth
         "Add the venue.",
         "Pick the venue on the map.",
         "Add at least one category.",
-        "Add a payment method: your UPI ID.",
+        "Add a payment method: your UPI ID or your bank account.",
       ]),
     );
   });

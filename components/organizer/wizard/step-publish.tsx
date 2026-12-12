@@ -1,26 +1,18 @@
 "use client";
 
 import { Check, CircleAlert } from "lucide-react";
-import { Field } from "@/components/ui/field";
 import { formatDate, formatPrice } from "@/lib/format";
 import { istToUtc, priceToPaise, publishIssues, type EventDraft } from "@/lib/events/draft";
-import { updateDraft } from "@/lib/events/draft-store";
 import { formatLabels } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
+import { PaymentPanel } from "./payment-panel";
 
-/** EVT-1 step 5: payment method, then a check that everything needed is there. */
+/** EVT-1 step 5: payment details, then a check that everything needed is there. */
 export function StepPublish({ draft }: { draft: EventDraft }) {
   const issues = publishIssues(draft);
   return (
     <div className="flex flex-col gap-3.5">
-      <Field
-        label="Your UPI ID (where dancers pay)"
-        autoCapitalize="none"
-        autoComplete="off"
-        placeholder="name@bank"
-        value={draft.upiId}
-        onChange={(e) => updateDraft((d) => ({ ...d, upiId: e.target.value }))}
-      />
+      <PaymentPanel draft={draft} />
 
       <section aria-label="Summary" className="rounded-card bg-surface border p-3.5">
         <p className="display-name text-xl">{draft.title || "Untitled event"}</p>

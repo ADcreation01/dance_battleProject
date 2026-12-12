@@ -108,7 +108,7 @@ export function PayForm({ id }: { id: string }) {
   }
 
   if (details === undefined) return <PageSkeleton />;
-  if (details === null) {
+  if (details === null || (!details.upiId && !details.bank)) {
     return (
       <EmptyState
         title="Payment details are not ready"
@@ -118,12 +118,15 @@ export function PayForm({ id }: { id: string }) {
           </Link>
         }
       >
-        The organizer has not added their UPI details yet. Check back soon, or message them.
+        The organizer has not added their payment details yet. Check back soon, or message them.
       </EmptyState>
     );
   }
   const paymentDetails = details;
   const bank = details.bank;
+  // An organizer may take UPI only, bank transfer only, or both. The tabs show only when both exist.
+  const hasUpi = Boolean(details.upiId);
+  const active: "upi" | "bank" = !hasUpi ? "bank" : !bank ? "upi" : method;
   const { category, event } = described;
   const amount = category.pricePaise;
   const ready = Boolean(shot) && isUtr(utr);
@@ -178,7 +181,7 @@ export function PayForm({ id }: { id: string }) {
         </p>
       )}
 
-      {bank && (
+      {bank && hasUpi && (
         <div
           role="tablist"
           aria-label="Payment method"
@@ -202,7 +205,7 @@ export function PayForm({ id }: { id: string }) {
         </div>
       )}
 
-      {method === "upi" || !bank ? (
+      {active === "upi" || !bank ? (
         <div className="flex flex-col gap-3">
           <div className="rounded-card bg-surface flex items-center gap-4 border p-3.5">
             <QrCode
@@ -229,10 +232,12 @@ export function PayForm({ id }: { id: string }) {
           <CopyRow label="Account name" value={bank.accountName} />
           <CopyRow label="Account number" value={bank.accountNumber} mono />
           <CopyRow label="IFSC" value={bank.ifsc} mono />
-          <div className="py-3">
-            <dt className="text-muted text-xs">Bank</dt>
-            <dd className="font-semibold">{bank.bank}</dd>
-          </div>
+          {bank.bank && (
+            <div className="py-3">
+              <dt className="text-muted text-xs">Bank</dt>
+              <dd className="font-semibold">{bank.bank}</dd>
+            </div>
+          )}
           <div className="py-3">
             <dt className="text-muted text-xs">Amount to send</dt>
             <dd className="display-name text-2xl">{formatPrice(amount)}</dd>

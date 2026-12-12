@@ -2,9 +2,11 @@
 // mapping is tested without a database.
 import { formatLabels, type Format } from "@/lib/mock/data";
 import {
+  emptyBank,
   istToUtc,
   newCategory,
   priceToPaise,
+  type BankDraft,
   type CategoryDraft,
   type EventDraft,
 } from "@/lib/events/draft";
@@ -111,6 +113,7 @@ export function draftFromRows(
   categories: readonly CategoryRow[],
   judgeEmails: readonly string[],
   upiId: string,
+  bank: BankDraft = emptyBank(),
 ): EventDraft {
   return {
     eventId: event.id,
@@ -152,6 +155,7 @@ export function draftFromRows(
     }),
     judgeEmails: [...judgeEmails],
     upiId,
+    bank,
     step: 1,
   };
 }

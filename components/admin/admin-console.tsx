@@ -276,7 +276,7 @@ function OrganizerDetail({
         </Row>
         <Row label="Applied on">{formatDate(o.appliedAt)}</Row>
         <Row label="Phone">{decided ? <a href={`tel:+91${o.phone}`}>{o.phone}</a> : hidden}</Row>
-        <Row label="UPI ID">{decided ? o.upiId : hidden}</Row>
+        <Row label="UPI ID">{decided ? o.upiId || "Not given" : hidden}</Row>
         {o.reason && <Row label="Reason given">{o.reason}</Row>}
       </dl>
       <OrganizerActions

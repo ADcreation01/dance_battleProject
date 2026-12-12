@@ -10,7 +10,7 @@ import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { useSession } from "@/lib/auth/session";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
-import { publishIssues } from "@/lib/events/draft";
+import { bankStarted, publishIssues } from "@/lib/events/draft";
 import { resetDraft, updateDraft, useDraft } from "@/lib/events/draft-store";
 import {
   fetchDraft,
@@ -63,12 +63,12 @@ export function EventWizard({ draftId }: { draftId?: string }) {
         setOrganizer(account);
         if (!account) return;
         if (draftId && draft.eventId !== draftId) {
-          const found = await fetchDraft(db, draftId, account.upiId);
+          const found = await fetchDraft(db, draftId, account.upiId, account.bank);
           if (!live) return;
           if (found) updateDraft(() => found);
           else toast("That draft is not available any more");
-        } else if (!draft.upiId) {
-          updateDraft((d) => ({ ...d, upiId: account.upiId }));
+        } else if (!draft.upiId && !bankStarted(draft.bank)) {
+          updateDraft((d) => ({ ...d, upiId: account.upiId, bank: account.bank }));
         }
       } catch {
         if (live)

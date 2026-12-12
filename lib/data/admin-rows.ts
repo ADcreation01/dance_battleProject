@@ -18,7 +18,7 @@ type OrganizerRow = {
   city: string;
   social: string;
   phone: string;
-  upi_id: string;
+  upi_id: string | null;
   created_at: string;
   status: string;
   decision_reason: string | null;
@@ -33,7 +33,7 @@ export function toOrganizers(rows: readonly OrganizerRow[]): OrganizerApplicatio
       city: o.city,
       social: o.social,
       phone: o.phone,
-      upiId: o.upi_id,
+      upiId: o.upi_id ?? "",
       appliedAt: o.created_at,
       status: (organizerStatuses.includes(o.status) ? o.status : "pending") as OrganizerStatus,
       reason: o.decision_reason ?? undefined,

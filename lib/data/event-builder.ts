@@ -6,7 +6,7 @@
 import { useEffect, useState } from "react";
 import { fail, fromDbError, ok, type ActionResult } from "@/lib/actions/result";
 import { refreshSession, useSession } from "@/lib/auth/session";
-import type { EventDraft } from "@/lib/events/draft";
+import { bankFromRow, bankToRow, type BankDraft, type EventDraft } from "@/lib/events/draft";
 import { pendingPosterFile, setPendingPoster } from "@/lib/events/draft-store";
 import { getSupabase, type Db } from "@/lib/supabase/client";
 import {
@@ -29,7 +29,7 @@ function problem(error: DbError): ActionResult<never> {
   return fromDbError(error);
 }
 
-export type OrganizerAccount = { id: string; upiId: string };
+export type OrganizerAccount = { id: string; upiId: string; bank: BankDraft };
 
 export async function fetchOrganizerAccount(
   db: Db,
@@ -37,12 +37,12 @@ export async function fetchOrganizerAccount(
 ): Promise<OrganizerAccount | null> {
   const { data, error } = await db
     .from("organizers")
-    .select("id, upi_id")
+    .select("id, upi_id, bank")
     .eq("owner_id", userId)
     .eq("status", "approved")
     .maybeSingle();
   if (error) throw error;
-  return data ? { id: data.id, upiId: data.upi_id } : null;
+  return data ? { id: data.id, upiId: data.upi_id ?? "", bank: bankFromRow(data.bank) } : null;
 }
 
 async function uploadPoster(db: Db, eventId: string, blob: Blob): Promise<ActionResult> {
@@ -137,7 +137,7 @@ async function inviteJudges(
   return error ? problem(error) : ok(null);
 }
 
-/** Saves everything, stores the UPI ID, invites judges and moves the event to published. */
+/** Saves everything, stores the payment details, invites judges and moves the event to published. */
 export async function publishDraft(
   db: Db,
   draft: EventDraft,
@@ -147,9 +147,17 @@ export async function publishDraft(
   if (!saved.ok) return saved;
   const eventId = saved.data;
 
+  // The payment details belong to the organizer, so every event of theirs uses the latest ones.
   const upi = draft.upiId.trim();
-  if (upi && upi !== organizer.upiId) {
-    const set = await db.from("organizers").update({ upi_id: upi }).eq("id", organizer.id);
+  const bank = bankToRow(draft.bank);
+  if (
+    upi !== organizer.upiId ||
+    JSON.stringify(bank) !== JSON.stringify(bankToRow(organizer.bank))
+  ) {
+    const set = await db
+      .from("organizers")
+      .update({ upi_id: upi || null, bank })
+      .eq("id", organizer.id);
     if (set.error) return problem(set.error);
   }
   const judges = await inviteJudges(db, eventId, draft.judgeEmails);
@@ -165,6 +173,7 @@ export async function fetchDraft(
   db: Db,
   eventId: string,
   upiId: string,
+  bank: BankDraft,
 ): Promise<EventDraft | null> {
   const event = await db
     .from("events")
@@ -186,7 +195,7 @@ export async function fetchDraft(
   if (categories.error) throw categories.error;
   if (staff.error) throw staff.error;
   const emails = (staff.data ?? []).flatMap((s) => (s.invited_email ? [s.invited_email] : []));
-  return draftFromRows(event.data, categories.data ?? [], emails, upiId);
+  return draftFromRows(event.data, categories.data ?? [], emails, upiId, bank);
 }
 
 const codeRequests = new Map<string, Promise<string | null>>();

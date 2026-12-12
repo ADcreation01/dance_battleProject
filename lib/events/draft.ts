@@ -21,6 +21,73 @@ export type CategoryDraft = {
   closesOn: string;
 };
 
+/** The organizer's bank account for transfers, as typed (EVT-1, PAY-1). */
+export type BankDraft = {
+  accountName: string;
+  accountNumber: string;
+  ifsc: string;
+  /** Optional: the IFSC code already says which bank. */
+  bankName: string;
+};
+
+export const emptyBank = (): BankDraft => ({
+  accountName: "",
+  accountNumber: "",
+  ifsc: "",
+  bankName: "",
+});
+
+/** Spaces and dashes are allowed when typing an account number or IFSC; they are dropped when saved. */
+export const cleanAccountNumber = (value: string) => value.replace(/[\s-]/g, "");
+export const cleanIfsc = (value: string) => value.replace(/\s/g, "").toUpperCase();
+
+export const isAccountNumber = (value: string) => /^\d{9,18}$/.test(cleanAccountNumber(value));
+/** Four letters, a zero, then six letters or digits: HDFC0001234. */
+export const isIfsc = (value: string) => /^[A-Z]{4}0[A-Z0-9]{6}$/.test(cleanIfsc(value));
+
+/** True once any bank field has something in it. */
+export const bankStarted = (b: BankDraft) =>
+  [b.accountName, b.accountNumber, b.ifsc, b.bankName].some((v) => v.trim() !== "");
+
+/** What is wrong with a bank account that has been started. Empty for a blank or a complete one. */
+export function bankIssues(b: BankDraft): string[] {
+  if (!bankStarted(b)) return [];
+  const issues: string[] = [];
+  if (!b.accountName.trim()) issues.push("Enter the account holder name.");
+  if (!isAccountNumber(b.accountNumber)) {
+    issues.push("Enter the account number: 9 to 18 digits.");
+  }
+  if (!isIfsc(b.ifsc)) issues.push("Enter a valid IFSC code, like HDFC0001234.");
+  return issues;
+}
+
+/** A complete, valid bank account. */
+export const bankComplete = (b: BankDraft) => bankStarted(b) && bankIssues(b).length === 0;
+
+/** The bank account as the database stores it. Null when none was entered. */
+export function bankToRow(b: BankDraft) {
+  if (!bankComplete(b)) return null;
+  return {
+    account_name: b.accountName.trim(),
+    account_number: cleanAccountNumber(b.accountNumber),
+    ifsc: cleanIfsc(b.ifsc),
+    ...(b.bankName.trim() ? { bank: b.bankName.trim() } : {}),
+  };
+}
+
+/** The stored bank account back into what the form edits. */
+export function bankFromRow(row: unknown): BankDraft {
+  const o =
+    row && typeof row === "object" && !Array.isArray(row) ? (row as Record<string, unknown>) : {};
+  const text = (key: string) => (typeof o[key] === "string" ? (o[key] as string) : "");
+  return {
+    accountName: text("account_name"),
+    accountNumber: text("account_number"),
+    ifsc: text("ifsc"),
+    bankName: text("bank"),
+  };
+}
+
 export type EventDraft = {
   /** The draft's row in the events table once it has been saved. Empty in the preview. */
   eventId: string;
@@ -39,6 +106,7 @@ export type EventDraft = {
   categories: CategoryDraft[];
   judgeEmails: string[];
   upiId: string;
+  bank: BankDraft;
   step: number;
 };
 
@@ -56,6 +124,7 @@ export const emptyDraft = (): EventDraft => ({
   categories: [],
   judgeEmails: [],
   upiId: "",
+  bank: emptyBank(),
   step: 1,
 });
 
@@ -104,6 +173,18 @@ export function istToUtc(date: string, time: string): string {
 /** "name@bank": letters, digits, dot, dash or underscore, then @ and the bank handle. */
 export const isUpiId = (value: string) => /^[\w.-]{2,}@[a-z]{2,}$/i.test(value.trim());
 
+/** Payment: a UPI ID, a bank account, or both. At least one, and each one entered must be valid. */
+export function paymentIssues(draft: Pick<EventDraft, "upiId" | "bank">): string[] {
+  const issues: string[] = [];
+  const upi = draft.upiId.trim();
+  if (upi && !isUpiId(upi)) issues.push("Enter a valid UPI ID, like name@bank.");
+  issues.push(...bankIssues(draft.bank));
+  if (!upi && !bankStarted(draft.bank)) {
+    issues.push("Add a payment method: your UPI ID or your bank account.");
+  }
+  return issues;
+}
+
 /** What is missing before the event can be published. Empty means it can go live. */
 export function publishIssues(draft: EventDraft): string[] {
   const issues: string[] = [];
@@ -113,8 +194,7 @@ export function publishIssues(draft: EventDraft): string[] {
   if (!draft.venue.trim()) issues.push("Add the venue.");
   if (draft.venueLat === null || draft.venueLng === null) issues.push("Pick the venue on the map.");
   if (draft.categories.length === 0) issues.push("Add at least one category.");
-  if (!draft.upiId.trim()) issues.push("Add a payment method: your UPI ID.");
-  else if (!isUpiId(draft.upiId)) issues.push("Enter a valid UPI ID, like name@bank.");
+  issues.push(...paymentIssues(draft));
   for (const c of draft.categories) {
     if (!c.closesOn) issues.push(`Set the registration close date for ${c.name}.`);
     else if (draft.date && c.closesOn > draft.date) {
