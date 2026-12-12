@@ -11,6 +11,7 @@ import { ensureEventCode } from "@/lib/data/event-builder";
 import { sampleEventCode } from "@/lib/mock/event-staff";
 import { getSupabase } from "@/lib/supabase/client";
 import { hasSupabase } from "@/lib/supabase/env";
+import { JudgeProfiles } from "./judge-profiles";
 import type { Errors } from "@/lib/validation/event";
 
 /** EVT-1 step 4 and EVT-4: invite judges by email, or share the event code. */
@@ -45,10 +46,15 @@ export function StepJudges({ draft, errors }: { draft: EventDraft; errors: Error
 
   return (
     <div className="flex flex-col gap-3.5">
-      <p className="text-muted text-[13px]">
-        You can skip this and add judges later from Judges &amp; staff. Judges also join with a
-        6-digit code.
-      </p>
+      <JudgeProfiles draft={draft} errors={errors} />
+
+      <div className="border-t pt-3.5">
+        <h3 className="display-name text-lg">Invite judges to score</h3>
+        <p className="text-muted text-[13px]">
+          Invites and the 6-digit code are how judges open the judge app. Emails are never shown on
+          the event page. You can skip this and add judges later from Judges &amp; staff.
+        </p>
+      </div>
       <form
         method="post"
         noValidate

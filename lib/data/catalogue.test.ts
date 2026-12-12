@@ -25,8 +25,20 @@ const category = (over = {}) => ({
   closes_at: "2026-12-25T12:00:00Z",
   ...over,
 });
-const build = (events = [event()], categories = [category()], taken = {}) =>
-  toCatalogue({ events, categories, organizers: [{ id: "o1", name: "Stage Night" }], taken, now });
+const build = (
+  events = [event()],
+  categories = [category()],
+  taken = {},
+  judges: Parameters<typeof toCatalogue>[0]["judges"] = [],
+) =>
+  toCatalogue({
+    events,
+    categories,
+    organizers: [{ id: "o1", name: "Stage Night" }],
+    taken,
+    judges,
+    now,
+  });
 
 describe("EVT-3 events and categories from the database", () => {
   it("shows a published event as upcoming, with the organizer and its categories", () => {
@@ -114,6 +126,43 @@ describe("PUB-1 lists", () => {
       about: expect.stringContaining("watch"),
     });
     expect(lowestPrice(categories, "e1")).toBe(30000);
+  });
+
+  it("EVT-1 puts the judges an organizer listed on their event, in order", async () => {
+    const { socialsFromRow } = await import("./catalogue");
+    expect(socialsFromRow({ instagram: "mira.k", youtube: "", x: 5, bogus: "z" })).toEqual({
+      instagram: "mira.k",
+    });
+    expect(socialsFromRow(null)).toEqual({});
+    const { events } = build(undefined, undefined, undefined, [
+      {
+        event_id: "e1",
+        name: "Mira Kapoor",
+        role_title: "Head judge",
+        achievement: "National champion",
+        about: "",
+        image_url: "https://img.test/m.jpg",
+        socials: { instagram: "mira.k" },
+      },
+      {
+        event_id: "other",
+        name: "Not Here",
+        role_title: "Judge",
+        achievement: "",
+        about: "",
+        image_url: null,
+        socials: {},
+      },
+    ]);
+    expect(events[0]!.judges).toEqual([
+      {
+        name: "Mira Kapoor",
+        specialty: "Head judge",
+        achievement: "National champion",
+        imageUrl: "https://img.test/m.jpg",
+        socials: { instagram: "mira.k" },
+      },
+    ]);
   });
 
   it("EVT-2 reads the public judging details of a category", async () => {

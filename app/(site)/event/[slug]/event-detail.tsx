@@ -11,6 +11,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { formatDate, formatDayMonth, formatPrice, formatTime } from "@/lib/format";
 import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
+import { socialLinks } from "@/lib/events/judge-profile";
 import { explainJudging, prizeList } from "@/lib/events/judging-text";
 import { templates } from "@/lib/events/templates";
 import type { MockCategory, MockEvent } from "@/lib/mock/data";
@@ -64,6 +65,45 @@ function CategoryCard({ category, past }: { category: MockCategory; past: boolea
         </div>
       )}
     </li>
+  );
+}
+
+/** EVT-1: a judge the organizer listed, with the details they entered. */
+function JudgeCard({ judge }: { judge: MockEvent["judges"][number] }) {
+  const links = socialLinks(judge.socials ?? {});
+  return (
+    <article className="rounded-card bg-surface flex h-full gap-3 border p-3.5">
+      <Avatar name={judge.name} ring="gold" size="lg" src={judge.imageUrl ?? null} />
+      <div className="min-w-0 flex-1">
+        <h3 className="display-name text-lg leading-tight">{judge.name}</h3>
+        <p className="text-accent text-xs font-semibold">{judge.specialty}</p>
+        {judge.achievement && <p className="mt-1 text-[13px] font-semibold">{judge.achievement}</p>}
+        {judge.about && (
+          <p className="text-muted mt-1 text-[13px] whitespace-pre-line">{judge.about}</p>
+        )}
+        {links.length > 0 && (
+          <ul
+            aria-label={`${judge.name} on social media`}
+            className="mt-1.5 flex flex-wrap gap-x-4"
+          >
+            {links.map((link) => (
+              <li key={link.kind}>
+                <a
+                  href={link.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${judge.name} on ${link.label}`}
+                  className="text-accent flex min-h-11 items-center text-[13px] font-semibold"
+                >
+                  {link.label}
+                  <span className="text-muted ml-1 font-normal">{link.text}</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </article>
   );
 }
 
@@ -297,12 +337,16 @@ export function EventDetail({
                 >
                   {event.judges.map((judge) => (
                     <li key={judge.name}>
-                      <LinkRow
-                        href={`/profile/${judge.handle}`}
-                        leading={<Avatar name={judge.name} ring="gold" />}
-                        title={judge.name}
-                        note={judge.specialty}
-                      />
+                      {!judge.handle ? (
+                        <JudgeCard judge={judge} />
+                      ) : (
+                        <LinkRow
+                          href={`/profile/${judge.handle}`}
+                          leading={<Avatar name={judge.name} ring="gold" />}
+                          title={judge.name}
+                          note={judge.specialty}
+                        />
+                      )}
                     </li>
                   ))}
                 </ul>

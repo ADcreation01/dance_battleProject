@@ -1,9 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { emptyDraft, newCategory } from "@/lib/events/draft";
+import { newJudge } from "@/lib/events/judge-profile";
 import {
   categoryRow,
   draftFromRows,
   audienceRow,
+  judgeRow,
+  judgesFromRows,
   eventFields,
   eventSlug,
   holdsSeat,
@@ -70,6 +73,42 @@ describe("EVT-1 draft rows", () => {
     expect(back.categories[0]!.prizes).toEqual(["₹10,000", "Trophy", ""]);
     // Nothing typed: nothing saved.
     expect(categoryRow(category, "e1", "2026-12-26", 0).judging).not.toHaveProperty("prizes");
+  });
+
+  it("EVT-1 writes a judge to a row and reads it back", () => {
+    const j = {
+      ...newJudge("j1"),
+      name: " Mira Kapoor ",
+      role: "Head judge",
+      achievement: "National champion",
+      about: "Contemporary.",
+      socials: {
+        ...newJudge("x").socials,
+        instagram: "@mira.k",
+        website: "mirakapoor.com",
+        x: "bad handle",
+      },
+    };
+    const row = judgeRow(j, "e1", "https://img.test/m.jpg", 2);
+    expect(row).toMatchObject({
+      event_id: "e1",
+      name: "Mira Kapoor",
+      role_title: "Head judge",
+      image_url: "https://img.test/m.jpg",
+      position: 2,
+      // The unusable handle is dropped, the others are cleaned.
+      socials: { instagram: "mira.k", website: "https://mirakapoor.com" },
+    });
+    const [back] = judgesFromRows([{ ...row, id: "j9" }]);
+    expect(back).toMatchObject({
+      id: "j9",
+      name: "Mira Kapoor",
+      role: "Head judge",
+      photo: "https://img.test/m.jpg",
+    });
+    expect(back!.socials.instagram).toBe("mira.k");
+    expect(back!.socials.youtube).toBe("");
+    expect(judgeRow({ ...j, photo: "" }, "e1", null, 0).image_url).toBeNull();
   });
 
   it("EVT-1 writes the audience ticket as a one-person category on sale until the event day ends", () => {

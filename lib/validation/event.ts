@@ -1,6 +1,7 @@
 // EVT-1, EVT-3: checks for each wizard step. zod/mini keeps it small, and it loads only when
 // someone taps Next. The same rules will check the server action in step 4.
 import * as z from "zod/mini";
+import { judgeErrors } from "@/lib/events/judge-profile";
 import { JUDGING_NOTE_MAX, PRIZE_MAX } from "@/lib/events/judging-text";
 import { audienceIssues, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
 import { inviteSchema } from "./registration";
@@ -113,6 +114,11 @@ export function checkStep(step: number, draft: EventDraft): Errors {
     }
   }
   if (step === 4) {
+    for (const j of draft.judges) {
+      for (const [field, message] of Object.entries(judgeErrors(j))) {
+        errors[`judge.${j.id}.${field}`] = message;
+      }
+    }
     draft.judgeEmails.forEach((email, i) => {
       if (!inviteSchema.safeParse({ email }).success) {
         errors[`email.${i}`] = "Enter a valid email, like name@example.com.";
@@ -120,6 +126,16 @@ export function checkStep(step: number, draft: EventDraft): Errors {
     });
   }
   return errors;
+}
+
+/** The errors of one judge from a step's error list, keyed by field name. */
+export function judgeFieldErrors(errors: Errors, id: string): Record<string, string> {
+  const prefix = `judge.${id}.`;
+  return Object.fromEntries(
+    Object.entries(errors)
+      .filter(([key]) => key.startsWith(prefix))
+      .map(([key, message]) => [key.slice(prefix.length), message]),
+  );
 }
 
 export type { CategoryDraft };

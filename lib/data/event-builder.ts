@@ -12,6 +12,7 @@ import { getSupabase, type Db } from "@/lib/supabase/client";
 import {
   audienceRow,
   categoryRow,
+  judgeRow,
   draftFromRows,
   eventFields,
   eventSlug,
@@ -59,6 +60,34 @@ async function uploadPoster(db: Db, eventId: string, blob: Blob): Promise<Action
     .update({ poster_url: `${url}?v=${Date.now()}` })
     .eq("id", eventId);
   return saved.error ? problem(saved.error) : ok(null);
+}
+
+/** A picture picked in the wizard is a data URL; this turns it back into a file to upload. */
+async function dataUrlBlob(url: string): Promise<Blob> {
+  return (await fetch(url)).blob();
+}
+
+/** Replaces the judge line-up of a draft event, uploading any new photos to the posters bucket. */
+async function saveJudges(db: Db, eventId: string, draft: EventDraft): Promise<ActionResult> {
+  const cleared = await db.from("event_judges").delete().eq("event_id", eventId);
+  if (cleared.error) return problem(cleared.error);
+  if (!draft.judges.length) return ok(null);
+  const rows = [];
+  for (const [i, judge] of draft.judges.entries()) {
+    let imageUrl: string | null = judge.photo.startsWith("http") ? judge.photo : null;
+    if (judge.photo.startsWith("data:")) {
+      const path = `${eventId}/judge-${judge.id}.jpg`;
+      const up = await db.storage
+        .from("posters")
+        .upload(path, await dataUrlBlob(judge.photo), { upsert: true, contentType: "image/jpeg" });
+      if (up.error)
+        return fail("We could not upload a judge's photo. Check your connection and try again.");
+      imageUrl = `${db.storage.from("posters").getPublicUrl(path).data.publicUrl}?v=${Date.now()}`;
+    }
+    rows.push(judgeRow(judge, eventId, imageUrl, i));
+  }
+  const inserted = await db.from("event_judges").insert(rows);
+  return inserted.error ? problem(inserted.error) : ok(null);
 }
 
 /** Creates or updates the draft event and replaces its categories. Returns the event id. */
@@ -120,6 +149,8 @@ export async function saveDraft(
     const inserted = await db.from("categories").insert(rows);
     if (inserted.error) return problem(inserted.error);
   }
+  const lineup = await saveJudges(db, eventId, draft);
+  if (!lineup.ok) return lineup;
   return ok(eventId);
 }
 
@@ -186,7 +217,7 @@ export async function fetchDraft(
     .maybeSingle();
   if (event.error) throw event.error;
   if (!event.data || event.data.status !== "draft") return null;
-  const [categories, staff] = await Promise.all([
+  const [categories, staff, judges] = await Promise.all([
     db
       .from("categories")
       .select(
@@ -195,11 +226,17 @@ export async function fetchDraft(
       .eq("event_id", eventId)
       .order("position"),
     db.from("event_staff").select("invited_email").eq("event_id", eventId).eq("role", "judge"),
+    db
+      .from("event_judges")
+      .select("id, name, role_title, achievement, about, image_url, socials")
+      .eq("event_id", eventId)
+      .order("position"),
   ]);
+  if (judges.error) throw judges.error;
   if (categories.error) throw categories.error;
   if (staff.error) throw staff.error;
   const emails = (staff.data ?? []).flatMap((s) => (s.invited_email ? [s.invited_email] : []));
-  return draftFromRows(event.data, categories.data ?? [], emails, upiId, bank);
+  return draftFromRows(event.data, categories.data ?? [], emails, upiId, bank, judges.data ?? []);
 }
 
 const codeRequests = new Map<string, Promise<string | null>>();

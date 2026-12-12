@@ -33,6 +33,16 @@ export type CategoryRow = {
   judging?: unknown;
 };
 
+export type JudgePublicRow = {
+  event_id: string;
+  name: string;
+  role_title: string;
+  achievement: string;
+  about: string;
+  image_url: string | null;
+  socials: unknown;
+};
+
 export type Catalogue = { events: MockEvent[]; categories: MockCategory[] };
 
 /** "Winter Clash 2026" stays whole; the short name only drops a trailing year. */
@@ -82,12 +92,32 @@ export function judgingFromRow(
   };
 }
 
+const SOCIALS = ["instagram", "youtube", "facebook", "x", "website"] as const;
+
+/** The social handles of a judge, whatever was saved. */
+export function socialsFromRow(
+  value: unknown,
+): NonNullable<MockEvent["judges"][number]["socials"]> {
+  const saved =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  const out: Record<string, string> = {};
+  for (const kind of SOCIALS) {
+    const v = saved[kind];
+    if (typeof v === "string" && v.trim()) out[kind] = v.trim();
+  }
+  return out;
+}
+
 export function toCatalogue(input: {
   events: readonly EventRow[];
   categories: readonly CategoryRow[];
   organizers: readonly { id: string; name: string }[];
   /** Approved entries per category, from public_entries. */
   taken: Readonly<Record<string, number>>;
+  /** The judge line-ups organizers listed, in order. */
+  judges?: readonly JudgePublicRow[];
   now?: number;
 }): Catalogue {
   const now = input.now ?? Date.now();
@@ -113,7 +143,16 @@ export function toCatalogue(input: {
       },
       styles: [],
       art: index % 2 === 0 ? "primary" : "secondary",
-      judges: [],
+      judges: (input.judges ?? [])
+        .filter((j) => j.event_id === row.id)
+        .map((j) => ({
+          name: j.name,
+          specialty: j.role_title,
+          ...(j.achievement ? { achievement: j.achievement } : {}),
+          ...(j.about ? { about: j.about } : {}),
+          ...(j.image_url ? { imageUrl: j.image_url } : {}),
+          socials: socialsFromRow(j.socials),
+        })),
       schedule: [],
     }));
   const known = new Set(events.map((e) => e.id));
@@ -143,7 +182,7 @@ export function toCatalogue(input: {
 
 /** Reads the public rows. Works with the browser client, a logged-in server client or the anonymous one. */
 export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Catalogue | null> {
-  const [events, categories, organizers, entries] = await Promise.all([
+  const [events, categories, organizers, entries, judges] = await Promise.all([
     db
       .from("events")
       .select(
@@ -155,8 +194,14 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       .order("position"),
     db.from("public_organizers").select("id, name"),
     db.from("public_entries").select("category_id").eq("status", "approved"),
+    db
+      .from("event_judges")
+      .select("event_id, name, role_title, achievement, about, image_url, socials")
+      .order("position"),
   ]);
-  if (events.error || categories.error || organizers.error || entries.error) return null;
+  if (events.error || categories.error || organizers.error || entries.error || judges.error) {
+    return null;
+  }
   const taken: Record<string, number> = {};
   for (const row of entries.data) {
     if (row.category_id) taken[row.category_id] = (taken[row.category_id] ?? 0) + 1;
@@ -168,6 +213,7 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       o.id && o.name ? [{ id: o.id, name: o.name }] : [],
     ),
     taken,
+    judges: judges.data,
   });
 }
 

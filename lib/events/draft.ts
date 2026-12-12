@@ -1,6 +1,7 @@
 // EVT-1, EVT-3, EVT-5: the event an organizer is building, what it needs before it can go live,
 // and the rules for closing registration and for deleting or cancelling.
 import { formatLabels, type Format } from "@/lib/mock/data";
+import { judgeIssues, type JudgeDraft } from "./judge-profile";
 import { templates, type JudgingMethod } from "./templates";
 
 export type CategoryDraft = {
@@ -131,6 +132,8 @@ export type EventDraft = {
   poster: string;
   categories: CategoryDraft[];
   audience: AudienceDraft;
+  /** The judges shown on the event page, with their details. Invites by email are separate. */
+  judges: JudgeDraft[];
   judgeEmails: string[];
   upiId: string;
   bank: BankDraft;
@@ -150,6 +153,7 @@ export const emptyDraft = (): EventDraft => ({
   poster: "",
   categories: [],
   audience: emptyAudience(),
+  judges: [],
   judgeEmails: [],
   upiId: "",
   bank: emptyBank(),
@@ -227,6 +231,7 @@ export function publishIssues(draft: EventDraft): string[] {
   if (draft.venueLat === null || draft.venueLng === null) issues.push("Pick the venue on the map.");
   if (draft.categories.length === 0) issues.push("Add at least one category.");
   issues.push(...audienceIssues(draft.audience));
+  issues.push(...judgeIssues(draft.judges));
   issues.push(...paymentIssues(draft));
   for (const c of draft.categories) {
     if (!c.closesOn) issues.push(`Set the registration close date for ${c.name}.`);

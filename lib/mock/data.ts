@@ -39,7 +39,18 @@ export type MockEvent = {
   styles: string[];
   /** Which colour leads the poster art, until organizers upload posters. */
   art: "primary" | "secondary";
-  judges: { name: string; specialty: string; handle: string }[];
+  judges: {
+    name: string;
+    /** The role, for example "Head judge". */
+    specialty: string;
+    /** A profile page on the site. Judges an organizer lists by hand have none. */
+    handle?: string;
+    achievement?: string;
+    about?: string;
+    imageUrl?: string;
+    /** Saved handles or links by network (see lib/events/judge-profile). */
+    socials?: Partial<Record<"instagram" | "youtube" | "facebook" | "x" | "website", string>>;
+  }[];
   schedule: { time: string; label: string }[];
   /** Past events only, for example "312 dancers". */
   turnout?: string;

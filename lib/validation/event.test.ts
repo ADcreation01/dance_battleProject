@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { emptyDraft, newCategory, type EventDraft } from "@/lib/events/draft";
-import { checkStep } from "./event";
+import { newJudge } from "@/lib/events/judge-profile";
+import { checkStep, judgeFieldErrors } from "./event";
 
 const draft = (over: Partial<EventDraft> = {}): EventDraft => ({
   ...emptyDraft(),
@@ -53,6 +54,18 @@ describe("EVT-2 step 3: winner prizes", () => {
     expect(
       checkStep(3, { ...base, categories: [{ ...c, prizes: ["", "x".repeat(61), ""] }] }),
     ).toHaveProperty("c1.prizes");
+  });
+});
+
+describe("EVT-1 step 4: judge details", () => {
+  it("flags the field that is wrong, per judge", () => {
+    const ok = { ...newJudge("j1"), name: "Mira Kapoor" };
+    const bad = { ...newJudge("j2"), name: "M" };
+    const errors = checkStep(4, { ...draft(), judges: [ok, bad] });
+    expect(errors).toHaveProperty("judge.j2.name");
+    expect(Object.keys(errors).some((k) => k.startsWith("judge.j1."))).toBe(false);
+    expect(judgeFieldErrors(errors, "j2")).toHaveProperty("name");
+    expect(judgeFieldErrors(errors, "j1")).toEqual({});
   });
 });
 

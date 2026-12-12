@@ -502,6 +502,57 @@ export type Database = {
           },
         ];
       };
+      event_judges: {
+        Row: {
+          about: string;
+          achievement: string;
+          created_at: string;
+          event_id: string;
+          id: string;
+          image_url: string | null;
+          name: string;
+          position: number;
+          role_title: string;
+          socials: NonNullable<Json>;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          about?: string;
+          achievement?: string;
+          created_at?: string;
+          event_id: string;
+          id?: string;
+          image_url?: string | null;
+          name: string;
+          position?: number;
+          role_title: string;
+          socials?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Update: {
+          about?: string;
+          achievement?: string;
+          created_at?: string;
+          event_id?: string;
+          id?: string;
+          image_url?: string | null;
+          name?: string;
+          position?: number;
+          role_title?: string;
+          socials?: NonNullable<Json>;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "event_judges_event_id_fkey";
+            columns: ["event_id"];
+            isOneToOne: false;
+            referencedRelation: "events";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       event_staff: {
         Row: {
           created_at: string;

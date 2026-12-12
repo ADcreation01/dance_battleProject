@@ -12,6 +12,12 @@ import {
   type CategoryDraft,
   type EventDraft,
 } from "@/lib/events/draft";
+import {
+  cleanSocial,
+  emptySocials,
+  SOCIAL_KINDS,
+  type JudgeDraft,
+} from "@/lib/events/judge-profile";
 import { templates, type JudgingMethod } from "@/lib/events/templates";
 
 const object = (value: unknown): Record<string, unknown> =>
@@ -77,6 +83,56 @@ export function audienceRow(a: AudienceDraft, eventId: string, eventDate: string
   };
 }
 
+/** One judge of the line-up as an `event_judges` row. `imageUrl` is the saved picture address, or null. */
+export function judgeRow(j: JudgeDraft, eventId: string, imageUrl: string | null, index: number) {
+  const socials: Record<string, string> = {};
+  for (const kind of SOCIAL_KINDS) {
+    const value = cleanSocial(kind, j.socials[kind]);
+    if (value) socials[kind] = value;
+  }
+  return {
+    event_id: eventId,
+    name: j.name.trim(),
+    role_title: j.role.trim(),
+    achievement: j.achievement.trim(),
+    about: j.about.trim(),
+    image_url: imageUrl,
+    socials,
+    position: index,
+  };
+}
+
+export type JudgeRowIn = {
+  id: string;
+  name: string;
+  role_title: string;
+  achievement: string;
+  about: string;
+  image_url: string | null;
+  socials: unknown;
+};
+
+/** Saved judge rows back into what the wizard edits. */
+export function judgesFromRows(rows: readonly JudgeRowIn[]): JudgeDraft[] {
+  return rows.map((row) => {
+    const saved = object(row.socials);
+    const socials = emptySocials();
+    for (const kind of SOCIAL_KINDS) {
+      const value = saved[kind];
+      if (typeof value === "string") socials[kind] = value;
+    }
+    return {
+      id: row.id,
+      name: row.name,
+      role: row.role_title,
+      achievement: row.achievement,
+      about: row.about,
+      photo: row.image_url ?? "",
+      socials,
+    };
+  });
+}
+
 export function eventFields(draft: EventDraft) {
   return {
     title: draft.title.trim(),
@@ -139,6 +195,7 @@ export function draftFromRows(
   judgeEmails: readonly string[],
   upiId: string,
   bank: BankDraft = emptyBank(),
+  judges: readonly JudgeRowIn[] = [],
 ): EventDraft {
   const audienceRowFound = categories.find((row) => row.format === "audience");
   return {
@@ -189,6 +246,7 @@ export function draftFromRows(
         },
       ];
     }),
+    judges: judgesFromRows(judges),
     judgeEmails: [...judgeEmails],
     upiId,
     bank,
