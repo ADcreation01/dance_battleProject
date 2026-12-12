@@ -30,6 +30,19 @@ describe("EVT-1 step 1: details", () => {
   });
 });
 
+describe("EVT-2 step 3: judging note", () => {
+  it("accepts a note up to 500 characters and flags a longer one", () => {
+    const c = newCategory("1v1", "c1");
+    const base = { ...draft(), categories: [c] };
+    expect(checkStep(3, { ...base, categories: [{ ...c, judgingNote: "x".repeat(500) }] })).toEqual(
+      {},
+    );
+    expect(
+      checkStep(3, { ...base, categories: [{ ...c, judgingNote: "x".repeat(501) }] }),
+    ).toHaveProperty("c1.judgingNote");
+  });
+});
+
 describe("EVT-3 step 2: categories, prices and limits", () => {
   it("EVT-1 flags audience places that are not a whole number of seats", () => {
     const d = { ...draft(), categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-20" }] };

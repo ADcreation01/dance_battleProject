@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus, MockCategory, MockEvent } from "@/lib/mock/data";
 import { formatLabels } from "@/lib/mock/data";
+import type { JudgingMethod } from "@/lib/events/templates";
 import type { Database } from "@/lib/supabase/types";
 
 export type EventRow = {
@@ -29,6 +30,7 @@ export type CategoryRow = {
   price_paise: number;
   capacity: number;
   closes_at: string;
+  judging?: unknown;
 };
 
 export type Catalogue = { events: MockEvent[]; categories: MockCategory[] };
@@ -46,6 +48,30 @@ function eventStatus(row: EventRow, now: number): MockEvent["status"] {
   if (Number.isFinite(end) && end < now) return "past";
   if (Number.isFinite(start) && start <= now) return "live";
   return "upcoming";
+}
+
+const isMethod = (value: unknown): value is JudgingMethod =>
+  value === "vote" || value === "score" || value === "decision" || value === "none";
+
+/** The public part of a category's `judging` column: method, rounds, judges, criteria and the organizer's note. */
+export function judgingFromRow(value: unknown): NonNullable<MockCategory["judging"]> {
+  const j =
+    value && typeof value === "object" && !Array.isArray(value)
+      ? (value as Record<string, unknown>)
+      : {};
+  const names = Array.isArray(j.criteria)
+    ? j.criteria.flatMap((c) => {
+        const name = c && typeof c === "object" ? (c as Record<string, unknown>).name : null;
+        return typeof name === "string" ? [name] : [];
+      })
+    : [];
+  return {
+    method: isMethod(j.method) ? j.method : "none",
+    rounds: typeof j.rounds === "number" ? j.rounds : 0,
+    judges: typeof j.judges === "number" ? j.judges : 0,
+    criteria: names,
+    note: typeof j.description === "string" ? j.description : "",
+  };
 }
 
 export function toCatalogue(input: {
@@ -101,6 +127,7 @@ export function toCatalogue(input: {
         capacity: row.capacity,
         seatsLeft: Math.max(0, row.capacity - (input.taken[row.id] ?? 0)),
         closesAt: row.closes_at,
+        ...(row.judging !== undefined ? { judging: judgingFromRow(row.judging) } : {}),
       };
     });
   return { events, categories };
@@ -116,7 +143,7 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       ),
     db
       .from("categories")
-      .select("id, event_id, name, format, entry_size, price_paise, capacity, closes_at")
+      .select("id, event_id, name, format, entry_size, price_paise, capacity, closes_at, judging")
       .order("position"),
     db.from("public_organizers").select("id, name"),
     db.from("public_entries").select("category_id").eq("status", "approved"),

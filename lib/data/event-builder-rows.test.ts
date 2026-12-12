@@ -38,6 +38,30 @@ describe("EVT-1 draft rows", () => {
     expect(fields).toMatchObject({ venue_lat: 12.9352, venue_lng: 77.6245 });
   });
 
+  it("EVT-2 saves the organizer's judging note and reads it back", () => {
+    const withNote = { ...category, judgingNote: "  Bring your own music.  " };
+    const row = categoryRow(withNote, "e1", "2026-12-26", 0);
+    expect(row.judging).toMatchObject({ description: "Bring your own music." });
+    expect(categoryRow(category, "e1", "2026-12-26", 0).judging).not.toHaveProperty("description");
+    const back = draftFromRows(
+      {
+        id: "e1",
+        title: "T",
+        poster_url: null,
+        venue: null,
+        venue_lat: null,
+        venue_lng: null,
+        city: null,
+        about: null,
+        starts_at: null,
+      },
+      [{ ...row, id: "c1" }],
+      [],
+      "",
+    );
+    expect(back.categories[0]!.judgingNote).toBe("Bring your own music.");
+  });
+
   it("EVT-1 writes the audience ticket as a one-person category on sale until the event day ends", () => {
     const row = audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", "2026-12-26", 3);
     expect(row).toMatchObject({

@@ -12,6 +12,8 @@ export type CategoryDraft = {
   judges: number;
   method: JudgingMethod;
   criteria: string[];
+  /** The organizer's own explanation of how it is judged, shown with the automatic one. */
+  judgingNote: string;
   /** Whole rupees as typed. Stored as paise when saved (see priceToPaise). */
   priceRupees: number;
   capacity: number;
@@ -164,6 +166,7 @@ export function newCategory(format: Format, id: string): CategoryDraft {
     judges: t.judges,
     method: t.method,
     criteria: [...t.criteria],
+    judgingNote: "",
     priceRupees: 0,
     capacity: format === "workshop" ? 30 : 32,
     ageMin: null,
@@ -179,6 +182,7 @@ export function changeFormat(category: CategoryDraft, format: Format): CategoryD
   return {
     ...fresh,
     name: nameWasDefault ? fresh.name : category.name,
+    judgingNote: category.judgingNote,
     priceRupees: category.priceRupees,
     capacity: category.capacity,
     ageMin: category.ageMin,

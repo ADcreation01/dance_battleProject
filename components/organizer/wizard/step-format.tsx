@@ -2,10 +2,11 @@
 
 import { Plus, X } from "lucide-react";
 import { useState } from "react";
-import { Field, SelectField } from "@/components/ui/field";
+import { Field, SelectField, TextAreaField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { changeFormat, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
 import { updateDraft } from "@/lib/events/draft-store";
+import { explainJudging, JUDGING_NOTE_MAX } from "@/lib/events/judging-text";
 import { formatOrder, methodLabels, templates, type JudgingMethod } from "@/lib/events/templates";
 import { formatLabels, type Format } from "@/lib/mock/data";
 import type { Errors } from "@/lib/validation/event";
@@ -146,7 +147,26 @@ export function StepFormat({ draft, errors }: { draft: EventDraft; errors: Error
           {c.method === "score" && (
             <Criteria category={c} onChange={(criteria) => patch(c.id, { criteria })} />
           )}
-          <p className="text-muted text-xs">{templates[c.format].about}</p>
+          <div className="bg-surface-raised rounded-control border p-3">
+            <p className="mb-1.5 text-xs font-semibold">What dancers will read</p>
+            <ul className="text-muted list-disc space-y-1 pl-4 text-xs">
+              {explainJudging(c).map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          </div>
+          <TextAreaField
+            label="Your own explanation (optional)"
+            value={c.judgingNote}
+            maxLength={JUDGING_NOTE_MAX}
+            placeholder="For example: Judges look for originality and footwork. Bring your own music."
+            error={errors[`${c.id}.judgingNote`]}
+            onChange={(e) => patch(c.id, { judgingNote: e.target.value })}
+          />
+          <p className="text-muted text-xs">
+            {c.judgingNote.length}/{JUDGING_NOTE_MAX} · shown on the event page under the automatic
+            text. {templates[c.format].about}.
+          </p>
         </fieldset>
       ))}
     </div>

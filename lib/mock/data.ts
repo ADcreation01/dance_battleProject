@@ -1,6 +1,8 @@
 // Sample events and categories for the UI build. Step 4 replaces this with Supabase queries.
 // All names, events and amounts are made up. Times are UTC, money is in paise.
 
+import type { JudgingMethod } from "@/lib/events/templates";
+
 export type EventStatus = "upcoming" | "live" | "past";
 
 export const formatLabels = {
@@ -56,6 +58,14 @@ export type MockCategory = {
   capacity: number;
   seatsLeft: number;
   closesAt: string;
+  /** How it is judged. Missing for sample data, which falls back to the format's own settings. */
+  judging?: {
+    method: JudgingMethod;
+    rounds: number;
+    judges: number;
+    criteria: string[];
+    note: string;
+  };
 };
 
 const stageNight = { name: "Stage Night Collective", verified: true };

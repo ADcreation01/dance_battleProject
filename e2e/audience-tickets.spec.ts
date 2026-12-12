@@ -93,6 +93,24 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
 
 const EVENT = "e2e50000-0000-4000-8000-000000000001";
 const ORGANIZER = "5eed0000-0000-4000-8000-0000000000a1";
+// Publishing saves the payment details on the organizer, so put the seeded ones back.
+const restoreOrganizer = async () => {
+  await must(
+    admin()
+      .from("organizers")
+      .update({
+        upi_id: "stagenight@okhdfcbank",
+        bank: {
+          account_name: "Stage Night Collective",
+          account_number: "50200012345678",
+          ifsc: "HDFC0001234",
+          bank: "HDFC Bank, Koramangala",
+        },
+      })
+      .eq("id", ORGANIZER)
+      .select("id"),
+  );
+};
 const removeEvent = async () => {
   const { error } = await admin().from("events").delete().eq("id", EVENT);
   if (error) throw new Error(error.message);
@@ -151,7 +169,12 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
       audience: { on: false, priceRupees: 0, seats: 100 },
       judgeEmails: [],
       upiId: "stagenight@okhdfcbank",
-      bank: { accountName: "", accountNumber: "", ifsc: "", bankName: "" },
+      bank: {
+        accountName: "Stage Night Collective",
+        accountNumber: "50200012345678",
+        ifsc: "HDFC0001234",
+        bankName: "HDFC Bank, Koramangala",
+      },
       step: 2,
     };
     const page = await as("organizer");
@@ -172,7 +195,11 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
     await panel.getByLabel("Audience places").fill("120");
     await page.screenshot({ path: testInfo.outputPath("audience-panel.png"), fullPage: true });
     // Steps 2, 3 and 4 then the last step.
-    for (const step of ["Format", "Judges", "Publish"]) {
+    await page.getByRole("button", { name: "Next" }).click();
+    await expect(page.getByText(/STEP 3: Format/i).first()).toBeVisible();
+    await expect(page.getByText("What dancers will read")).toBeVisible();
+    await page.getByLabel("Your own explanation (optional)").fill("Bring your own music.");
+    for (const step of ["Judges", "Publish"]) {
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.getByText(new RegExp(`STEP \\d: ${step}`, "i")).first()).toBeVisible();
     }
@@ -192,6 +219,10 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
         .eq("event_id", EVENT)
         .eq("format", "audience"),
     );
+    const judged = await must(
+      admin().from("categories").select("judging").eq("event_id", EVENT).eq("format", "1v1"),
+    );
+    expect(judged[0]!.judging).toMatchObject({ description: "Bring your own music." });
     expect(rows).toEqual([
       {
         name: "Audience ticket",
@@ -203,5 +234,6 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
     ]);
   } finally {
     await removeEvent();
+    await restoreOrganizer();
   }
 });

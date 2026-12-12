@@ -116,6 +116,32 @@ describe("PUB-1 lists", () => {
     expect(lowestPrice(categories, "e1")).toBe(30000);
   });
 
+  it("EVT-2 reads the public judging details of a category", async () => {
+    const { judgingFromRow } = await import("./catalogue");
+    expect(
+      judgingFromRow({
+        method: "score",
+        rounds: 1,
+        judges: 3,
+        criteria: [{ name: "Technique", weight: 1, max: 10 }, { nope: 1 }],
+        description: "Bring music",
+      }),
+    ).toEqual({
+      method: "score",
+      rounds: 1,
+      judges: 3,
+      criteria: ["Technique"],
+      note: "Bring music",
+    });
+    expect(judgingFromRow(null)).toEqual({
+      method: "none",
+      rounds: 0,
+      judges: 0,
+      criteria: [],
+      note: "",
+    });
+  });
+
   it("finds the lowest price of an event, or null with no categories", async () => {
     const { lowestPrice } = await import("./catalogue");
     const { categories } = build(undefined, [

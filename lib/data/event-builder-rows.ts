@@ -35,6 +35,7 @@ export function judgingOf(c: CategoryDraft) {
     judges: c.judges,
     criteria: c.criteria.map((name) => ({ name, weight: 1, max: 10 })),
     ...(c.method === "score" ? { drop_high_low: true } : {}),
+    ...(c.judgingNote.trim() ? { description: c.judgingNote.trim() } : {}),
   };
 }
 
@@ -173,6 +174,7 @@ export function draftFromRows(
           judges: typeof judging.judges === "number" ? judging.judges : base.judges,
           method: isMethod(judging.method) ? judging.method : base.method,
           criteria,
+          judgingNote: typeof judging.description === "string" ? judging.description : "",
           priceRupees: row.price_paise / 100,
           capacity: row.capacity,
           ageMin: row.age_min,

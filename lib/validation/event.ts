@@ -1,6 +1,7 @@
 // EVT-1, EVT-3: checks for each wizard step. zod/mini keeps it small, and it loads only when
 // someone taps Next. The same rules will check the server action in step 4.
 import * as z from "zod/mini";
+import { JUDGING_NOTE_MAX } from "@/lib/events/judging-text";
 import { audienceIssues, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
 import { inviteSchema } from "./registration";
 
@@ -101,7 +102,12 @@ export function checkStep(step: number, draft: EventDraft): Errors {
     if (issues.length) errors.audience = issues[0]!;
   }
   if (step === 3) {
-    for (const c of draft.categories) collect(errors, `${c.id}.`, formatSchema.safeParse(c));
+    for (const c of draft.categories) {
+      collect(errors, `${c.id}.`, formatSchema.safeParse(c));
+      if (c.judgingNote.length > JUDGING_NOTE_MAX) {
+        errors[`${c.id}.judgingNote`] = `Keep it under ${JUDGING_NOTE_MAX} characters.`;
+      }
+    }
   }
   if (step === 4) {
     draft.judgeEmails.forEach((email, i) => {

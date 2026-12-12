@@ -11,6 +11,8 @@ import { ShareButton } from "@/components/ui/share-button";
 import { formatDate, formatDayMonth, formatPrice, formatTime } from "@/lib/format";
 import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
+import { explainJudging } from "@/lib/events/judging-text";
+import { templates } from "@/lib/events/templates";
 import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
 import { boards } from "@/lib/mock/show";
@@ -62,6 +64,48 @@ function CategoryCard({ category, past }: { category: MockCategory; past: boolea
         </div>
       )}
     </li>
+  );
+}
+
+/** EVT-2: what the judges do in each category, in plain English, plus the organizer's own note. */
+function HowJudged({ categories, inApp }: { categories: readonly MockCategory[]; inApp: boolean }) {
+  const items = categories
+    .filter((c) => c.format !== "audience")
+    .map((c) => {
+      const t = templates[c.format];
+      const facts = c.judging ?? {
+        method: t.method,
+        rounds: t.rounds,
+        judges: t.judges,
+        criteria: t.criteria,
+        note: "",
+      };
+      return {
+        category: c,
+        lines: explainJudging({ format: c.format, ...facts }),
+        note: facts.note,
+      };
+    })
+    .filter((item) => item.lines.length > 0);
+  if (!items.length) return null;
+  return (
+    <Section title="How it is judged">
+      <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
+        {items.map(({ category, lines, note }) => (
+          <li key={category.id} className="rounded-card bg-surface border p-3.5">
+            <h3 className="display-name text-lg">{category.name}</h3>
+            <ul className="text-muted mt-1.5 list-disc space-y-1 pl-4 text-[13px]">
+              {lines.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+            {note && (
+              <p className="mt-2.5 border-t pt-2.5 text-[13px] whitespace-pre-line">{note}</p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </Section>
   );
 }
 
@@ -223,6 +267,8 @@ export function EventDetail({
                 <p className="text-muted">Categories will be announced soon.</p>
               )}
             </Section>
+
+            <HowJudged categories={list} inApp={inApp} />
 
             {event.judges.length > 0 && (
               <Section title="Judges">
