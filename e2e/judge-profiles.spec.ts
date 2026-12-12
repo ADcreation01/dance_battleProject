@@ -101,7 +101,13 @@ test("EVT-1 the organizer lists a judge with details and the event page shows th
     await page.goto("/organizer/events/new");
 
     const lineup = page.getByRole("region", { name: "Judges on the event page" });
+    // EVT-4: the category asks for 3 judges and none are added yet.
+    const warning = page.getByRole("status").filter({ hasText: "Your categories need 3 judges" });
+    await expect(warning).toContainText("(1v1 Breaking)");
+    await expect(warning).toContainText("You have not added any yet. Add 3 more.");
+    await expect(warning).toContainText("You can still publish");
     await lineup.getByRole("button", { name: "Add a judge" }).click();
+    await expect(warning).toContainText("You have added 1. Add 2 more.");
     await lineup.getByLabel("Name").fill("Mira Kapoor");
     await lineup.getByLabel("Role").fill("Head judge");
     await lineup.getByLabel("Achievement").fill("National champion 2024");
@@ -125,6 +131,10 @@ test("EVT-1 the organizer lists a judge with details and the event page shows th
 
     await page.getByRole("button", { name: "Next" }).click();
     await expect(page.getByText(/STEP 5: Publish/i).first()).toBeVisible();
+    // Still short by two judges on the last step, and publishing is not held back.
+    await expect(
+      page.getByRole("status").filter({ hasText: "You have added 1. Add 2 more." }),
+    ).toBeVisible();
     await page.getByRole("button", { name: "Publish event" }).click();
     await expect
       .poll(async () => {
@@ -175,4 +185,52 @@ test("EVT-1 the organizer lists a judge with details and the event page shows th
     await removeEvent();
     await restoreOrganizer();
   }
+});
+
+test("EVT-4 the judge warning goes away when enough judges are added", async ({ as }) => {
+  const draft = {
+    title: "E2E Warning Night",
+    date: "2027-03-20",
+    time: "11:00",
+    venue: "Hall",
+    venueLat: 12.9352,
+    venueLng: 77.6245,
+    city: "Bengaluru",
+    poster: "poster.jpg",
+    categories: [
+      {
+        id: "e2e-c1",
+        name: "Solo Stage",
+        format: "solo_stage",
+        entrySize: 1,
+        rounds: 1,
+        judges: 3,
+        method: "score",
+        criteria: ["Technique"],
+        priceRupees: 300,
+        capacity: 8,
+        ageMin: null,
+        ageMax: null,
+        closesOn: "2027-03-18",
+      },
+    ],
+    judgeEmails: ["one@example.com", "two@example.com"],
+    step: 4,
+  };
+  const page = await as("organizer");
+  await page.addInitScript((value) => {
+    window.localStorage.setItem("bk-event-draft", value);
+  }, JSON.stringify(draft));
+  await page.goto("/organizer/events/new");
+
+  const warning = page.getByRole("status").filter({ hasText: "Your categories need 3 judges" });
+  await expect(warning).toContainText("(Solo Stage)");
+  await expect(warning).toContainText("You have added 2. Add 1 more.");
+
+  await page.getByLabel("Judge email").fill("three@example.com");
+  await page.getByRole("button", { name: "Add", exact: true }).click();
+  await expect(
+    page.getByRole("list", { name: "Invited judges" }).getByRole("listitem"),
+  ).toHaveCount(3);
+  await expect(warning).toHaveCount(0);
 });
