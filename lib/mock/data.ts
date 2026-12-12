@@ -65,6 +65,8 @@ export type MockCategory = {
     judges: number;
     criteria: string[];
     note: string;
+    /** Prize text for 1st, 2nd and 3rd place; blank means none. */
+    prizes: string[];
   };
 };
 

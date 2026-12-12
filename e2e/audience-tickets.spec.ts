@@ -199,6 +199,8 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
     await expect(page.getByText(/STEP 3: Format/i).first()).toBeVisible();
     await expect(page.getByText("What dancers will read")).toBeVisible();
     await page.getByLabel("Your own explanation (optional)").fill("Bring your own music.");
+    await page.getByLabel("1st place").fill("₹10,000");
+    await page.getByLabel("3rd place").fill("Trophy");
     for (const step of ["Judges", "Publish"]) {
       await page.getByRole("button", { name: "Next" }).click();
       await expect(page.getByText(new RegExp(`STEP \\d: ${step}`, "i")).first()).toBeVisible();
@@ -222,7 +224,10 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
     const judged = await must(
       admin().from("categories").select("judging").eq("event_id", EVENT).eq("format", "1v1"),
     );
-    expect(judged[0]!.judging).toMatchObject({ description: "Bring your own music." });
+    expect(judged[0]!.judging).toMatchObject({
+      description: "Bring your own music.",
+      prizes: ["₹10,000", "", "Trophy"],
+    });
     expect(rows).toEqual([
       {
         name: "Audience ticket",

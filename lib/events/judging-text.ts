@@ -5,6 +5,17 @@ import type { JudgingMethod } from "./templates";
 
 export const JUDGING_NOTE_MAX = 500;
 
+/** Winner prizes: 1st, 2nd and 3rd place, as free text such as "₹10,000" or "Trophy and a workshop pass". */
+export const PRIZE_PLACES = ["1st place", "2nd place", "3rd place"] as const;
+export const PRIZE_MAX = 60;
+
+/** The prizes that were filled in, with their place, in order. */
+export const prizeList = (prizes: readonly string[]) =>
+  PRIZE_PLACES.flatMap((place, i) => {
+    const prize = (prizes[i] ?? "").trim();
+    return prize ? [{ place, prize }] : [];
+  });
+
 export type JudgingFacts = {
   format: Format;
   method: JudgingMethod;

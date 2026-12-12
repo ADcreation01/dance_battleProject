@@ -43,6 +43,19 @@ describe("EVT-2 step 3: judging note", () => {
   });
 });
 
+describe("EVT-2 step 3: winner prizes", () => {
+  it("flags a prize that is too long", () => {
+    const c = newCategory("1v1", "c1");
+    const base = { ...draft(), categories: [c] };
+    expect(
+      checkStep(3, { ...base, categories: [{ ...c, prizes: ["x".repeat(60), "", ""] }] }),
+    ).toEqual({});
+    expect(
+      checkStep(3, { ...base, categories: [{ ...c, prizes: ["", "x".repeat(61), ""] }] }),
+    ).toHaveProperty("c1.prizes");
+  });
+});
+
 describe("EVT-3 step 2: categories, prices and limits", () => {
   it("EVT-1 flags audience places that are not a whole number of seats", () => {
     const d = { ...draft(), categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-20" }] };

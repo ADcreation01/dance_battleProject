@@ -39,9 +39,16 @@ describe("EVT-1 draft rows", () => {
   });
 
   it("EVT-2 saves the organizer's judging note and reads it back", () => {
-    const withNote = { ...category, judgingNote: "  Bring your own music.  " };
+    const withNote = {
+      ...category,
+      judgingNote: "  Bring your own music.  ",
+      prizes: ["₹10,000", " Trophy ", ""],
+    };
     const row = categoryRow(withNote, "e1", "2026-12-26", 0);
-    expect(row.judging).toMatchObject({ description: "Bring your own music." });
+    expect(row.judging).toMatchObject({
+      description: "Bring your own music.",
+      prizes: ["₹10,000", "Trophy", ""],
+    });
     expect(categoryRow(category, "e1", "2026-12-26", 0).judging).not.toHaveProperty("description");
     const back = draftFromRows(
       {
@@ -60,6 +67,9 @@ describe("EVT-1 draft rows", () => {
       "",
     );
     expect(back.categories[0]!.judgingNote).toBe("Bring your own music.");
+    expect(back.categories[0]!.prizes).toEqual(["₹10,000", "Trophy", ""]);
+    // Nothing typed: nothing saved.
+    expect(categoryRow(category, "e1", "2026-12-26", 0).judging).not.toHaveProperty("prizes");
   });
 
   it("EVT-1 writes the audience ticket as a one-person category on sale until the event day ends", () => {

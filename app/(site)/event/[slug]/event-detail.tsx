@@ -11,7 +11,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { formatDate, formatDayMonth, formatPrice, formatTime } from "@/lib/format";
 import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
-import { explainJudging } from "@/lib/events/judging-text";
+import { explainJudging, prizeList } from "@/lib/events/judging-text";
 import { templates } from "@/lib/events/templates";
 import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -79,11 +79,13 @@ function HowJudged({ categories, inApp }: { categories: readonly MockCategory[];
         judges: t.judges,
         criteria: t.criteria,
         note: "",
+        prizes: [],
       };
       return {
         category: c,
         lines: explainJudging({ format: c.format, ...facts }),
         note: facts.note,
+        prizes: prizeList(facts.prizes),
       };
     })
     .filter((item) => item.lines.length > 0);
@@ -91,7 +93,7 @@ function HowJudged({ categories, inApp }: { categories: readonly MockCategory[];
   return (
     <Section title="How it is judged">
       <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
-        {items.map(({ category, lines, note }) => (
+        {items.map(({ category, lines, note, prizes }) => (
           <li key={category.id} className="rounded-card bg-surface border p-3.5">
             <h3 className="display-name text-lg">{category.name}</h3>
             <ul className="text-muted mt-1.5 list-disc space-y-1 pl-4 text-[13px]">
@@ -99,6 +101,19 @@ function HowJudged({ categories, inApp }: { categories: readonly MockCategory[];
                 <li key={line}>{line}</li>
               ))}
             </ul>
+            {prizes.length > 0 && (
+              <div className="mt-2.5 border-t pt-2.5">
+                <h4 className="text-gold text-[11px] font-bold tracking-wider">WINNER PRIZES</h4>
+                <dl className="mt-1 text-[13px]">
+                  {prizes.map(({ place, prize }) => (
+                    <div key={place} className="flex gap-2 py-0.5">
+                      <dt className="text-muted w-20 shrink-0">{place}</dt>
+                      <dd className="font-semibold">{prize}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            )}
             {note && (
               <p className="mt-2.5 border-t pt-2.5 text-[13px] whitespace-pre-line">{note}</p>
             )}

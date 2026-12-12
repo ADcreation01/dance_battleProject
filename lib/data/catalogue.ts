@@ -4,7 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus, MockCategory, MockEvent } from "@/lib/mock/data";
 import { formatLabels } from "@/lib/mock/data";
-import type { JudgingMethod } from "@/lib/events/templates";
+import { templates, type JudgingMethod } from "@/lib/events/templates";
 import type { Database } from "@/lib/supabase/types";
 
 export type EventRow = {
@@ -54,7 +54,12 @@ const isMethod = (value: unknown): value is JudgingMethod =>
   value === "vote" || value === "score" || value === "decision" || value === "none";
 
 /** The public part of a category's `judging` column: method, rounds, judges, criteria and the organizer's note. */
-export function judgingFromRow(value: unknown): NonNullable<MockCategory["judging"]> {
+export function judgingFromRow(
+  value: unknown,
+  format: MockCategory["format"] = "1v1",
+): NonNullable<MockCategory["judging"]> {
+  // Rows saved without judging settings (older or seeded events) follow their format's template.
+  const t = templates[format];
   const j =
     value && typeof value === "object" && !Array.isArray(value)
       ? (value as Record<string, unknown>)
@@ -66,11 +71,14 @@ export function judgingFromRow(value: unknown): NonNullable<MockCategory["judgin
       })
     : [];
   return {
-    method: isMethod(j.method) ? j.method : "none",
-    rounds: typeof j.rounds === "number" ? j.rounds : 0,
-    judges: typeof j.judges === "number" ? j.judges : 0,
-    criteria: names,
+    method: isMethod(j.method) ? j.method : t.method,
+    rounds: typeof j.rounds === "number" ? j.rounds : t.rounds,
+    judges: typeof j.judges === "number" ? j.judges : t.judges,
+    criteria: Array.isArray(j.criteria) ? names : [...t.criteria],
     note: typeof j.description === "string" ? j.description : "",
+    prizes: Array.isArray(j.prizes)
+      ? j.prizes.filter((p): p is string => typeof p === "string")
+      : [],
   };
 }
 
@@ -127,7 +135,7 @@ export function toCatalogue(input: {
         capacity: row.capacity,
         seatsLeft: Math.max(0, row.capacity - (input.taken[row.id] ?? 0)),
         closesAt: row.closes_at,
-        ...(row.judging !== undefined ? { judging: judgingFromRow(row.judging) } : {}),
+        ...(row.judging !== undefined ? { judging: judgingFromRow(row.judging, format) } : {}),
       };
     });
   return { events, categories };

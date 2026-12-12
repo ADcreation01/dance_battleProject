@@ -6,7 +6,12 @@ import { Field, SelectField, TextAreaField } from "@/components/ui/field";
 import { Button } from "@/components/ui/button";
 import { changeFormat, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
 import { updateDraft } from "@/lib/events/draft-store";
-import { explainJudging, JUDGING_NOTE_MAX } from "@/lib/events/judging-text";
+import {
+  explainJudging,
+  JUDGING_NOTE_MAX,
+  PRIZE_MAX,
+  PRIZE_PLACES,
+} from "@/lib/events/judging-text";
 import { formatOrder, methodLabels, templates, type JudgingMethod } from "@/lib/events/templates";
 import { formatLabels, type Format } from "@/lib/mock/data";
 import type { Errors } from "@/lib/validation/event";
@@ -155,6 +160,31 @@ export function StepFormat({ draft, errors }: { draft: EventDraft; errors: Error
               ))}
             </ul>
           </div>
+          {c.method !== "none" && (
+            <fieldset className="flex flex-col gap-3">
+              <legend className="mb-1.5 text-xs font-semibold">Winner prizes (optional)</legend>
+              {PRIZE_PLACES.map((place, i) => (
+                <Field
+                  key={place}
+                  label={place}
+                  value={c.prizes[i] ?? ""}
+                  maxLength={PRIZE_MAX}
+                  placeholder={
+                    i === 0 ? "For example: ₹10,000 and a trophy" : "Cash, a trophy or a gift"
+                  }
+                  onChange={(e) =>
+                    patch(c.id, { prizes: c.prizes.map((p, j) => (j === i ? e.target.value : p)) })
+                  }
+                />
+              ))}
+              {errors[`${c.id}.prizes`] && (
+                <p role="alert" className="text-danger text-xs">
+                  {errors[`${c.id}.prizes`]}
+                </p>
+              )}
+              <p className="text-muted text-xs">Shown to everyone under How it is judged.</p>
+            </fieldset>
+          )}
           <TextAreaField
             label="Your own explanation (optional)"
             value={c.judgingNote}

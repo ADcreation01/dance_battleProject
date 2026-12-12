@@ -15,7 +15,13 @@ test("EVT-2 the event page explains how each category is judged and shows the or
   await must(
     admin()
       .from("categories")
-      .update({ judging: { ...(original as object), description: note } })
+      .update({
+        judging: {
+          ...(original as object),
+          description: note,
+          prizes: ["₹10,000 and a trophy", "₹5,000", ""],
+        },
+      })
       .eq("id", target.id)
       .select("id"),
   );
@@ -29,6 +35,11 @@ test("EVT-2 the event page explains how each category is judged and shows the or
     const section = page.getByRole("heading", { name: "How it is judged" });
     await expect(section).toBeVisible();
     await expect(page.getByText(/judges? sits? on the panel/).first()).toBeVisible();
+    await expect(page.getByText("WINNER PRIZES")).toBeVisible();
+    await expect(page.getByText("₹10,000 and a trophy")).toBeVisible();
+    await expect(page.getByText("2nd place")).toBeVisible();
+    // No third prize was set, so no empty line for it.
+    await expect(page.getByText("3rd place")).toHaveCount(0);
     await page.screenshot({ path: testInfo.outputPath("how-judged.png"), fullPage: true });
   } finally {
     await must(

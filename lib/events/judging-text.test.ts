@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { explainJudging } from "./judging-text";
+import { explainJudging, prizeList } from "./judging-text";
 import { templates } from "./templates";
 
 const facts = (format: keyof typeof templates, extra = {}) => ({
@@ -46,5 +46,20 @@ describe("EVT-2 how it is judged", () => {
     expect(explainJudging(facts("1v1", { judges: 0 }))[0]).toBe(
       "The organizer sets the panel before the event.",
     );
+  });
+});
+
+describe("EVT-2 winner prizes", () => {
+  it("lists the filled-in prizes by place and skips blanks", () => {
+    expect(prizeList(["₹10,000", "", "Trophy"])).toEqual([
+      { place: "1st place", prize: "₹10,000" },
+      { place: "3rd place", prize: "Trophy" },
+    ]);
+    expect(prizeList(["", "  ", ""])).toEqual([]);
+    expect(prizeList([])).toEqual([]);
+  });
+
+  it("trims the text and ignores anything after third place", () => {
+    expect(prizeList(["  Cash  ", "x", "y", "z"]).map((p) => p.prize)).toEqual(["Cash", "x", "y"]);
   });
 });

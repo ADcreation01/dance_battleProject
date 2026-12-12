@@ -3,7 +3,7 @@
 // Preview only: the draft is saved in this browser on every change (EVT-1: "draft saves on every
 // step"). Step 4 saves it as a draft row in the events table; callers keep using these hooks.
 import { useSyncExternalStore } from "react";
-import { emptyDraft, type EventDraft } from "./draft";
+import { emptyDraft, newCategory, type EventDraft } from "./draft";
 
 const KEY = "bk-event-draft";
 const listeners = new Set<() => void>();
@@ -24,7 +24,13 @@ function snapshot(): EventDraft {
   if (raw === null) return blank;
   if (cache?.raw === raw) return cache.draft;
   try {
-    cache = { raw, draft: { ...blank, ...(JSON.parse(raw) as Partial<EventDraft>) } };
+    const saved = JSON.parse(raw) as Partial<EventDraft>;
+    // A draft saved by an older version may lack fields added since: fill them in.
+    const categories = (saved.categories ?? []).map((c) => ({
+      ...newCategory(c.format, c.id),
+      ...c,
+    }));
+    cache = { raw, draft: { ...blank, ...saved, categories } };
   } catch {
     cache = { raw, draft: blank };
   }

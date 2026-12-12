@@ -36,6 +36,7 @@ export function judgingOf(c: CategoryDraft) {
     criteria: c.criteria.map((name) => ({ name, weight: 1, max: 10 })),
     ...(c.method === "score" ? { drop_high_low: true } : {}),
     ...(c.judgingNote.trim() ? { description: c.judgingNote.trim() } : {}),
+    ...(c.prizes.some((p) => p.trim()) ? { prizes: c.prizes.map((p) => p.trim()) } : {}),
   };
 }
 
@@ -124,6 +125,10 @@ export type CategoryRow = {
 };
 
 const isFormat = (value: string): value is Format => value in formatLabels;
+/** Three prize texts for 1st to 3rd place, whatever was saved. */
+const prizesOf = (value: unknown): string[] =>
+  [0, 1, 2].map((i) => (Array.isArray(value) && typeof value[i] === "string" ? value[i] : ""));
+
 const isMethod = (value: unknown): value is JudgingMethod =>
   value === "vote" || value === "score" || value === "decision" || value === "none";
 
@@ -175,6 +180,7 @@ export function draftFromRows(
           method: isMethod(judging.method) ? judging.method : base.method,
           criteria,
           judgingNote: typeof judging.description === "string" ? judging.description : "",
+          prizes: prizesOf(judging.prizes),
           priceRupees: row.price_paise / 100,
           capacity: row.capacity,
           ageMin: row.age_min,

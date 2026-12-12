@@ -14,6 +14,8 @@ export type CategoryDraft = {
   criteria: string[];
   /** The organizer's own explanation of how it is judged, shown with the automatic one. */
   judgingNote: string;
+  /** Winner prizes for 1st, 2nd and 3rd place, as typed. Blank means no prize for that place. */
+  prizes: string[];
   /** Whole rupees as typed. Stored as paise when saved (see priceToPaise). */
   priceRupees: number;
   capacity: number;
@@ -167,6 +169,7 @@ export function newCategory(format: Format, id: string): CategoryDraft {
     method: t.method,
     criteria: [...t.criteria],
     judgingNote: "",
+    prizes: ["", "", ""],
     priceRupees: 0,
     capacity: format === "workshop" ? 30 : 32,
     ageMin: null,
@@ -183,6 +186,7 @@ export function changeFormat(category: CategoryDraft, format: Format): CategoryD
     ...fresh,
     name: nameWasDefault ? fresh.name : category.name,
     judgingNote: category.judgingNote,
+    prizes: category.prizes,
     priceRupees: category.priceRupees,
     capacity: category.capacity,
     ageMin: category.ageMin,

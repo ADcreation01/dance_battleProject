@@ -125,6 +125,7 @@ describe("PUB-1 lists", () => {
         judges: 3,
         criteria: [{ name: "Technique", weight: 1, max: 10 }, { nope: 1 }],
         description: "Bring music",
+        prizes: ["₹5,000", 7, "Trophy"],
       }),
     ).toEqual({
       method: "score",
@@ -132,14 +133,11 @@ describe("PUB-1 lists", () => {
       judges: 3,
       criteria: ["Technique"],
       note: "Bring music",
+      prizes: ["₹5,000", "Trophy"],
     });
-    expect(judgingFromRow(null)).toEqual({
-      method: "none",
-      rounds: 0,
-      judges: 0,
-      criteria: [],
-      note: "",
-    });
+    // No settings saved: the format's own template applies.
+    expect(judgingFromRow({}, "solo_stage")).toMatchObject({ method: "score", judges: 3 });
+    expect(judgingFromRow(null, "1v1")).toMatchObject({ method: "vote", rounds: 2, note: "" });
   });
 
   it("finds the lowest price of an event, or null with no categories", async () => {
