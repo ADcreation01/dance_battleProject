@@ -7,8 +7,10 @@ import { getCatalogue } from "@/lib/data/catalogue-server";
 
 export const metadata: Metadata = { title: "Live now" };
 
-// Next needs a number written out here, so this repeats PUBLIC_REVALIDATE_SECONDS (5 seconds).
-export const revalidate = 5;
+// Read the database on every visit. A prebuilt copy cannot refresh on the Worker (its page cache
+// is read-only), so it would stay as it was at build time and never show a new event. The Worker
+// keeps each page for 5 seconds (custom-worker.js), so a crowd costs one read.
+export const dynamic = "force-dynamic";
 
 /** The app's Live tab: every event running now, each opening its live view. */
 export default async function Page() {
