@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { admin, ids, must, resetActivity } from "./support/db";
+import { admin, ids, must, resetActivity, setDancerArtistReady } from "./support/db";
 
 // EVT-1, REG-1, PAY-2, TIX-1: audience tickets are a category with the format "audience". An
 // organizer sets the price and places; a person who only watches buys one, pays, gets approved and
@@ -39,6 +39,8 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
         .select("id"),
     );
 
+    // REG-1: a person who only watches needs no artist profile.
+    await setDancerArtistReady(false);
     const watcher = await as("dancer");
     // The event page is cached for a few seconds, so reload until the new ticket shows.
     await watcher.goto("/event/winter-clash-2026");

@@ -9,7 +9,9 @@ import { PosterArt } from "@/components/stage/poster-art";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
+import { missingSentence } from "@/lib/artist/profile-ready";
 import { useSession } from "@/lib/auth/session";
+import { useArtistReady } from "@/lib/data/artist-ready";
 import { startRegistration } from "@/lib/data/registrations";
 import { lazyResolver } from "@/lib/forms/lazy-resolver";
 import { formatDate, formatPrice } from "@/lib/format";
@@ -55,6 +57,10 @@ export function RegisterForm({
   // Audience tickets are for people who only watch: no dancer name, no roster.
   const isAudience = category.format === "audience";
   const crew = useRosterCrew();
+  // REG-1: dancers need a filled artist profile; the database checks it again on submit.
+  const artistReady = useArtistReady();
+  const needsProfile = !isAudience && artistReady.status === "missing";
+  const checkingProfile = !isAudience && artistReady.status === "loading";
   const size = category.teamSize ?? 5;
 
   const {
@@ -125,6 +131,26 @@ export function RegisterForm({
           </p>
         </div>
       </div>
+
+      {needsProfile && artistReady.status === "missing" && (
+        <div
+          role="alert"
+          className="rounded-card border-warning/60 bg-surface flex flex-col gap-3 border p-4"
+        >
+          <div>
+            <p className="font-semibold">Complete your artist profile first</p>
+            <p className="text-muted mt-1 text-[13px]">
+              Dancers register with a filled artist profile. {missingSentence(artistReady.missing)}
+            </p>
+          </div>
+          <Link
+            href="/artist"
+            className={`${buttonClass({ variant: "secondary", size: "sm" })} self-start`}
+          >
+            Open artist profile
+          </Link>
+        </div>
+      )}
 
       <fieldset>
         <legend className="text-muted mb-1.5 text-xs font-medium">Category</legend>
@@ -263,7 +289,7 @@ export function RegisterForm({
         </p>
         <Button
           type="submit"
-          disabled={!ready || busy || (isCrew && !crew)}
+          disabled={!ready || busy || (isCrew && !crew) || needsProfile || checkingProfile}
           className="h-14 flex-1 text-base"
         >
           {isAudience ? "Get my ticket" : "Continue to payment"}

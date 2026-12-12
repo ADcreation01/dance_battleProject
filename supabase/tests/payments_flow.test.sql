@@ -22,6 +22,12 @@ delete from public.user_roles where role = 'super_admin';
 insert into public.user_roles (user_id, role) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'super_admin'), ('aaaaaaaa-0000-4000-8000-000000000002', 'organizer'), ('aaaaaaaa-0000-4000-8000-000000000003', 'organizer');
 
+-- REG-1: dancers register only with a filled artist profile (artist role, name, handle, city, style, bio).
+insert into public.user_roles (user_id, role) values
+  ('aaaaaaaa-0000-4000-8000-000000000004', 'artist'), ('aaaaaaaa-0000-4000-8000-000000000005', 'artist'), ('aaaaaaaa-0000-4000-8000-000000000009', 'artist');
+update public.profiles set handle = 'dancer' || right(id::text, 2), city = 'Pune', bio = 'I dance.', styles = '{breaking}'
+where id in ('aaaaaaaa-0000-4000-8000-000000000004', 'aaaaaaaa-0000-4000-8000-000000000005', 'aaaaaaaa-0000-4000-8000-000000000009');
+
 insert into public.organizers (id, owner_id, name, city, phone, social, upi_id, status) values
   ('bbbbbbbb-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002', 'Stage Night', 'Bengaluru', '9845012345', '@stagenight', 'stagenight@okhdfcbank', 'approved'),
   ('bbbbbbbb-0000-4000-8000-000000000002', 'aaaaaaaa-0000-4000-8000-000000000003', 'Buck Session', 'Pune', '9845012346', '@bucksession', 'buck@okaxis', 'approved');

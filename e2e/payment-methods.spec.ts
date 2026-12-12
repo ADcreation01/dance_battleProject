@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { admin, must, resetActivity } from "./support/db";
+import { admin, must, resetActivity, setDancerArtistReady } from "./support/db";
 
 // EVT-1, PAY-1: the organizer takes payment by UPI, bank transfer or both, and the dancer's pay
 // screen shows whichever is set. The seeded organizer has both; these tests change that and put it back.
@@ -21,6 +21,7 @@ test("PAY-1 the pay screen offers UPI and bank when both are set, and only the b
   as,
 }, testInfo) => {
   await resetActivity();
+  await setDancerArtistReady(true);
   try {
     const dancer = await as("dancer");
     await dancer.goto("/dancer/register/winter-clash-2026");

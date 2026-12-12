@@ -58,3 +58,34 @@ export async function must<T>(
   if (data === null || data === undefined) throw new Error("The database returned nothing.");
   return data as NonNullable<T>;
 }
+
+/**
+ * REG-1: the seeded dancer registers only with a turned-on, filled artist profile. `true` fills it
+ * in (the name stays, other tests read it on the ticket); `false` puts the account back to a brand
+ * new one with no artist profile.
+ */
+export async function setDancerArtistReady(ready: boolean) {
+  const db = admin();
+  if (ready) {
+    const { error: roleError } = await db
+      .from("user_roles")
+      .upsert({ user_id: ids.dancerUser, role: "artist" }, { onConflict: "user_id,role" });
+    if (roleError) throw new Error(roleError.message);
+    await must(
+      db
+        .from("profiles")
+        .update({ handle: "e2e-dancer", city: "Pune", bio: "I dance.", styles: ["breaking"] })
+        .eq("id", ids.dancerUser)
+        .select("id"),
+    );
+  } else {
+    await db.from("user_roles").delete().eq("user_id", ids.dancerUser).eq("role", "artist");
+    await must(
+      db
+        .from("profiles")
+        .update({ handle: null, city: null, bio: null, styles: [] })
+        .eq("id", ids.dancerUser)
+        .select("id"),
+    );
+  }
+}

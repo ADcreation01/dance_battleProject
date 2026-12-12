@@ -1,5 +1,5 @@
 import { expect, test } from "./fixtures";
-import { ids } from "./support/db";
+import { ids, setDancerArtistReady } from "./support/db";
 
 // REG-1, PAY-1, PAY-2, TIX-1, TIX-2: a dancer registers and pays, an approver approves, the dancer
 // gets a ticket and the gate checks it in. Every step is done through the screens.
@@ -10,6 +10,8 @@ const PNG = Buffer.from(
 
 test("PAY-2 register, pay, approve, get a ticket, check in at the gate", async ({ as, clean }) => {
   void clean;
+  // REG-1: the dancer has a turned-on, filled artist profile, so the form is open.
+  await setDancerArtistReady(true);
 
   // REG-1: one screen for the entry.
   const dancer = await as("dancer");
