@@ -9,6 +9,7 @@ import { LinkRow } from "@/components/ui/link-row";
 import { Container, Section } from "@/components/ui/section";
 import { ShareButton } from "@/components/ui/share-button";
 import { formatDate, formatDayMonth, formatPrice, formatTime } from "@/lib/format";
+import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
 import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -112,9 +113,13 @@ export function EventDetail({
   const past = event.status === "past";
   const from = lowestPrice(categories, event.id);
   const canRegister = !past && list.some((c) => c.seatsLeft > 0);
-  const map = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${event.venue}, ${event.city}`,
-  )}`;
+  // The pin the organizer picked; older events fall back to a search by venue name.
+  const map =
+    event.lat !== undefined && event.lng !== undefined
+      ? googleMapsUrl(event.lat, event.lng)
+      : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+          `${event.venue}, ${event.city}`,
+        )}`;
 
   return (
     <>

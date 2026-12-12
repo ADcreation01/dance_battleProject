@@ -19,6 +19,8 @@ const ready = () => ({
   poster: "poster.jpg",
   date: "2026-12-26",
   venue: "Koramangala Indoor Stadium",
+  venueLat: 12.9352,
+  venueLng: 77.6245,
   upiId: "stagenight@okhdfcbank",
   categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-24" }],
 });
@@ -66,10 +68,16 @@ describe("EVT-1 publish needs poster, date, venue, a category and a payment meth
         "Add a poster.",
         "Choose the event date.",
         "Add the venue.",
+        "Pick the venue on the map.",
         "Add at least one category.",
         "Add a payment method: your UPI ID.",
       ]),
     );
+  });
+
+  it("EVT-1 asks for the venue pin", () => {
+    const draft = { ...ready(), venueLat: null, venueLng: null };
+    expect(publishIssues(draft)).toEqual(["Pick the venue on the map."]);
   });
 
   it("checks the UPI ID has the name@bank shape", () => {

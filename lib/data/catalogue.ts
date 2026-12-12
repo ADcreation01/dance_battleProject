@@ -12,6 +12,8 @@ export type EventRow = {
   title: string;
   slug: string;
   venue: string | null;
+  venue_lat?: number | null;
+  venue_lng?: number | null;
   city: string | null;
   starts_at: string | null;
   ends_at: string | null;
@@ -68,6 +70,9 @@ export function toCatalogue(input: {
       endsAt: row.ends_at ?? row.starts_at ?? new Date(now).toISOString(),
       city: row.city ?? "",
       venue: row.venue ?? "",
+      ...(row.venue_lat != null && row.venue_lng != null
+        ? { lat: row.venue_lat, lng: row.venue_lng }
+        : {}),
       organizer: {
         name: names.get(row.organizer_id) ?? "Organizer",
         verified: names.has(row.organizer_id),
@@ -103,7 +108,9 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
   const [events, categories, organizers, entries] = await Promise.all([
     db
       .from("events")
-      .select("id, organizer_id, title, slug, venue, city, starts_at, ends_at, status"),
+      .select(
+        "id, organizer_id, title, slug, venue, venue_lat, venue_lng, city, starts_at, ends_at, status",
+      ),
     db
       .from("categories")
       .select("id, event_id, name, format, entry_size, price_paise, capacity, closes_at")

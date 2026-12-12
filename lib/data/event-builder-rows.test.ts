@@ -29,6 +29,12 @@ describe("EVT-1 draft rows", () => {
     expect(fields.title).toBe("Winter Clash");
     expect(fields.starts_at).toBe("2026-12-26T05:30:00.000Z");
     expect(fields.venue).toBeNull();
+    expect(fields.venue_lat).toBeNull();
+  });
+
+  it("EVT-1 saves the venue pin", () => {
+    const fields = eventFields({ ...emptyDraft(), venueLat: 12.9352, venueLng: 77.6245 });
+    expect(fields).toMatchObject({ venue_lat: 12.9352, venue_lng: 77.6245 });
   });
 
   it("EVT-3 stores price in paise and closes at the end of the close day, IST", () => {
@@ -54,6 +60,8 @@ describe("EVT-1 draft rows", () => {
         title: "Winter Clash",
         poster_url: "https://x/p.jpg",
         venue: "Hall",
+        venue_lat: 12.2958,
+        venue_lng: 76.6394,
         city: "Mysuru",
         about: null,
         starts_at: "2026-12-26T05:30:00.000Z",
@@ -69,6 +77,8 @@ describe("EVT-1 draft rows", () => {
       poster: "Poster uploaded",
       judgeEmails: ["judge@example.com"],
       upiId: "me@upi",
+      venueLat: 12.2958,
+      venueLng: 76.6394,
     });
     expect(draft.categories[0]).toMatchObject({
       id: "c1",
@@ -87,6 +97,8 @@ describe("EVT-1 draft rows", () => {
         title: "T",
         poster_url: null,
         venue: null,
+        venue_lat: null,
+        venue_lng: null,
         city: null,
         about: null,
         starts_at: null,

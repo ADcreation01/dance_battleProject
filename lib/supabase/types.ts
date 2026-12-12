@@ -562,6 +562,8 @@ export type Database = {
           title: string;
           updated_at: string;
           venue: string | null;
+          venue_lat: number | null;
+          venue_lng: number | null;
         };
         ComputedFields: never;
         Insert: {
@@ -581,6 +583,8 @@ export type Database = {
           title: string;
           updated_at?: string;
           venue?: string | null;
+          venue_lat?: number | null;
+          venue_lng?: number | null;
         };
         Update: {
           about?: string | null;
@@ -599,6 +603,8 @@ export type Database = {
           title?: string;
           updated_at?: string;
           venue?: string | null;
+          venue_lat?: number | null;
+          venue_lng?: number | null;
         };
         Relationships: [
           {

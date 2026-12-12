@@ -41,7 +41,7 @@ export function EventWizard({ draftId }: { draftId?: string }) {
   const hydrated = useHydrated();
   const draft = useDraft();
   const { session } = useSession();
-  const [errors, setErrors] = useState<Errors>({});
+  const [found, setErrors] = useState<Errors>({});
   const [checking, setChecking] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [saved, setSaved] = useState(false);
@@ -84,6 +84,9 @@ export function EventWizard({ draftId }: { draftId?: string }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, draftId]);
 
+  // The pin message goes away as soon as a pin is placed, without waiting for the next tap on Next.
+  const errors: Errors = { ...found };
+  if (draft.venueLat !== null && draft.venueLng !== null) delete errors.venuePin;
   const ready = hydrated && opened && organizer !== undefined;
   const step = Math.min(Math.max(draft.step, 1), labels.length);
 

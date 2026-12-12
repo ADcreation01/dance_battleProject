@@ -29,6 +29,9 @@ export type EventDraft = {
   date: string;
   time: string;
   venue: string;
+  /** The venue pin on the map (EVT-1). Null until picked. */
+  venueLat: number | null;
+  venueLng: number | null;
   city: string;
   about: string;
   /** Name of the chosen poster image. The file itself is uploaded in step 4. */
@@ -45,6 +48,8 @@ export const emptyDraft = (): EventDraft => ({
   date: "",
   time: "11:00",
   venue: "",
+  venueLat: null,
+  venueLng: null,
   city: "",
   about: "",
   poster: "",
@@ -106,6 +111,7 @@ export function publishIssues(draft: EventDraft): string[] {
   if (!draft.poster) issues.push("Add a poster.");
   if (!draft.date) issues.push("Choose the event date.");
   if (!draft.venue.trim()) issues.push("Add the venue.");
+  if (draft.venueLat === null || draft.venueLng === null) issues.push("Pick the venue on the map.");
   if (draft.categories.length === 0) issues.push("Add at least one category.");
   if (!draft.upiId.trim()) issues.push("Add a payment method: your UPI ID.");
   else if (!isUpiId(draft.upiId)) issues.push("Enter a valid UPI ID, like name@bank.");

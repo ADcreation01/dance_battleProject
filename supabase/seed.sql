@@ -38,13 +38,13 @@ insert into public.organizers (id, owner_id, name, city, phone, social, upi_id, 
   'approved'
 ) on conflict (id) do nothing;
 
-insert into public.events (id, organizer_id, title, slug, venue, city, about, starts_at, ends_at, status) values
+insert into public.events (id, organizer_id, title, slug, venue, city, about, starts_at, ends_at, status, venue_lat, venue_lng) values
   ('5eed0000-0000-4000-8000-0000000000e1', '5eed0000-0000-4000-8000-0000000000a1', 'Winter Clash 2026', 'winter-clash-2026',
    'Koramangala Indoor Stadium', 'Bengaluru', 'Breaking, hip-hop and contemporary. One day, three stages.',
-   '2026-12-26T05:30:00Z', '2026-12-26T15:30:00Z', 'published'),
+   '2026-12-26T05:30:00Z', '2026-12-26T15:30:00Z', 'published', 12.9352, 77.6245),
   ('5eed0000-0000-4000-8000-0000000000e2', '5eed0000-0000-4000-8000-0000000000a1', 'Cypher City Vol.3', 'cypher-city-vol-3',
    'Andheri Sports Complex', 'Mumbai', 'Hip-hop and popping cyphers.',
-   '2027-01-10T06:30:00Z', '2027-01-10T14:30:00Z', 'published')
+   '2027-01-10T06:30:00Z', '2027-01-10T14:30:00Z', 'published', 19.1197, 72.8464)
 on conflict (id) do nothing;
 
 insert into public.categories (id, event_id, name, format, entry_size, price_paise, capacity, closes_at, position) values

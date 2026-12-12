@@ -28,6 +28,9 @@ export type MockEvent = {
   endsAt: string;
   city: string;
   venue: string;
+  /** The venue pin, once the organizer has picked it on the map. */
+  lat?: number;
+  lng?: number;
   organizer: { name: string; verified: boolean };
   styles: string[];
   /** Which colour leads the poster art, until organizers upload posters. */

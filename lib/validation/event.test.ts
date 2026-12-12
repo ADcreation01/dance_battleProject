@@ -7,6 +7,8 @@ const draft = (over: Partial<EventDraft> = {}): EventDraft => ({
   title: "Winter Clash",
   date: "2026-12-26",
   venue: "Koramangala Indoor Stadium",
+  venueLat: 12.9352,
+  venueLng: 77.6245,
   city: "Bengaluru",
   ...over,
 });
@@ -20,6 +22,11 @@ describe("EVT-1 step 1: details", () => {
     const errors = checkStep(1, draft({ title: "ab", date: "", venue: " ", city: "" }));
     expect(Object.keys(errors).sort()).toEqual(["city", "date", "title", "venue"]);
     expect(errors.date).toBe("Choose the event date.");
+  });
+
+  it("EVT-1 needs the venue pin, whatever the venue name says", () => {
+    const errors = checkStep(1, draft({ venueLat: null, venueLng: null }));
+    expect(Object.keys(errors)).toEqual(["venuePin"]);
   });
 });
 

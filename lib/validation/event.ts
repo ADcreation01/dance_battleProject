@@ -78,7 +78,12 @@ function collect(
 /** Returns what is wrong on this step, keyed by field. Empty means the step can move on. */
 export function checkStep(step: number, draft: EventDraft): Errors {
   const errors: Errors = {};
-  if (step === 1) collect(errors, "", detailsSchema.safeParse(draft));
+  if (step === 1) {
+    collect(errors, "", detailsSchema.safeParse(draft));
+    if (draft.venueLat === null || draft.venueLng === null) {
+      errors.venuePin = "Pick the venue on the map: search for it, or tap the map.";
+    }
+  }
   if (step === 2) {
     if (draft.categories.length === 0) errors.categories = "Add at least one category.";
     for (const c of draft.categories) {

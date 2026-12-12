@@ -168,7 +168,7 @@ export async function fetchDraft(
 ): Promise<EventDraft | null> {
   const event = await db
     .from("events")
-    .select("id, title, poster_url, venue, city, about, starts_at, status")
+    .select("id, title, poster_url, venue, venue_lat, venue_lng, city, about, starts_at, status")
     .eq("id", eventId)
     .maybeSingle();
   if (event.error) throw event.error;

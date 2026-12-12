@@ -3,12 +3,13 @@
 import { ImageUp, MapPin } from "lucide-react";
 import { useState } from "react";
 import { Field, TextAreaField } from "@/components/ui/field";
+import { VenuePicker } from "./venue-picker";
 import { compressImage } from "@/lib/image/compress";
 import { setPendingPoster, updateDraft } from "@/lib/events/draft-store";
 import type { EventDraft } from "@/lib/events/draft";
 import type { Errors } from "@/lib/validation/event";
 
-/** EVT-1 step 1: name, date, venue and the poster. */
+/** EVT-1 step 1: name, date, venue (searched, with its pin on the map) and the poster. */
 export function StepDetails({ draft, errors }: { draft: EventDraft; errors: Errors }) {
   const [posterError, setPosterError] = useState("");
   const set = (patch: Partial<EventDraft>) => updateDraft((d) => ({ ...d, ...patch }));
@@ -54,8 +55,9 @@ export function StepDetails({ draft, errors }: { draft: EventDraft; errors: Erro
           onChange={(e) => set({ time: e.target.value })}
         />
       </div>
+      <VenuePicker draft={draft} error={errors.venuePin} set={set} />
       <Field
-        label="Venue"
+        label="Venue name (shown to everyone)"
         icon={<MapPin aria-hidden className="size-4.5 shrink-0" />}
         value={draft.venue}
         error={errors.venue}

@@ -58,6 +58,8 @@ export function eventFields(draft: EventDraft) {
   return {
     title: draft.title.trim(),
     venue: draft.venue.trim() || null,
+    venue_lat: draft.venueLat,
+    venue_lng: draft.venueLng,
     city: draft.city.trim() || null,
     about: draft.about.trim() || null,
     starts_at: draft.date ? istToUtc(draft.date, draft.time || "11:00") : null,
@@ -80,6 +82,8 @@ export type EventRow = {
   title: string;
   poster_url: string | null;
   venue: string | null;
+  venue_lat: number | null;
+  venue_lng: number | null;
   city: string | null;
   about: string | null;
   starts_at: string | null;
@@ -114,6 +118,8 @@ export function draftFromRows(
     date: event.starts_at ? istDay(event.starts_at) : "",
     time: event.starts_at ? istClock(event.starts_at) : "11:00",
     venue: event.venue ?? "",
+    venueLat: event.venue_lat,
+    venueLng: event.venue_lng,
     city: event.city ?? "",
     about: event.about ?? "",
     poster: event.poster_url ? "Poster uploaded" : "",
