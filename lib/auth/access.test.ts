@@ -56,7 +56,7 @@ describe("AUTH-2 role switcher", () => {
     ["approver", ["dancer", "staff"]],
     ["gate", ["dancer", "staff"]],
     ["host", ["dancer", "staff"]],
-    ["admin", ["dancer", "admin"]],
+    ["admin", ["admin"]],
   ])("shows %s only the roles they hold", (id, expected) => {
     expect(roleViews(session(id)).map((v) => v.id)).toEqual(expected);
   });

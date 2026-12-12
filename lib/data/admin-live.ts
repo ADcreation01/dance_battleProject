@@ -32,7 +32,7 @@ export async function fetchAdmin(db: Db): Promise<AdminData> {
     db.rpc("platform_counts"),
     db
       .from("organizers")
-      .select("id, name, city, social, upi_id, created_at, status, decision_reason")
+      .select("id, name, city, social, phone, upi_id, created_at, status, decision_reason")
       .order("created_at", { ascending: false })
       .limit(LIST_LIMIT),
     db

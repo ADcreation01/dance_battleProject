@@ -5,7 +5,7 @@
  * security and the SQL functions re-check the caller's role for every read and write.
  */
 
-/** Held by the account. Every logged-in account is also a dancer. */
+/** Held by the account. Every logged-in account starts as a plain audience member. */
 export type AccountRole = "artist" | "organizer" | "super_admin";
 
 /** Held for one event, through an invite or the event code. */
@@ -77,7 +77,7 @@ export type RoleViewId = "dancer" | "judge" | "organizer" | "staff" | "artist" |
 export type RoleView = { id: RoleViewId; label: string; hint: string; href: string };
 
 const views: Record<RoleViewId, Omit<RoleView, "id">> = {
-  dancer: { label: "Dancer", hint: "Battles, tickets, journey", href: "/dancer" },
+  dancer: { label: "Audience", hint: "Events, tickets, results", href: "/dancer" },
   judge: { label: "Judge", hint: "Vote and score during the event", href: "/judge" },
   organizer: { label: "Organizer", hint: "Run your events", href: "/organizer" },
   staff: { label: "Event staff", hint: "Payments, gate and show control", href: "/staff" },
@@ -85,8 +85,12 @@ const views: Record<RoleViewId, Omit<RoleView, "id">> = {
   admin: { label: "Admin", hint: "Approvals and moderation", href: "/admin" },
 };
 
+/** ADM-1: the super admin account holds no other role, so it has no audience or organizer screens. */
+export const isAdminOnly = (session: Session | null) => !!session && can(session, "admin");
+
 /** AUTH-2: the role pill lists only the roles this account holds. */
 export function roleViews(session: Session): RoleView[] {
+  if (isAdminOnly(session)) return [{ id: "admin", ...views.admin }];
   const judges = session.staff.some((s) => s.role === "judge" || s.role === "head_judge");
   const held: Record<RoleViewId, boolean> = {
     dancer: true,

@@ -48,12 +48,13 @@ In the Supabase dashboard, under Authentication:
 
 ## 5. First super admin and organizer
 
-Log in to the app once, then run this in the SQL editor with your own email to become the super
-admin:
+Log in to the app once as battlekrew@gmail.com, then run this in the SQL editor. That account is the
+only super admin and holds no other role (the database refuses a second admin, or an admin who is also an
+organizer or artist):
 
 ```sql
 insert into public.user_roles (user_id, role)
-select id, 'super_admin' from auth.users where email = 'you@example.com'
+select id, 'super_admin' from auth.users where email = 'battlekrew@gmail.com'
 on conflict do nothing;
 ```
 

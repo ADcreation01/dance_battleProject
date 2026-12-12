@@ -2,6 +2,7 @@
 
 import { CalendarDays, House, Ticket, User, Zap } from "lucide-react";
 import { usePathname } from "next/navigation";
+import { isAdminOnly } from "@/lib/auth/access";
 import { useSession } from "@/lib/auth/session";
 import { BottomNav } from "./bottom-nav";
 
@@ -17,9 +18,11 @@ const items = [
 
 /** On public pages the tabs show only to people who are logged in. */
 export function DancerNav({ signedInOnly = false }: { signedInOnly?: boolean }) {
-  const { status } = useSession();
+  const { status, session } = useSession();
   const pathname = usePathname();
   if (signedInOnly && status !== "signed-in") return null;
+  // The super admin has no audience screens (ADM-1).
+  if (isAdminOnly(session)) return null;
   // The event page has its own bottom bar with the register button.
   if (pathname.startsWith("/event/") || pathname.startsWith("/dancer/events/")) return null;
   // So do the register and pay screens, which are two steps of one flow.

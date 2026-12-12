@@ -13,7 +13,7 @@ const base = {
 };
 
 describe("AUTH-2 session from database rows", () => {
-  it("gives a plain dancer the Dancer view only", () => {
+  it("gives a new account the Audience view only", () => {
     const session = toSession(base);
     expect(roleViews(session).map((v) => v.id)).toEqual(["dancer"]);
   });
@@ -21,7 +21,7 @@ describe("AUTH-2 session from database rows", () => {
   it("uses the profile name, or makes one from the email", () => {
     expect(toSession({ ...base, profileName: "  Rudra  " }).name).toBe("Rudra");
     expect(toSession(base).name).toBe("Arnab Dutta");
-    expect(toSession({ ...base, email: null }).name).toBe("Dancer");
+    expect(toSession({ ...base, email: null }).name).toBe("Guest");
   });
 
   it("keeps the account roles and event staff roles it knows, and drops anything else", () => {

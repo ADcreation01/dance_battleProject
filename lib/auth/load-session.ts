@@ -29,7 +29,7 @@ function nameFrom(profileName: string | null | undefined, email: string | null |
   if (profileName?.trim()) return profileName.trim();
   const local = email?.split("@")[0] ?? "";
   const words = local.split(/[._-]+/).filter(Boolean);
-  return words.length ? words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ") : "Dancer";
+  return words.length ? words.map((w) => w[0]!.toUpperCase() + w.slice(1)).join(" ") : "Guest";
 }
 
 export function toSession(rows: SessionRows): Session {

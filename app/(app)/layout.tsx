@@ -1,3 +1,4 @@
+import { AdminOnly } from "@/components/auth/admin-only";
 import { RequireAccess } from "@/components/auth/require-access";
 import { AppHeader } from "@/components/layout/app-header";
 import { DancerNav } from "@/components/layout/dancer-nav";
@@ -10,7 +11,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <div className="app-column mx-auto flex min-h-dvh w-full max-w-md flex-col wide:max-w-none">
         <AppHeader />
         <main className="flex-1 px-4.5 py-3 wide:lg:px-10">
-          <RequireAccess access="account">{children}</RequireAccess>
+          <RequireAccess access="account">
+            <AdminOnly>{children}</AdminOnly>
+          </RequireAccess>
         </main>
         <DancerNav signedInOnly />
       </div>

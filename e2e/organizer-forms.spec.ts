@@ -59,6 +59,14 @@ test("ORG-1 apply once, see the status, and the super admin gets it", async ({ a
     const boss = await as("admin");
     await boss.goto("/admin");
     const card = boss.getByRole("listitem").filter({ hasText: "E2E Collective" });
+    // ADM-1: phone and UPI ID stay hidden until the application is approved.
+    await card.getByRole("button", { name: "View details of E2E Collective" }).click();
+    await expect(boss.getByText("Delhi")).toBeVisible();
+    await expect(boss.getByText("@e2ecollective")).toBeVisible();
+    await expect(boss.getByText("Shown after you approve this application.")).toHaveCount(2);
+    await expect(boss.getByText("9845012399")).toHaveCount(0);
+    await expect(boss.getByText("e2e@oksbi")).toHaveCount(0);
+    await boss.getByRole("button", { name: "Back to organizers" }).click();
     await card.getByRole("button", { name: "Reject" }).click();
     await card.getByLabel("Reason (the applicant sees it)").fill("Add a working link");
     await card.getByRole("button", { name: "Reject" }).click();
@@ -108,7 +116,30 @@ test("PUB-4 a visitor sends Talk to us and the super admin gets it", async ({
     await boss.goto("/admin");
     await boss.getByRole("button", { name: /^Leads/ }).click();
     await expect(boss.getByText("E2E Visitor").first()).toBeVisible();
+    // ADM-5: the detail view has the phone and everything the visitor sent.
+    await boss.getByRole("button", { name: "View details of E2E Visitor" }).first().click();
+    await expect(boss.getByText("Kochi", { exact: true })).toBeVisible();
+    await expect(boss.getByText("Battle", { exact: true })).toBeVisible();
+    await expect(boss.getByRole("link", { name: PHONE })).toBeVisible();
   } finally {
     await clearLeads();
   }
+});
+
+test("ADM-1 an approved organizer's phone and UPI ID show on the detail page", async ({ as }) => {
+  const boss = await as("admin");
+  await boss.goto("/admin");
+  await boss.getByRole("button", { name: "View details of Stage Night Collective" }).click();
+  await expect(boss.getByRole("link", { name: "9845012345" })).toBeVisible();
+  await expect(boss.getByText("stagenight@okhdfcbank")).toBeVisible();
+  await expect(boss.getByText("Shown after you approve this application.")).toHaveCount(0);
+});
+
+test("ADM-1 the super admin has only the admin view", async ({ as }) => {
+  const boss = await as("admin");
+  await boss.goto("/dancer");
+  await expect(boss).toHaveURL(/\/admin$/);
+  await expect(boss.getByRole("navigation", { name: "Main" })).toHaveCount(0);
+  await boss.getByRole("button", { name: "Switch role" }).click();
+  await expect(boss.getByRole("link", { name: /Audience|Organizer|Judge/ })).toHaveCount(0);
 });

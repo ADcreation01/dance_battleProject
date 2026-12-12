@@ -14,7 +14,7 @@ select is(
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and p.prokind = 'f'
      and has_function_privilege('authenticated', p.oid, 'execute')
-     and p.proname in ('set_updated_at', 'handle_new_user', 'guard_event_update', 'write_audit_log')),
+     and p.proname in ('set_updated_at', 'handle_new_user', 'guard_event_update', 'write_audit_log', 'user_roles_admin_only')),
   '',
   'trigger functions cannot be called by anyone through the API');
 

@@ -1,7 +1,5 @@
-import { Bell } from "lucide-react";
-import Link from "next/link";
-import { AccountLink } from "./account-link";
 import { Brand } from "./brand";
+import { HeaderActions } from "./header-actions";
 import { RoleSwitcher } from "./role-switcher";
 import { ViewToggle } from "./view-toggle";
 
@@ -16,15 +14,7 @@ export function AppHeader() {
       <span className="flex-1" />
       <ViewToggle />
       <RoleSwitcher />
-      {/* Phones use the "Me" tab; there is no room for both. */}
-      <AccountLink className="hidden md:grid" />
-      <Link
-        href="/notifications"
-        aria-label="Notifications"
-        className="bg-surface-raised grid size-11 place-items-center rounded-full border"
-      >
-        <Bell aria-hidden className="size-4.5" />
-      </Link>
+      <HeaderActions />
     </header>
   );
 }

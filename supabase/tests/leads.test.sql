@@ -22,6 +22,7 @@ end $$;
 insert into auth.users (id, email, aud, role, instance_id)
 select pg_temp.u(n), 'lead-' || n || '@example.com', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'
 from unnest(array[51, 52]) as n;
+delete from public.user_roles where role = 'super_admin';
 insert into public.user_roles (user_id, role) values (pg_temp.u(52), 'super_admin');
 
 -- A visitor

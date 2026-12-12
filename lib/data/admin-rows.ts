@@ -17,6 +17,7 @@ type OrganizerRow = {
   name: string;
   city: string;
   social: string;
+  phone: string;
   upi_id: string;
   created_at: string;
   status: string;
@@ -31,6 +32,7 @@ export function toOrganizers(rows: readonly OrganizerRow[]): OrganizerApplicatio
       name: o.name,
       city: o.city,
       social: o.social,
+      phone: o.phone,
       upiId: o.upi_id,
       appliedAt: o.created_at,
       status: (organizerStatuses.includes(o.status) ? o.status : "pending") as OrganizerStatus,
@@ -148,6 +150,7 @@ export function toLeads(rows: readonly LeadDbRow[]): Lead[] {
       eventType: l.event_type,
       expected: expectedMonth(l.expected_date),
       message: l.message,
+      receivedAt: l.created_at,
       status: (leadStatuses.includes(l.status) ? l.status : "new") as LeadStatus,
     }));
 }

@@ -18,6 +18,7 @@ insert into auth.users (id, email, aud, role, instance_id) values
   ('aaaaaaaa-0000-4000-8000-000000000008', 'judge@example.com', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000'),
   ('aaaaaaaa-0000-4000-8000-000000000009', 'outsider@example.com', 'authenticated', 'authenticated', '00000000-0000-0000-0000-000000000000');
 
+delete from public.user_roles where role = 'super_admin';
 insert into public.user_roles (user_id, role) values
   ('aaaaaaaa-0000-4000-8000-000000000001', 'super_admin'), ('aaaaaaaa-0000-4000-8000-000000000002', 'organizer'), ('aaaaaaaa-0000-4000-8000-000000000003', 'organizer');
 

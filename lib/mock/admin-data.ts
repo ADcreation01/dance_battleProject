@@ -7,6 +7,7 @@ export type OrganizerApplication = {
   name: string;
   city: string;
   social: string;
+  phone: string;
   upiId: string;
   appliedAt: string;
   status: OrganizerStatus;
@@ -19,6 +20,7 @@ export const organizerSeed: readonly OrganizerApplication[] = [
     name: "Buck Session",
     city: "Pune",
     social: "@bucksession",
+    phone: "9820011001",
     upiId: "buck@okaxis",
     appliedAt: "2026-12-07T09:00:00Z",
     status: "pending",
@@ -28,6 +30,7 @@ export const organizerSeed: readonly OrganizerApplication[] = [
     name: "Floor Theory",
     city: "Delhi",
     social: "instagram.com/floortheory",
+    phone: "9810022002",
     upiId: "floor@oksbi",
     appliedAt: "2026-12-06T14:30:00Z",
     status: "pending",
@@ -37,6 +40,7 @@ export const organizerSeed: readonly OrganizerApplication[] = [
     name: "Stage Night Collective",
     city: "Bengaluru",
     social: "@stagenight",
+    phone: "9845033003",
     upiId: "stagenight@okhdfcbank",
     appliedAt: "2026-11-02T10:00:00Z",
     status: "approved",
@@ -46,6 +50,7 @@ export const organizerSeed: readonly OrganizerApplication[] = [
     name: "Cypher City Crew",
     city: "Mumbai",
     social: "@cyphercity",
+    phone: "9833044004",
     upiId: "cypher@okicici",
     appliedAt: "2026-10-12T10:00:00Z",
     status: "approved",
@@ -99,6 +104,8 @@ export type LeadRow = {
   expected: string;
   message: string;
   status: LeadStatus;
+  /** When the request came in (ISO time). */
+  receivedAt?: string;
 };
 
 export const leadSeed: readonly LeadRow[] = [
@@ -111,6 +118,7 @@ export const leadSeed: readonly LeadRow[] = [
     expected: "Feb 2027",
     message: "Need brackets and a projector screen for 120 dancers.",
     status: "new",
+    receivedAt: "2026-12-08T10:15:00Z",
   },
   {
     id: "l2",
@@ -121,6 +129,7 @@ export const leadSeed: readonly LeadRow[] = [
     expected: "Mar 2027",
     message: "Solo and group stage with 5 judges.",
     status: "contacted",
+    receivedAt: "2026-12-05T16:40:00Z",
   },
   {
     id: "l3",
@@ -131,6 +140,7 @@ export const leadSeed: readonly LeadRow[] = [
     expected: "Not decided",
     message: "",
     status: "new",
+    receivedAt: "2026-12-09T08:05:00Z",
   },
 ];
 

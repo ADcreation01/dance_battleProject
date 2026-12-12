@@ -10,7 +10,13 @@ import {
 
 describe("ADM-1 organizer applications", () => {
   it("ADM-1 puts waiting applications first, newest first", () => {
-    const base = { city: "X", social: "@x", upi_id: "a@b", decision_reason: null };
+    const base = {
+      city: "X",
+      social: "@x",
+      phone: "9876543210",
+      upi_id: "a@b",
+      decision_reason: null,
+    };
     const list = toOrganizers([
       { ...base, id: "1", name: "Old", created_at: "2026-10-01T00:00:00Z", status: "approved" },
       {
@@ -37,7 +43,7 @@ describe("ADM-1 organizer applications", () => {
       },
     ]);
     expect(list.map((o) => o.id)).toEqual(["4", "2", "3", "1"]);
-    expect(list[0]).toMatchObject({ status: "pending", reason: "No" });
+    expect(list[0]).toMatchObject({ status: "pending", reason: "No", phone: "9876543210" });
   });
 });
 
@@ -106,6 +112,7 @@ describe("ADM-5 leads and ADM-4 counts", () => {
     expect(list.map((l) => l.id)).toEqual(["2", "1"]);
     expect(list[0]!.expected).toBe("No date yet");
     expect(list[1]!.expected).toBe("Feb 2027");
+    expect(list[0]).toMatchObject({ phone: "9876543210", receivedAt: "2026-12-01T00:00:00Z" });
     expect(expectedMonth("2026-12-31")).toBe("Dec 2026");
   });
 
