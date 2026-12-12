@@ -32,6 +32,17 @@ export function StepPublish({ draft }: { draft: EventDraft }) {
               </span>
             </li>
           ))}
+          {draft.audience.on && (
+            <li className="flex min-h-11 items-center gap-2 text-[13px]">
+              <span className="flex-1 font-semibold">Audience ticket</span>
+              <span className="text-muted text-xs">{draft.audience.seats} places</span>
+              <span className="font-bold">
+                {draft.audience.priceRupees
+                  ? formatPrice(priceToPaise(draft.audience.priceRupees))
+                  : "Free"}
+              </span>
+            </li>
+          )}
         </ul>
         <p className="text-muted mt-2 text-xs">
           {draft.judgeEmails.length} judge invite{draft.judgeEmails.length === 1 ? "" : "s"} ready

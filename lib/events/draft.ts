@@ -88,6 +88,28 @@ export function bankFromRow(row: unknown): BankDraft {
   };
 }
 
+/** Tickets for people who only watch (EVT-1): one price and a number of places per event. */
+export type AudienceDraft = {
+  on: boolean;
+  /** Whole rupees as typed; 0 is a free ticket. */
+  priceRupees: number;
+  seats: number;
+};
+
+export const emptyAudience = (): AudienceDraft => ({ on: false, priceRupees: 0, seats: 100 });
+
+/** What is wrong with the audience tickets. Nothing is checked while they are off. */
+export function audienceIssues(a: AudienceDraft): string[] {
+  if (!a.on) return [];
+  const issues: string[] = [];
+  if (!Number.isInteger(a.seats) || a.seats < 1) issues.push("Allow at least 1 audience place.");
+  else if (a.seats > 5000) issues.push("Audience places cannot be more than 5000.");
+  if (!Number.isInteger(a.priceRupees) || a.priceRupees < 0) {
+    issues.push("Enter a whole number of rupees for the audience ticket.");
+  } else if (a.priceRupees > 100000) issues.push("The audience ticket price is too high.");
+  return issues;
+}
+
 export type EventDraft = {
   /** The draft's row in the events table once it has been saved. Empty in the preview. */
   eventId: string;
@@ -104,6 +126,7 @@ export type EventDraft = {
   /** Name of the chosen poster image. The file itself is uploaded in step 4. */
   poster: string;
   categories: CategoryDraft[];
+  audience: AudienceDraft;
   judgeEmails: string[];
   upiId: string;
   bank: BankDraft;
@@ -122,6 +145,7 @@ export const emptyDraft = (): EventDraft => ({
   about: "",
   poster: "",
   categories: [],
+  audience: emptyAudience(),
   judgeEmails: [],
   upiId: "",
   bank: emptyBank(),
@@ -194,6 +218,7 @@ export function publishIssues(draft: EventDraft): string[] {
   if (!draft.venue.trim()) issues.push("Add the venue.");
   if (draft.venueLat === null || draft.venueLng === null) issues.push("Pick the venue on the map.");
   if (draft.categories.length === 0) issues.push("Add at least one category.");
+  issues.push(...audienceIssues(draft.audience));
   issues.push(...paymentIssues(draft));
   for (const c of draft.categories) {
     if (!c.closesOn) issues.push(`Set the registration close date for ${c.name}.`);

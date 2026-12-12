@@ -100,7 +100,7 @@ export function PaymentPanel({ draft }: { draft: EventDraft }) {
 
       <div className="border-t pt-3.5">
         <p className="mb-1.5 text-[13px] font-semibold">Amount dancers will pay</p>
-        {draft.categories.length === 0 ? (
+        {draft.categories.length === 0 && !draft.audience.on ? (
           <p className="text-muted text-xs">Add categories in step 2 to set the amounts.</p>
         ) : (
           <ul className="divide-y">
@@ -112,6 +112,16 @@ export function PaymentPanel({ draft }: { draft: EventDraft }) {
                 </span>
               </li>
             ))}
+            {draft.audience.on && (
+              <li className="flex min-h-10 items-center gap-2 text-[13px]">
+                <span className="flex-1">Audience ticket</span>
+                <span className="font-bold">
+                  {draft.audience.priceRupees
+                    ? formatPrice(priceToPaise(draft.audience.priceRupees))
+                    : "Free"}
+                </span>
+              </li>
+            )}
           </ul>
         )}
         <p className="text-muted mt-1.5 text-xs">

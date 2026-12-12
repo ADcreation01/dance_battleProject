@@ -31,6 +31,16 @@ describe("EVT-1 step 1: details", () => {
 });
 
 describe("EVT-3 step 2: categories, prices and limits", () => {
+  it("EVT-1 flags audience places that are not a whole number of seats", () => {
+    const d = { ...draft(), categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-20" }] };
+    expect(
+      checkStep(2, { ...d, audience: { on: true, priceRupees: 100, seats: 0 } }),
+    ).toHaveProperty("audience");
+    expect(
+      checkStep(2, { ...d, audience: { on: false, priceRupees: 100, seats: 0 } }),
+    ).not.toHaveProperty("audience");
+  });
+
   const good = {
     ...newCategory("1v1", "c1"),
     priceRupees: 300,

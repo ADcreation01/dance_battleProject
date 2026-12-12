@@ -3,6 +3,7 @@ import { emptyDraft, newCategory } from "@/lib/events/draft";
 import {
   categoryRow,
   draftFromRows,
+  audienceRow,
   eventFields,
   eventSlug,
   holdsSeat,
@@ -35,6 +36,19 @@ describe("EVT-1 draft rows", () => {
   it("EVT-1 saves the venue pin", () => {
     const fields = eventFields({ ...emptyDraft(), venueLat: 12.9352, venueLng: 77.6245 });
     expect(fields).toMatchObject({ venue_lat: 12.9352, venue_lng: 77.6245 });
+  });
+
+  it("EVT-1 writes the audience ticket as a one-person category on sale until the event day ends", () => {
+    const row = audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", "2026-12-26", 3);
+    expect(row).toMatchObject({
+      format: "audience",
+      name: "Audience ticket",
+      entry_size: 1,
+      price_paise: 20000,
+      capacity: 150,
+      position: 3,
+      closes_at: "2026-12-26T18:29:00.000Z",
+    });
   });
 
   it("EVT-3 stores price in paise and closes at the end of the close day, IST", () => {
@@ -87,6 +101,32 @@ describe("EVT-1 draft rows", () => {
       method: "score",
       criteria: category.criteria,
     });
+  });
+
+  it("EVT-1 reads the audience ticket back into its own panel, not the category list", () => {
+    const dancer = { ...categoryRow(category, "e1", "2026-12-26", 0), id: "c1" };
+    const audience = {
+      ...audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", "2026-12-26", 1),
+      id: "c2",
+    };
+    const draft = draftFromRows(
+      {
+        id: "e1",
+        title: "T",
+        poster_url: null,
+        venue: null,
+        venue_lat: null,
+        venue_lng: null,
+        city: null,
+        about: null,
+        starts_at: null,
+      },
+      [dancer, audience],
+      [],
+      "",
+    );
+    expect(draft.categories.map((c) => c.id)).toEqual(["c1"]);
+    expect(draft.audience).toEqual({ on: true, priceRupees: 200, seats: 150 });
   });
 
   it("EVT-1 skips a category whose format is unknown", () => {

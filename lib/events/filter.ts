@@ -23,7 +23,10 @@ export function filterEvents(
         (!city || event.city === city) &&
         (!style || event.styles.includes(style)) &&
         (!month || monthKey(event.startsAt) === month) &&
-        (!format || categories.some((c) => c.eventId === event.id && c.format === format)),
+        (!format ||
+          categories.some(
+            (c) => c.eventId === event.id && c.format === format && c.format !== "audience",
+          )),
     )
     .sort((a, b) =>
       status === "past"

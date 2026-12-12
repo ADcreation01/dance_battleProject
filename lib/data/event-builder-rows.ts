@@ -2,10 +2,12 @@
 // mapping is tested without a database.
 import { formatLabels, type Format } from "@/lib/mock/data";
 import {
+  emptyAudience,
   emptyBank,
   istToUtc,
   newCategory,
   priceToPaise,
+  type AudienceDraft,
   type BankDraft,
   type CategoryDraft,
   type EventDraft,
@@ -52,6 +54,23 @@ export function categoryRow(c: CategoryDraft, eventId: string, eventDate: string
     age_max: c.ageMax,
     closes_at: closesAtOf(c.closesOn, eventDate),
     judging: judgingOf(c),
+    position: index,
+  };
+}
+
+/** The audience ticket as a category: format 'audience', one person per ticket, on sale until the event day ends. */
+export function audienceRow(a: AudienceDraft, eventId: string, eventDate: string, index: number) {
+  return {
+    event_id: eventId,
+    name: formatLabels.audience,
+    format: "audience" as const,
+    entry_size: 1,
+    price_paise: priceToPaise(a.priceRupees),
+    capacity: a.seats,
+    age_min: null,
+    age_max: null,
+    closes_at: closesAtOf(eventDate, eventDate),
+    judging: { method: "none" as const, rounds: 0, judges: 0, criteria: [] },
     position: index,
   };
 }
@@ -115,6 +134,7 @@ export function draftFromRows(
   upiId: string,
   bank: BankDraft = emptyBank(),
 ): EventDraft {
+  const audienceRowFound = categories.find((row) => row.format === "audience");
   return {
     eventId: event.id,
     title: event.title,
@@ -126,8 +146,16 @@ export function draftFromRows(
     city: event.city ?? "",
     about: event.about ?? "",
     poster: event.poster_url ? "Poster uploaded" : "",
+    audience: audienceRowFound
+      ? {
+          on: true,
+          priceRupees: audienceRowFound.price_paise / 100,
+          seats: audienceRowFound.capacity,
+        }
+      : emptyAudience(),
     categories: categories.flatMap((row): CategoryDraft[] => {
-      if (!isFormat(row.format)) return [];
+      // The audience ticket has its own place in the wizard, not in the list of dancer categories.
+      if (!isFormat(row.format) || row.format === "audience") return [];
       const base = newCategory(row.format, row.id);
       const judging = object(row.judging);
       const criteria = Array.isArray(judging.criteria)

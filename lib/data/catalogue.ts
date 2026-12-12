@@ -92,7 +92,10 @@ export function toCatalogue(input: {
         eventId: row.event_id,
         name: row.name,
         format,
-        about: formatLabels[format],
+        about:
+          format === "audience"
+            ? "For people who come to watch. One ticket per person."
+            : formatLabels[format],
         pricePaise: row.price_paise,
         ...(row.entry_size > 1 ? { perCrew: true, teamSize: row.entry_size } : {}),
         capacity: row.capacity,
@@ -145,6 +148,9 @@ export function eventsByStatus(events: readonly MockEvent[], status: EventStatus
 }
 
 export function lowestPrice(categories: readonly MockCategory[], eventId: string) {
-  const prices = categories.filter((c) => c.eventId === eventId).map((c) => c.pricePaise);
+  // The "from" price is what a dancer pays, so audience tickets are left out.
+  const prices = categories
+    .filter((c) => c.eventId === eventId && c.format !== "audience")
+    .map((c) => c.pricePaise);
   return prices.length ? Math.min(...prices) : null;
 }

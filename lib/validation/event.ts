@@ -1,7 +1,7 @@
 // EVT-1, EVT-3: checks for each wizard step. zod/mini keeps it small, and it loads only when
 // someone taps Next. The same rules will check the server action in step 4.
 import * as z from "zod/mini";
-import type { CategoryDraft, EventDraft } from "@/lib/events/draft";
+import { audienceIssues, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
 import { inviteSchema } from "./registration";
 
 const text = (min: number, message: string, max = 80) =>
@@ -95,6 +95,10 @@ export function checkStep(step: number, draft: EventDraft): Errors {
         errors[`${c.id}.closesOn`] = "Registration must close on or before the event date.";
       }
     }
+  }
+  if (step === 2 && draft.audience.on) {
+    const issues = audienceIssues(draft.audience);
+    if (issues.length) errors.audience = issues[0]!;
   }
   if (step === 3) {
     for (const c of draft.categories) collect(errors, `${c.id}.`, formatSchema.safeParse(c));

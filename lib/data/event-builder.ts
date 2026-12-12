@@ -10,6 +10,7 @@ import { bankFromRow, bankToRow, type BankDraft, type EventDraft } from "@/lib/e
 import { pendingPosterFile, setPendingPoster } from "@/lib/events/draft-store";
 import { getSupabase, type Db } from "@/lib/supabase/client";
 import {
+  audienceRow,
   categoryRow,
   draftFromRows,
   eventFields,
@@ -111,8 +112,11 @@ export async function saveDraft(
   // A draft has no registrations, so its categories can be rewritten whole.
   const cleared = await db.from("categories").delete().eq("event_id", eventId);
   if (cleared.error) return problem(cleared.error);
-  if (draft.categories.length) {
-    const rows = draft.categories.map((c, i) => categoryRow(c, eventId, draft.date, i));
+  const rows = draft.categories.map((c, i) => categoryRow(c, eventId, draft.date, i));
+  if (draft.audience.on) {
+    rows.push(audienceRow(draft.audience, eventId, draft.date, rows.length));
+  }
+  if (rows.length) {
     const inserted = await db.from("categories").insert(rows);
     if (inserted.error) return problem(inserted.error);
   }

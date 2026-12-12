@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { Field } from "@/components/ui/field";
+import { AudiencePanel } from "./audience-panel";
 import { Sheet } from "@/components/ui/sheet";
 import { UndoBar } from "@/components/ui/undo-bar";
 import { newCategory, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
@@ -138,6 +139,8 @@ export function StepCategories({ draft, errors }: { draft: EventDraft; errors: E
         <Plus aria-hidden className="size-5" />
         Add a category
       </Button>
+
+      <AudiencePanel draft={draft} error={errors.audience} />
 
       <Sheet open={picker} onClose={() => setPicker(false)} title="Pick a format">
         <p className="text-muted mb-3 text-xs">

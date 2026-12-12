@@ -14,6 +14,8 @@ export const formatLabels = {
   solo_stage: "Solo stage",
   group_choreo: "Group choreography",
   workshop: "Workshop",
+  /** Tickets for people who only watch (EVT-1). Not a competition format. */
+  audience: "Audience ticket",
 } as const;
 
 export type Format = keyof typeof formatLabels;

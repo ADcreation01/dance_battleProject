@@ -103,6 +103,19 @@ describe("PUB-1 lists", () => {
     expect(eventsByStatus(events, "past").map((e) => e.id)).toEqual(["p2", "p1"]);
   });
 
+  it('EVT-1 leaves the audience ticket out of the "from" price and filters', async () => {
+    const { lowestPrice } = await import("./catalogue");
+    const { categories } = build(undefined, [
+      category(),
+      category({ id: "c2", format: "audience", price_paise: 0, capacity: 100 }),
+    ]);
+    expect(categories[1]).toMatchObject({
+      format: "audience",
+      about: expect.stringContaining("watch"),
+    });
+    expect(lowestPrice(categories, "e1")).toBe(30000);
+  });
+
   it("finds the lowest price of an event, or null with no categories", async () => {
     const { lowestPrice } = await import("./catalogue");
     const { categories } = build(undefined, [

@@ -102,6 +102,14 @@ export const templates: Record<Format, Template> = {
     criteria: [],
     about: "A class with a seat limit",
   },
+  audience: {
+    entrySize: 1,
+    rounds: 0,
+    judges: 0,
+    method: "none",
+    criteria: [],
+    about: "Tickets for people who watch",
+  },
 };
 
 /** The formats offered in the wizard, in the order the PRD lists them. */

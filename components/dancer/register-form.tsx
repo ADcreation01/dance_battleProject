@@ -52,6 +52,8 @@ export function RegisterForm({
 
   const category = categories.find((c) => c.id === categoryId) ?? categories[0]!;
   const isCrew = Boolean(category.perCrew);
+  // Audience tickets are for people who only watch: no dancer name, no roster.
+  const isAudience = category.format === "audience";
   const crew = useRosterCrew();
   const size = category.teamSize ?? 5;
 
@@ -87,7 +89,8 @@ export function RegisterForm({
     setBusy(true);
     const created = await startRegistration({
       categoryId: category.id,
-      displayName: isCrew && crew ? crew.name : data.displayName,
+      displayName:
+        isCrew && crew ? crew.name : isAudience ? session?.name || "Audience" : data.displayName,
       roster: isCrew ? roster : undefined,
       crewId: isCrew ? crew?.id : undefined,
     });
@@ -106,6 +109,7 @@ export function RegisterForm({
       onSubmit={(submitEvent) => {
         // A crew registers under its own name, which the form does not ask for.
         if (isCrew && crew) setValue("displayName", crew.name);
+        if (isAudience) setValue("displayName", session?.name || "Audience");
         return handleSubmit(onValid)(submitEvent);
       }}
       className="flex flex-col gap-3.5"
@@ -187,7 +191,7 @@ export function RegisterForm({
             </Link>
           </div>
         )
-      ) : (
+      ) : isAudience ? null : (
         <Field
           label="Dancer name (shown on screen)"
           maxLength={24}
@@ -227,7 +231,9 @@ export function RegisterForm({
             aria-describedby={errors.agree ? "agree-error" : undefined}
             {...register("agree")}
           />
-          I agree to the event rules, and that my name and results appear on the live screens.
+          {isAudience
+            ? "I agree to the event rules and ticket terms."
+            : "I agree to the event rules, and that my name and results appear on the live screens."}
         </label>
         {errors.agree && (
           <p id="agree-error" role="alert" className="text-danger text-xs">
@@ -238,8 +244,8 @@ export function RegisterForm({
 
       <p className="text-muted flex gap-2 text-xs">
         <Clock aria-hidden className="size-4 shrink-0" />
-        Next you pay the organizer by UPI, then upload the screenshot. Your QR ticket arrives once
-        the organizer approves it.
+        Next you pay the organizer, then upload the screenshot. Your QR ticket arrives once the
+        organizer approves it.
       </p>
 
       {submitError && (
@@ -256,7 +262,7 @@ export function RegisterForm({
           </span>
         </p>
         <Button type="submit" disabled={!ready || busy || (isCrew && !crew)} className="flex-1">
-          Continue to payment
+          {isAudience ? "Get my ticket" : "Continue to payment"}
         </Button>
       </ActionBar>
     </form>

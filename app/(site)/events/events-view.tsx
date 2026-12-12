@@ -42,7 +42,11 @@ export function EventsView({
     {
       key: "format",
       label: "Format",
-      options: unique(categories.filter((c) => ids.has(c.eventId)).map((c) => c.format)),
+      options: unique(
+        categories
+          .filter((c) => ids.has(c.eventId) && c.format !== "audience")
+          .map((c) => c.format),
+      ),
     },
   ] as const;
 

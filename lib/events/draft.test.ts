@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  audienceIssues,
   bankFromRow,
   bankIssues,
   bankToRow,
@@ -89,6 +90,33 @@ describe("EVT-1 payment details: UPI ID, bank account or both", () => {
       bankName: "HDFC",
     });
     expect(bankFromRow(null)).toEqual(emptyBank());
+  });
+});
+
+describe("EVT-1 audience tickets", () => {
+  it("is off by default and needs nothing while off", () => {
+    expect(emptyDraft().audience.on).toBe(false);
+    expect(audienceIssues({ on: false, priceRupees: -5, seats: 0 })).toEqual([]);
+    expect(publishIssues(ready())).toEqual([]);
+  });
+
+  it("checks the price and the places once on", () => {
+    expect(audienceIssues({ on: true, priceRupees: 200, seats: 150 })).toEqual([]);
+    expect(audienceIssues({ on: true, priceRupees: 0, seats: 50 })).toEqual([]);
+    expect(audienceIssues({ on: true, priceRupees: 200, seats: 0 })).toEqual([
+      "Allow at least 1 audience place.",
+    ]);
+    expect(audienceIssues({ on: true, priceRupees: 200, seats: 6000 })).toEqual([
+      "Audience places cannot be more than 5000.",
+    ]);
+    expect(audienceIssues({ on: true, priceRupees: NaN, seats: 10 })).toEqual([
+      "Enter a whole number of rupees for the audience ticket.",
+    ]);
+  });
+
+  it("holds publishing back until the audience details are valid", () => {
+    const draft = { ...ready(), audience: { on: true, priceRupees: 200, seats: 0 } };
+    expect(publishIssues(draft)).toEqual(["Allow at least 1 audience place."]);
   });
 });
 
