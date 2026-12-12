@@ -18,7 +18,7 @@ export function Steps({ current }: { current: 1 | 2 | 3 }) {
           >
             <span
               className={cn(
-                "grid size-6 place-items-center rounded-full border text-[11px] font-bold",
+                "grid size-7 place-items-center rounded-full border text-xs font-bold",
                 done && "bg-success text-success-foreground border-transparent",
                 step === current && "bg-primary text-primary-foreground border-transparent",
               )}

@@ -16,7 +16,10 @@ export default function AboutPage() {
       <h2>Contact</h2>
       <p className="text-warning">Contact details will be added before launch.</p>
       <p>Running an event?</p>
-      <Link href="/for-organizers#contact" className={cn(buttonClass(), "self-start")}>
+      <Link
+        href="/for-organizers#contact"
+        className={cn(buttonClass(), "h-14 self-start rounded-full px-7 text-base")}
+      >
         Talk to us
       </Link>
     </InfoPage>

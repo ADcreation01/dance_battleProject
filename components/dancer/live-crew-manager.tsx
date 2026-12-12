@@ -94,7 +94,7 @@ export function LiveCrewManager({ crewId }: { crewId: string }) {
   return (
     <div className="flex flex-col gap-5">
       <section aria-labelledby="members" className="flex flex-col gap-2">
-        <h2 id="members" className="display-name text-lg">
+        <h2 id="members" className="display-name text-xl">
           Members ({members.filter((m) => !m.invited).length})
         </h2>
         <ul className="flex flex-col gap-2">

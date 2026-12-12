@@ -30,26 +30,30 @@ export default async function HomePage() {
 
   return (
     <>
-      <div className="stage-lights">
-        <Container className="py-8 lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-10 lg:py-16">
+      <div className="stage-wash">
+        <div aria-hidden className="stage-grid absolute inset-0 -z-10 opacity-50" />
+        <Container className="pt-8 pb-10 lg:grid lg:grid-cols-[1.2fr_1fr] lg:items-center lg:gap-10 lg:py-20">
           <div>
             {live.length > 0 && (
-              <p className="mb-4 flex items-center gap-2 text-xs">
+              <p className="bg-surface/70 mb-4 inline-flex min-h-9 items-center gap-2 rounded-full border py-1 pr-4 pl-1.5 text-xs backdrop-blur">
                 <LiveBadge />
                 {live.length === 1 ? "1 event is running now" : `${live.length} events running now`}
               </p>
             )}
-            <h1 className="display-title slide-up text-5xl sm:text-6xl lg:text-8xl">
+            <h1 className="display-title slide-up text-[3.25rem] leading-[0.92] sm:text-7xl lg:text-8xl">
               Find your next battle. <span className="text-gradient">Watch it live.</span>
             </h1>
-            <p className="text-muted rise-in mt-4 max-w-lg text-base [animation-delay:120ms]">
+            <p className="text-muted rise-in mt-4 max-w-lg text-base leading-snug [animation-delay:120ms] lg:text-lg">
               Upcoming dance battles, live brackets and results. Sign up only when you register.
             </p>
             <div className="rise-in mt-6 flex flex-wrap gap-2.5 [animation-delay:220ms]">
-              <Link href="/events" className={buttonClass()}>
+              <Link href="/events" className={`${buttonClass()} h-14 rounded-full px-7 text-base`}>
                 Browse events
               </Link>
-              <Link href="/for-organizers" className={buttonClass({ variant: "secondary" })}>
+              <Link
+                href="/for-organizers"
+                className={`${buttonClass({ variant: "secondary" })} h-14 rounded-full px-7 text-base`}
+              >
                 I run events
               </Link>
             </div>
@@ -86,11 +90,12 @@ export default async function HomePage() {
           </div>
         </Section>
 
+        {/* Upcoming events: a swipe row on a phone, a grid from tablet up. */}
         <Section title="Upcoming" action={{ href: "/events", label: "All events" }}>
           {upcoming.length ? (
-            <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <ul className="-mx-4 flex snap-x snap-mandatory scroll-px-4 gap-3 overflow-x-auto px-4 pb-3 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
               {upcoming.slice(0, 4).map((event) => (
-                <li key={event.id} className="reveal-on-scroll">
+                <li key={event.id} className="w-[78%] shrink-0 snap-start sm:w-auto">
                   <EventCard event={event} from={lowestPrice(categories, event.id)} />
                 </li>
               ))}
@@ -115,18 +120,21 @@ export default async function HomePage() {
         </Section>
       </Container>
 
-      <div className="art-primary mt-10">
-        <Container className="flex flex-col items-start gap-4 py-10">
+      <Container className="mt-10 mb-8">
+        <div className="art-primary flex flex-col items-start gap-4 overflow-hidden rounded-3xl border p-6 lg:p-10">
           <h2 className="display-title reveal-on-scroll text-4xl lg:text-5xl">Running a battle?</h2>
           <p className="max-w-xl">
             Registrations, UPI payment approval, QR entry, a one-tap judge app, brackets and
             projector screens in one place.
           </p>
-          <Link href="/for-organizers" className={buttonClass()}>
+          <Link
+            href="/for-organizers"
+            className={`${buttonClass()} h-14 rounded-full px-7 text-base`}
+          >
             See organizer tools
           </Link>
-        </Container>
-      </div>
+        </div>
+      </Container>
     </>
   );
 }

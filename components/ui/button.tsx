@@ -8,8 +8,8 @@ const variants = {
 };
 
 const sizes = {
-  md: "h-13 rounded-control px-5 text-[15px]",
-  sm: "h-11 rounded-xl px-3.5 text-[13px]",
+  md: "h-13 rounded-full px-6 text-[15px]",
+  sm: "h-11 rounded-full px-4 text-[13px]",
 };
 
 type Style = { variant?: keyof typeof variants; size?: keyof typeof sizes; block?: boolean };

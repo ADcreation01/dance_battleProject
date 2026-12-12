@@ -3,7 +3,7 @@ import { cn } from "@/lib/utils";
 
 export function Skeleton({ className }: { className?: string }) {
   return (
-    <div aria-hidden className={cn("bg-surface-raised animate-pulse rounded-xl", className)} />
+    <div aria-hidden className={cn("bg-surface-raised animate-pulse rounded-2xl", className)} />
   );
 }
 

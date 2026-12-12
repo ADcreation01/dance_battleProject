@@ -31,7 +31,7 @@ export function ScoreChips({
             aria-label={`${label} ${n}`}
             onClick={() => onPick(n)}
             className={cn(
-              "bg-surface-raised h-11 touch-manipulation rounded-lg border text-base font-bold transition-transform duration-75 active:scale-95",
+              "bg-surface-raised h-12 touch-manipulation rounded-xl border text-base font-bold transition-transform duration-75 active:scale-95",
               value === n && "border-primary bg-primary text-primary-foreground",
             )}
           >

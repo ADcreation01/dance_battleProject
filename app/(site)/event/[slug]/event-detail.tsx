@@ -20,6 +20,9 @@ import { boards } from "@/lib/mock/show";
 import { cn } from "@/lib/utils";
 import { RegisterForm } from "./register-form";
 
+/** The round tile behind each icon in the event facts. */
+const icon = "text-accent bg-surface-raised box-content size-4.5 shrink-0 rounded-full p-2";
+
 function SeatsLeft({ category }: { category: MockCategory }) {
   const { seatsLeft, capacity } = category;
   if (seatsLeft === 0) return <span className="text-danger">Full</span>;
@@ -34,7 +37,7 @@ function CategoryCard({ category, past }: { category: MockCategory; past: boolea
   // The tournament and rank pages for database events arrive with the live screens.
   const showLinks = !hasSupabase;
   return (
-    <li className="rounded-card bg-surface card-lift reveal-on-scroll flex flex-col border p-3.5">
+    <li className="bg-surface card-lift reveal-on-scroll flex flex-col rounded-3xl border p-4">
       <div className="flex items-start justify-between gap-3">
         <h3 className="display-name text-lg">{category.name}</h3>
         {!past && (
@@ -72,7 +75,7 @@ function CategoryCard({ category, past }: { category: MockCategory; past: boolea
 function JudgeCard({ judge }: { judge: MockEvent["judges"][number] }) {
   const links = socialLinks(judge.socials ?? {});
   return (
-    <article className="rounded-card bg-surface flex h-full gap-3 border p-3.5">
+    <article className="bg-surface flex h-full gap-3 rounded-3xl border p-4">
       <Avatar name={judge.name} ring="gold" size="lg" src={judge.imageUrl ?? null} />
       <div className="min-w-0 flex-1">
         <h3 className="display-name text-lg leading-tight">{judge.name}</h3>
@@ -134,7 +137,7 @@ function HowJudged({ categories, inApp }: { categories: readonly MockCategory[];
     <Section title="How it is judged">
       <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
         {items.map(({ category, lines, note, prizes }) => (
-          <li key={category.id} className="rounded-card bg-surface border p-3.5">
+          <li key={category.id} className="bg-surface rounded-3xl border p-4">
             <h3 className="display-name text-lg">{category.name}</h3>
             <ul className="text-muted mt-1.5 list-disc space-y-1 pl-4 text-[13px]">
               {lines.map((line) => (
@@ -181,7 +184,7 @@ function Champions({
       {finished.length ? (
         <ul className={cn("grid gap-4", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
           {finished.map((category) => (
-            <li key={category.id} className="rounded-card bg-surface border p-3.5 pb-0">
+            <li key={category.id} className="bg-surface rounded-3xl border p-4 pb-0">
               <h3 className="display-name mb-3 text-lg">{category.name}</h3>
               <Podium rows={boards[category.id]!.rows} unit={boards[category.id]!.unit} />
             </li>
@@ -225,7 +228,11 @@ export function EventDetail({
       <PosterArt
         art={event.art}
         ghost={event.shortName}
-        className={inApp ? "wide:lg:-mx-10 -mx-4.5 -mt-3 min-h-52" : "min-h-64 lg:min-h-80"}
+        className={
+          inApp
+            ? "wide:lg:-mx-10 -mx-4.5 -mt-3 min-h-60 rounded-b-[2rem]"
+            : "min-h-72 rounded-b-[2rem] lg:min-h-80"
+        }
       >
         <Wrap className={inApp ? "wide:lg:px-10 px-4.5 pb-5" : "pb-5"}>
           <div className="mb-3 flex flex-wrap gap-1.5">
@@ -250,7 +257,7 @@ export function EventDetail({
         <div className="flex items-center gap-2 py-2">
           <Link
             href={inApp ? "/dancer/events" : "/events"}
-            className="text-muted flex min-h-11 items-center gap-1 text-[13px] font-semibold"
+            className="bg-surface-raised flex min-h-11 items-center gap-1 rounded-full py-1 pr-4 pl-2 text-[13px] font-semibold"
           >
             <ChevronLeft aria-hidden className="size-4" /> All events
           </Link>
@@ -258,14 +265,14 @@ export function EventDetail({
           <ShareButton title={event.name} path={`/event/${event.slug}`} />
         </div>
 
-        <ul className="flex flex-col gap-1.5 text-[13px]">
-          <li className="flex items-center gap-2.5">
-            <CalendarDays aria-hidden className="text-accent size-4.5 shrink-0" />
+        <ul className="bg-surface mt-1 flex flex-col gap-1 rounded-3xl border p-3 text-sm">
+          <li className="flex items-center gap-3">
+            <CalendarDays aria-hidden className={icon} />
             {formatDate(event.startsAt)} · {formatTime(event.startsAt)} to{" "}
             {formatTime(event.endsAt)}
           </li>
-          <li className="flex items-center gap-2.5">
-            <MapPin aria-hidden className="text-accent size-4.5 shrink-0" />
+          <li className="flex items-center gap-3">
+            <MapPin aria-hidden className={icon} />
             <a
               href={map}
               target="_blank"
@@ -275,8 +282,8 @@ export function EventDetail({
               {event.venue}, {event.city} (map)
             </a>
           </li>
-          <li className="flex items-center gap-2.5">
-            <Users aria-hidden className="text-accent size-4.5 shrink-0" />
+          <li className="flex items-center gap-3">
+            <Users aria-hidden className={icon} />
             By {event.organizer.name}
             {event.organizer.verified && (
               <>
@@ -290,7 +297,10 @@ export function EventDetail({
         {event.status === "live" && (
           <Link
             href={`/live/${event.id}`}
-            className={cn(buttonClass({ block: true }), "mt-4 sm:w-auto")}
+            className={cn(
+              buttonClass({ block: true }),
+              "mt-4 h-14 rounded-full text-base sm:w-auto sm:px-8",
+            )}
           >
             Watch live
           </Link>
@@ -355,9 +365,9 @@ export function EventDetail({
 
             {event.schedule.length > 0 && (
               <Section title="Schedule">
-                <ol className="rounded-card bg-surface divide-y border">
+                <ol className="bg-surface divide-y overflow-hidden rounded-3xl border">
                   {event.schedule.map((item) => (
-                    <li key={item.time} className="flex gap-4 px-3.5 py-3">
+                    <li key={item.time} className="flex gap-4 px-4 py-3.5">
                       <span className="text-accent w-12 shrink-0 font-mono text-xs leading-5">
                         {item.time}
                       </span>
@@ -380,7 +390,7 @@ export function EventDetail({
       {canRegister && from !== null && (
         <div
           className={cn(
-            "bg-background/95 sticky bottom-0 z-20 mt-6 flex items-center gap-4 border-t px-4 pt-2.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
+            "bg-background/95 sticky bottom-0 z-20 mt-6 flex items-center gap-4 rounded-t-3xl border-t px-5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
             inApp ? "wide:lg:-mx-10 wide:lg:px-10 -mx-4.5 -mb-3" : "lg:hidden",
           )}
         >
@@ -388,7 +398,7 @@ export function EventDetail({
             From
             <span className="display-name text-foreground block text-2xl">{formatPrice(from)}</span>
           </p>
-          <a href="#register" className={cn(buttonClass(), "flex-1")}>
+          <a href="#register" className={cn(buttonClass(), "h-13 flex-1 rounded-full")}>
             Register now
           </a>
         </div>

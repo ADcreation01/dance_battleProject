@@ -36,7 +36,11 @@ export default async function CrewPage({ params }: PageProps<"/crews/[slug]">) {
 
   return (
     <div className="mx-auto w-full max-w-2xl">
-      <PosterArt art="secondary" ghost={crew.name.split(" ")[0]} className="h-40 lg:h-52" />
+      <PosterArt
+        art="secondary"
+        ghost={crew.name.split(" ")[0]}
+        className="h-44 rounded-b-[2rem] lg:h-56"
+      />
       <div className="px-4 pb-4">
         <div className="relative -mt-10 flex items-end justify-between gap-3">
           <Avatar name={crew.name} ring="b" size="xl" />
@@ -70,7 +74,7 @@ export default async function CrewPage({ params }: PageProps<"/crews/[slug]">) {
                     note={member.role}
                   />
                 ) : (
-                  <div className="rounded-card bg-surface flex min-h-14 items-center gap-3 border px-3.5 py-2.5">
+                  <div className="rounded-card bg-surface flex min-h-16 items-center gap-3 border px-4 py-3">
                     <Avatar name={member.name} ring="none" />
                     <span>
                       <span className="block font-semibold">{member.name}</span>

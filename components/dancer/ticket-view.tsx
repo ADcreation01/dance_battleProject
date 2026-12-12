@@ -102,11 +102,11 @@ export function TicketView({ id }: { id: string }) {
             </p>
           </div>
           <dl className="grid w-full grid-cols-2 gap-2 text-center text-xs">
-            <div className="rounded-xl border p-2.5">
+            <div className="rounded-2xl border p-3">
               <dt className="text-muted">Venue</dt>
               <dd className="mt-1 font-semibold">{event.venue}</dd>
             </div>
-            <div className="rounded-xl border p-2.5">
+            <div className="rounded-2xl border p-3">
               <dt className="text-muted">{used ? "Checked in" : "Doors"}</dt>
               <dd className="mt-1 font-semibold">
                 {used && registration.checkedInAt

@@ -114,7 +114,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[handl
       <PosterArt
         art={verified ? "gold" : "primary"}
         ghost={profile.bannerUrl ? undefined : profile.name.split(" ").at(-1)}
-        className="h-40 lg:h-52"
+        className="h-44 rounded-b-[2rem] lg:h-56"
       >
         {profile.bannerUrl && (
           // eslint-disable-next-line @next/next/no-img-element -- a banner from our own storage
@@ -175,7 +175,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[handl
                         href={url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="rounded-control bg-surface text-accent flex min-h-12 items-center border px-3.5 text-[13px] font-semibold break-all"
+                        className="rounded-control bg-surface text-accent flex min-h-14 items-center border px-4 text-[13px] font-semibold break-all"
                       >
                         {new URL(url).hostname.replace(/^www\./, "")}
                         <span className="text-muted ml-2 truncate font-normal">

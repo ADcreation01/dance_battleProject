@@ -18,14 +18,24 @@ export const dynamic = "force-dynamic";
 export default async function EventsPage() {
   const catalogue = await getCatalogue();
   return (
-    <Container className="py-5">
-      <h1 className="display-title slide-up mb-4 text-4xl lg:text-6xl">
-        <span className="text-gradient">Events</span>
-      </h1>
-      {/* The static page already holds the upcoming list, so search engines can read it. */}
-      <Suspense fallback={<EventsView status="upcoming" {...catalogue} />}>
-        <EventsFromUrl {...catalogue} />
-      </Suspense>
-    </Container>
+    <>
+      <div className="stage-wash">
+        <div aria-hidden className="stage-grid absolute inset-0 -z-10 opacity-50" />
+        <Container className="pt-7 pb-6 lg:pt-12 lg:pb-8">
+          <h1 className="display-title slide-up text-5xl leading-[0.95] lg:text-7xl">
+            <span className="text-gradient">Events</span>
+          </h1>
+          <p className="text-muted rise-in mt-2 max-w-md text-[15px] leading-snug lg:text-lg">
+            Upcoming, live and past dance battles. Find one near you.
+          </p>
+        </Container>
+      </div>
+      <Container className="pb-10">
+        {/* The static page already holds the upcoming list, so search engines can read it. */}
+        <Suspense fallback={<EventsView status="upcoming" {...catalogue} />}>
+          <EventsFromUrl {...catalogue} />
+        </Suspense>
+      </Container>
+    </>
   );
 }

@@ -125,7 +125,7 @@ function ProfileScreen({
         {summary.handle && (
           <Link
             href={`/profile/${summary.handle}`}
-            className="bg-surface-raised flex min-h-11 items-center gap-1.5 rounded-xl border px-3.5 text-[13px] font-semibold"
+            className="bg-surface-raised flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-[13px] font-semibold"
           >
             <Globe aria-hidden className="size-4" />
             Public profile

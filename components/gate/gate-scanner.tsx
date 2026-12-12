@@ -62,7 +62,7 @@ export function GateScanner({ eventId }: { eventId: string }) {
     <div className="flex flex-col gap-3.5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="display-title text-3xl">{gateCapacity}</h1>
+          <h1 className="display-title text-4xl">{gateCapacity}</h1>
           <p className="text-muted text-xs" aria-live="polite">
             {checkedIn} of {total} checked in
           </p>
@@ -159,7 +159,7 @@ export function GateScanner({ eventId }: { eventId: string }) {
           {recent.map((t) => (
             <li
               key={t.code}
-              className="rounded-control bg-surface flex min-h-12 items-center gap-3 border px-3"
+              className="rounded-control bg-surface flex min-h-14 items-center gap-3 border px-4"
             >
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold">{t.name}</span>
@@ -182,7 +182,7 @@ export function GateScanner({ eventId }: { eventId: string }) {
       </section>
 
       {!hasSupabase && (
-        <div className="border-warning flex flex-col gap-2 rounded-xl border border-dashed p-3">
+        <div className="border-warning flex flex-col gap-2 rounded-2xl border border-dashed p-3.5">
           <p className="text-warning text-xs font-semibold">
             Preview only: try the results without a ticket
           </p>

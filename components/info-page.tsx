@@ -13,13 +13,13 @@ export function InfoPage({
 }) {
   return (
     <Container className="max-w-2xl py-6">
-      <h1 className="display-title text-4xl lg:text-6xl">{title}</h1>
+      <h1 className="display-title slide-up text-5xl lg:text-7xl">{title}</h1>
       {draft && (
-        <p className="rounded-card border-warning/60 text-warning mt-4 border p-3.5 text-[13px]">
+        <p className="rounded-card border-warning/60 text-warning mt-4 border p-4 text-[13px]">
           Draft for review. This is not the final wording.
         </p>
       )}
-      <div className="[&_h2]:display-name mt-5 flex flex-col gap-3 [&_h2]:mt-3 [&_h2]:text-xl">
+      <div className="[&_h2]:display-name bg-surface rounded-card mt-5 flex flex-col gap-3 border p-5 [&_h2]:mt-3 [&_h2]:text-xl">
         {children}
       </div>
     </Container>

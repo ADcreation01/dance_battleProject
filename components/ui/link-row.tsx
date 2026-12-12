@@ -20,7 +20,7 @@ export function LinkRow({
     <Link
       href={href}
       className={cn(
-        "rounded-card bg-surface card-lift flex min-h-14 items-center gap-3 border px-3.5 py-2.5",
+        "bg-surface card-lift flex min-h-16 items-center gap-3 rounded-3xl border px-4 py-3",
         className,
       )}
     >

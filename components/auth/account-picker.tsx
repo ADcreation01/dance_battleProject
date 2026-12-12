@@ -24,9 +24,9 @@ export function AccountPicker() {
             signInAs(account.id);
             router.push(safeNext(next));
           }}
-          className="rounded-control bg-surface flex min-h-14 items-center gap-3 border px-3 py-2 text-left"
+          className="bg-surface-raised hover:border-primary/60 focus-visible:border-primary flex min-h-16 items-center gap-3 rounded-2xl border border-transparent px-4 py-2.5 text-left transition-colors"
         >
-          <Avatar name={account.session.name} size="sm" />
+          <Avatar name={account.session.name} size="md" />
           <span className="min-w-0 flex-1">
             <span className="block font-semibold">{account.label}</span>
             <span className="text-muted block text-xs">{account.hint}</span>
@@ -37,7 +37,7 @@ export function AccountPicker() {
         </button>
       ))}
       {session && (
-        <Button variant="secondary" onClick={signOut}>
+        <Button variant="secondary" className="h-14 rounded-full text-base" onClick={signOut}>
           Log out
         </Button>
       )}

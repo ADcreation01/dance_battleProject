@@ -21,7 +21,7 @@ export function PageHeader({
           <ChevronLeft aria-hidden className="size-5" />
         </Link>
       )}
-      <h1 className="display-title page-title min-w-0 flex-1 text-3xl">{title}</h1>
+      <h1 className="display-title page-title min-w-0 flex-1 text-4xl">{title}</h1>
       {children}
     </div>
   );

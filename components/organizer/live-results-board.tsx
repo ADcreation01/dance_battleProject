@@ -43,7 +43,7 @@ export function LiveResultsBoard({ eventId }: { eventId: string }) {
   if (!current) {
     return (
       <div className="flex flex-col gap-3.5">
-        <h1 className="display-title page-title text-3xl">Results</h1>
+        <h1 className="display-title page-title text-4xl">Results</h1>
         <p className={note}>
           No category has a score sheet yet. Add scoring criteria to a category in Event &
           categories.

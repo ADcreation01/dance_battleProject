@@ -4,7 +4,7 @@ import { Mail, ShieldCheck } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
+import { LoginField } from "./login-field";
 import { safeNext } from "@/lib/auth/access";
 import { getSupabase } from "@/lib/supabase/client";
 import { googleLogin } from "@/lib/supabase/env";
@@ -94,8 +94,8 @@ export function OtpLogin() {
   return (
     <div className="flex flex-col gap-4">
       {step === "email" ? (
-        <form onSubmit={sendCode} className="flex flex-col gap-3" noValidate>
-          <Field
+        <form onSubmit={sendCode} className="flex flex-col gap-4" noValidate>
+          <LoginField
             label="Email"
             type="email"
             inputMode="email"
@@ -106,21 +106,22 @@ export function OtpLogin() {
             onChange={(event) => setEmail(event.target.value)}
             error={error}
           />
-          <Button type="submit" block disabled={busy}>
+          <Button type="submit" block disabled={busy} className="h-14 rounded-full text-base">
             {busy ? "Sending…" : "Send me a code"}
           </Button>
         </form>
       ) : (
-        <form onSubmit={verify} className="flex flex-col gap-3" noValidate>
+        <form onSubmit={verify} className="flex flex-col gap-4" noValidate>
           <p className="text-muted text-sm">
             We sent a 6-digit code to <span className="text-foreground font-medium">{email}</span>.
           </p>
-          <Field
+          <LoginField
             label="Code"
             inputMode="numeric"
             autoComplete="one-time-code"
             placeholder="123456"
             maxLength={7}
+            className="font-mono text-xl tracking-[0.3em]"
             icon={<ShieldCheck className="size-4.5" aria-hidden />}
             value={code}
             onChange={(event) => setCode(event.target.value)}
@@ -128,14 +129,14 @@ export function OtpLogin() {
             // The code is the only thing to do on this screen.
             autoFocus
           />
-          <Button type="submit" block disabled={busy}>
+          <Button type="submit" block disabled={busy} className="h-14 rounded-full text-base">
             {busy ? "Checking…" : "Log in"}
           </Button>
           <div className="flex gap-2">
             <Button
               variant="secondary"
               size="sm"
-              className="flex-1"
+              className="flex-1 rounded-full"
               disabled={busy || wait > 0}
               onClick={() => void sendCode()}
             >
@@ -144,7 +145,7 @@ export function OtpLogin() {
             <Button
               variant="secondary"
               size="sm"
-              className="flex-1"
+              className="flex-1 rounded-full"
               onClick={() => {
                 setStep("email");
                 setCode("");
@@ -159,8 +160,17 @@ export function OtpLogin() {
 
       {googleLogin && step === "email" && (
         <>
-          <p className="text-muted text-center text-xs">or</p>
-          <Button variant="secondary" block onClick={() => void google()}>
+          <div className="flex items-center gap-3" aria-hidden>
+            <span className="h-px flex-1 bg-border" />
+            <span className="text-muted text-xs">or</span>
+            <span className="h-px flex-1 bg-border" />
+          </div>
+          <Button
+            variant="secondary"
+            block
+            className="h-14 rounded-full text-base"
+            onClick={() => void google()}
+          >
             Continue with Google
           </Button>
         </>

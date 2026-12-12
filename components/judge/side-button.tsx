@@ -25,9 +25,12 @@ export function SideButton({
       disabled={disabled}
       aria-pressed={state === "chosen"}
       className={cn(
-        "rounded-card bg-surface flex min-h-64 touch-manipulation flex-col items-center justify-center gap-3 border-2 px-2 py-6 text-center",
+        "rounded-card flex min-h-64 touch-manipulation flex-col items-center justify-center gap-3 border-2 px-2 py-6 text-center",
         "transition-[transform,opacity] duration-75 enabled:active:scale-[0.98]",
-        a ? "border-side-a" : "border-side-b",
+        a
+          ? "border-side-a from-primary-deep/60 to-surface"
+          : "border-side-b from-secondary-deep/60 to-surface",
+        "bg-linear-to-b",
         state === "chosen" && (a ? "bg-primary-deep" : "bg-secondary-deep"),
         state === "other" && "opacity-35",
       )}

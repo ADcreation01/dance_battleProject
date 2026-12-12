@@ -185,7 +185,7 @@ export function PayForm({ id }: { id: string }) {
         <div
           role="tablist"
           aria-label="Payment method"
-          className="bg-surface-raised flex gap-1 rounded-xl border p-1"
+          className="bg-surface-raised flex gap-1 rounded-full border p-1"
         >
           {(["upi", "bank"] as const).map((key) => (
             <button
@@ -195,7 +195,7 @@ export function PayForm({ id }: { id: string }) {
               aria-selected={method === key}
               onClick={() => setMethod(key)}
               className={cn(
-                "h-11 flex-1 rounded-lg text-[13px] font-semibold",
+                "h-11 flex-1 rounded-full text-[13px] font-semibold",
                 method === key ? "bg-primary text-primary-foreground" : "text-muted",
               )}
             >
@@ -263,10 +263,10 @@ export function PayForm({ id }: { id: string }) {
                 alt="Your payment screenshot"
                 width={56}
                 height={56}
-                className="size-14 rounded-lg object-cover"
+                className="size-14 rounded-xl object-cover"
               />
             ) : (
-              <span className="bg-paper text-ink grid size-14 place-items-center rounded-lg text-xs font-bold">
+              <span className="bg-paper text-ink grid size-14 place-items-center rounded-xl text-xs font-bold">
                 Sample
               </span>
             )}

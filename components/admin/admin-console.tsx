@@ -71,7 +71,7 @@ function ReasonForm({
           onChange={(e) => setReason(e.target.value)}
         />
       </div>
-      <Button type="submit" variant="danger" className="h-13" disabled={!clean}>
+      <Button type="submit" variant="danger" className="h-14" disabled={!clean}>
         {cta}
       </Button>
     </form>
@@ -364,11 +364,11 @@ function AdminScreen({
 
   return (
     <div className="flex flex-col gap-4">
-      <h1 className="display-title page-title text-3xl">Admin</h1>
+      <h1 className="display-title page-title text-4xl">Admin</h1>
 
       <section aria-label="Platform counts" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {counts.map((c) => (
-          <div key={c.label} className="rounded-card bg-surface tile-tint border p-3">
+          <div key={c.label} className="rounded-card bg-surface tile-tint border p-4">
             <p className="display-title text-3xl">{c.value}</p>
             <p className="text-muted text-xs">{c.label}</p>
           </div>
@@ -388,7 +388,7 @@ function AdminScreen({
       {tab === "organizers" && (
         <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {organizers.map((o) => (
-            <li key={o.id} className="rounded-card bg-surface border p-3.5">
+            <li key={o.id} className="rounded-card bg-surface border p-4">
               <div className="flex items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{o.name}</p>
@@ -423,7 +423,7 @@ function AdminScreen({
       {tab === "moderation" && (
         <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {moderation.map((m) => (
-            <li key={m.id} className="rounded-card bg-surface border p-3.5">
+            <li key={m.id} className="rounded-card bg-surface border p-4">
               <div className="flex items-center gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="truncate font-semibold">{m.title}</p>
@@ -468,7 +468,7 @@ function AdminScreen({
       {tab === "artists" && (
         <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {artists.map((a) => (
-            <li key={a.id} className="rounded-card bg-surface flex items-center gap-2 border p-3.5">
+            <li key={a.id} className="rounded-card bg-surface flex items-center gap-2 border p-4">
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 font-semibold">
                   {a.name}
@@ -495,7 +495,7 @@ function AdminScreen({
       {tab === "leads" && (
         <ul className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:items-start">
           {leads.map((l) => (
-            <li key={l.id} className="rounded-card bg-surface border p-3.5">
+            <li key={l.id} className="rounded-card bg-surface border p-4">
               <p className="font-semibold">
                 {l.name}
                 {l.organization && (

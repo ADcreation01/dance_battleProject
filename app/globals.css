@@ -88,8 +88,8 @@
   --font-display: var(--font-barlow-condensed), Impact, sans-serif;
   --font-mono: var(--font-jetbrains-mono), ui-monospace, monospace;
 
-  --radius-control: 0.875rem;
-  --radius-card: 1rem;
+  --radius-control: 1.25rem;
+  --radius-card: 1.5rem;
 }
 
 @layer base {
@@ -504,4 +504,61 @@
 
 @utility reveal-pop {
   animation: reveal-pop 0.45s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+/*
+ * The coloured stage behind the login screen and the home page hero: a stage on top and a sheet that slides over it on a phone, two panes on
+ * a laptop. Built from the theme colours only, so the other palette changes it too.
+ */
+@utility stage-wash {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  /* No solid colour of its own, so the moving backdrop shows through and the edge does not show. */
+  background-image:
+    radial-gradient(
+      120% 70% at 85% -10%,
+      color-mix(in srgb, var(--primary) 60%, transparent),
+      transparent 60%
+    ),
+    radial-gradient(
+      80% 45% at -10% 75%,
+      color-mix(in srgb, var(--secondary) 38%, transparent),
+      transparent 65%
+    );
+}
+
+/* A faint dotted grid over the stage, like a dance floor. */
+@utility stage-grid {
+  background-image: radial-gradient(
+    color-mix(in srgb, var(--foreground) 14%, transparent) 1px,
+    transparent 1.5px
+  );
+  background-size: 22px 22px;
+  mask-image: linear-gradient(180deg, black, transparent 85%);
+}
+
+/* The sheet holding the form. It overlaps the stage on a phone. */
+@utility login-sheet {
+  background-color: var(--background);
+  box-shadow: 0 -18px 40px -12px color-mix(in srgb, var(--background) 85%, transparent);
+}
+
+/* The little posters on the stage hang at an angle and bob slowly. Pause button stops them. */
+@utility login-poster {
+  animation: poster-bob 7s ease-in-out infinite;
+}
+
+@keyframes poster-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(var(--tilt, 0deg));
+  }
+  50% {
+    transform: translateY(-7px) rotate(var(--tilt, 0deg));
+  }
+}
+
+[data-motion="paused"] .login-poster {
+  animation-play-state: paused;
 }

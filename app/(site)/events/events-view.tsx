@@ -71,7 +71,7 @@ export function EventsView({
 
   return (
     <>
-      <div className="bg-surface-raised flex max-w-md gap-1 rounded-xl border p-1">
+      <div className="bg-surface-raised flex max-w-md gap-1 rounded-full border p-1">
         {tabs.map((tab) => (
           <button
             key={tab.status}
@@ -79,7 +79,7 @@ export function EventsView({
             aria-pressed={tab.status === status}
             onClick={() => showTab(tab.status)}
             className={cn(
-              "h-11 flex-1 rounded-lg text-[13px] font-semibold whitespace-nowrap",
+              "h-11 flex-1 rounded-full text-[13px] font-semibold whitespace-nowrap transition-colors",
               tab.status === status ? "bg-primary text-primary-foreground" : "text-muted",
             )}
           >
@@ -90,7 +90,7 @@ export function EventsView({
 
       <div
         className={cn(
-          "mt-3 grid grid-cols-2 gap-2.5",
+          "bg-surface mt-3 grid grid-cols-2 gap-2.5 rounded-3xl border p-3",
           inApp ? "wide:grid-cols-4" : "lg:grid-cols-4",
         )}
       >
@@ -113,7 +113,7 @@ export function EventsView({
         ))}
       </div>
 
-      <p role="status" className="text-muted mt-4 mb-2 text-xs">
+      <p role="status" className="text-muted mt-5 mb-3 text-[13px] font-medium">
         {shown.length === 1 ? "1 event" : `${shown.length} events`}
       </p>
 
@@ -139,7 +139,7 @@ export function EventsView({
           ))}
         </ul>
       ) : (
-        <div className="rounded-card bg-surface flex flex-col items-center gap-3 border px-4 py-8 text-center">
+        <div className="bg-surface flex flex-col items-center gap-3 rounded-3xl border px-4 py-10 text-center">
           <p className="text-muted">
             {filtered
               ? "No events match these filters."
@@ -148,7 +148,12 @@ export function EventsView({
                 : "No events here yet."}
           </p>
           {filtered && (
-            <Button variant="secondary" size="sm" onClick={() => setChoices({})}>
+            <Button
+              variant="secondary"
+              size="sm"
+              className="rounded-full px-5"
+              onClick={() => setChoices({})}
+            >
               Clear filters
             </Button>
           )}

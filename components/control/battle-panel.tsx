@@ -101,7 +101,7 @@ export function BattlePanel() {
 
   return (
     <div className="flex flex-col gap-3">
-      <div className="rounded-card from-primary-deep to-surface border bg-gradient-to-br p-3.5">
+      <div className="rounded-card from-primary-deep to-surface border bg-gradient-to-br p-4">
         <div className="text-muted flex items-center justify-between text-[11px] font-bold tracking-wider">
           <span>
             {battle.label.split(" · ").slice(-1)[0]?.toUpperCase()} · ROUND {live.round} OF{" "}

@@ -79,7 +79,7 @@ export function CrewManager({ crew }: { crew: Crew }) {
       </p>
 
       <section aria-labelledby="members" className="flex flex-col gap-2">
-        <h2 id="members" className="display-name text-lg">
+        <h2 id="members" className="display-name text-xl">
           Members ({members.length})
         </h2>
         <ul className="flex flex-col gap-2">

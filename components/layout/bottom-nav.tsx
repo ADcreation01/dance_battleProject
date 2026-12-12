@@ -13,7 +13,7 @@ export function BottomNav({ items, className }: { items: NavItem[]; className?: 
     <nav
       aria-label="Main"
       className={cn(
-        "bg-background/95 sticky bottom-0 z-20 flex justify-around border-t px-1 pt-1 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur",
+        "bg-background/95 sticky bottom-0 z-20 flex justify-around rounded-t-3xl border-t px-2 pt-1.5 pb-[max(env(safe-area-inset-bottom),0.5rem)] backdrop-blur",
         className,
       )}
     >
@@ -32,7 +32,7 @@ export function BottomNav({ items, className }: { items: NavItem[]; className?: 
             <span
               className={cn(
                 "rounded-full px-3.5 py-0.5 transition-colors duration-200",
-                current && "bg-primary/20",
+                current && "bg-primary/25",
               )}
             >
               {item.icon}

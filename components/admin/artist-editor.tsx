@@ -254,7 +254,7 @@ export function ArtistScreen({
   if (!profile.on) {
     return (
       <div className="flex flex-col gap-4">
-        <h1 className="display-title page-title text-3xl">Artist profile</h1>
+        <h1 className="display-title page-title text-4xl">Artist profile</h1>
         <p className="text-muted text-[13px]">
           Turn on a public artist page with your banner, bio, styles and videos. Events you judge
           show on it by themselves. The super admin can add the gold verified ring.
@@ -280,7 +280,7 @@ export function ArtistScreen({
       }}
       className="flex flex-col gap-4"
     >
-      <h1 className="display-title page-title text-3xl">Artist profile</h1>
+      <h1 className="display-title page-title text-4xl">Artist profile</h1>
 
       <p className="text-muted flex items-center gap-1.5 text-xs">
         <BadgeCheck aria-hidden className="text-gold size-4 shrink-0" />
@@ -382,12 +382,12 @@ export function ArtistScreen({
                 addStyle();
               }
             }}
-            className="rounded-control bg-surface focus:border-primary h-12 min-w-0 flex-1 border-[1.5px] px-3.5 text-base outline-none"
+            className="rounded-control bg-surface-raised focus:border-primary focus:bg-surface h-14 min-w-0 flex-1 border-[1.5px] border-transparent px-4 text-base outline-none"
           />
           <Button
             variant="secondary"
             size="sm"
-            className="h-12"
+            className="h-14"
             disabled={!style.trim() || form.styles.includes(style.trim())}
             onClick={addStyle}
           >
@@ -429,7 +429,7 @@ export function ArtistScreen({
             {form.videos.map((v) => (
               <li
                 key={v}
-                className="rounded-control bg-surface flex min-h-12 items-center border pl-3.5"
+                className="rounded-control bg-surface-raised flex min-h-14 items-center border pl-4"
               >
                 <span className="min-w-0 flex-1 truncate text-xs">{v}</span>
                 <button

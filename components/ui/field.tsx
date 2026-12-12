@@ -21,9 +21,10 @@ function Frame({
       </label>
       <div
         className={cn(
-          "rounded-control bg-surface text-muted focus-within:border-primary flex items-center gap-2.5 border-[1.5px] px-3.5",
-          tall ? "py-3" : "h-13",
-          error && "border-danger",
+          "rounded-control bg-surface-raised text-muted focus-within:bg-surface flex items-center gap-2.5 border-[1.5px] px-4",
+          tall ? "py-3" : "h-14",
+          // One border colour at a time, so the error colour is never overridden.
+          error ? "border-danger" : "focus-within:border-primary border-transparent",
         )}
       >
         {children}
@@ -71,7 +72,7 @@ export function SelectField({
     <Frame id={id} label={label} error={error}>
       <select
         {...describe(id, error)}
-        className={cn(control, "bg-surface", className)}
+        className={cn(control, "bg-surface-raised", className)}
         {...props}
       />
     </Frame>

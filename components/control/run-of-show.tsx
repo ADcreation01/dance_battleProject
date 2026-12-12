@@ -36,7 +36,7 @@ function PreviewRunOfShow() {
     <div className="flex flex-col gap-3.5">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h1 className="display-title text-3xl">Run of show</h1>
+          <h1 className="display-title text-4xl">Run of show</h1>
           <p className="text-muted text-xs">
             What you pick shows on every judge phone. Preview: open the judge screen in a second tab
             to watch it follow.

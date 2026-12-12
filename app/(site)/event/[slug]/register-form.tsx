@@ -22,7 +22,7 @@ export function RegisterForm({
       action={`/dancer/register/${slug}`}
       id="register"
       className={cn(
-        "rounded-card bg-surface border-primary/40 scroll-mt-28 border p-4",
+        "bg-surface border-primary/40 scroll-mt-28 rounded-3xl border p-5",
         sticky && "lg:sticky lg:top-24",
       )}
     >
@@ -31,7 +31,7 @@ export function RegisterForm({
         {categories.map((category) => (
           <label
             key={category.id}
-            className="rounded-control has-checked:border-primary has-checked:bg-primary-deep has-disabled:text-muted flex min-h-13 items-center gap-3 border px-3.5"
+            className="has-checked:border-primary has-checked:bg-primary-deep has-disabled:text-muted flex min-h-14 items-center gap-3 rounded-2xl border px-4"
           >
             <input
               type="radio"
@@ -52,7 +52,7 @@ export function RegisterForm({
         <Clock aria-hidden className="size-4 shrink-0" />
         Pay the organizer by UPI, upload the screenshot and get your QR ticket once it is approved.
       </p>
-      <Button type="submit" block>
+      <Button type="submit" block className="h-14 rounded-full text-base">
         Register now
       </Button>
     </Form>

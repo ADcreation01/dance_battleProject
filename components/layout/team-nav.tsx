@@ -81,7 +81,7 @@ export function TeamSideNav({ eventId, slug }: { eventId: string; slug: string }
             href={href}
             aria-current={current ? "page" : undefined}
             className={cn(
-              "flex min-h-11 items-center gap-2.5 rounded-lg px-2.5 text-[13px]",
+              "flex min-h-11 items-center gap-2.5 rounded-full px-3.5 text-[13px]",
               current
                 ? "from-primary-deep to-secondary-deep text-foreground bg-linear-to-r"
                 : "text-muted",

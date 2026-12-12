@@ -47,13 +47,13 @@ export function RegistrationRow({ registration }: { registration: Registration }
     <Link
       href={registrationHref(registration)}
       className={cn(
-        "rounded-card bg-surface flex min-h-18 items-center gap-3 border p-3",
+        "rounded-card bg-surface card-lift flex min-h-20 items-center gap-3.5 border p-3.5",
         past && "opacity-75",
       )}
     >
       <PosterArt
         art={event.art}
-        className={cn("size-13 shrink-0 rounded-xl", past && "grayscale")}
+        className={cn("size-14 shrink-0 rounded-2xl", past && "grayscale")}
       />
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{event.name}</span>

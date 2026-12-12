@@ -102,7 +102,7 @@ function Table({
     <div className="flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="display-title page-title text-3xl">Registrations</h1>
+          <h1 className="display-title page-title text-4xl">Registrations</h1>
           <p className="text-muted text-xs" aria-live="polite">
             {rows.length} of {lines.length} entries
           </p>

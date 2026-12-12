@@ -12,14 +12,14 @@ export function SegmentedLinks({
   current: string;
 }) {
   return (
-    <nav aria-label={label} className="bg-surface-raised flex gap-1 rounded-xl border p-1">
+    <nav aria-label={label} className="bg-surface-raised flex gap-1 rounded-full border p-1">
       {items.map((item) => (
         <Link
           key={item.href}
           href={item.href}
           aria-current={item.href === current ? "page" : undefined}
           className={cn(
-            "grid h-11 flex-1 place-items-center rounded-lg text-[13px] font-semibold whitespace-nowrap",
+            "grid h-11 flex-1 place-items-center rounded-full text-[13px] font-semibold whitespace-nowrap",
             item.href === current ? "bg-primary text-primary-foreground" : "text-muted",
           )}
         >

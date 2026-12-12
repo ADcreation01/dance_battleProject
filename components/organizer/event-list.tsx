@@ -84,7 +84,7 @@ function Rows({ rows: mine }: { rows: Row[] }) {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="display-title page-title text-3xl">My events</h1>
+        <h1 className="display-title page-title text-4xl">My events</h1>
         <Link href="/organizer/events/new" className={buttonClass({ size: "sm" })}>
           <Plus aria-hidden className="size-4" />
           New event
@@ -103,7 +103,7 @@ function Rows({ rows: mine }: { rows: Row[] }) {
                       ? `/organizer/events/new?draft=${event.id}`
                       : `/organizer/events/${event.id}`
                   }
-                  className="rounded-card bg-surface card-lift tile-tint flex min-h-20 items-center gap-3 border p-3.5"
+                  className="rounded-card bg-surface card-lift tile-tint flex min-h-24 items-center gap-3 border p-4"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="display-name block truncate text-xl">{event.title}</span>

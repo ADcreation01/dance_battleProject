@@ -93,7 +93,7 @@ export function ScanResultScreen({
           </p>
           <button
             type="button"
-            className="mt-auto h-13 w-full rounded-xl bg-black/20 text-[15px] font-semibold"
+            className="mt-auto h-14 w-full rounded-full bg-black/20 text-[15px] font-semibold"
             onClick={(event) => {
               event.stopPropagation();
               toast("Calling the organizer is added with notifications in step 4");

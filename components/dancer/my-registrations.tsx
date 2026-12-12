@@ -17,12 +17,12 @@ export function MyRegistrations() {
       className="flex flex-col gap-2.5 wide:grid wide:grid-cols-2 wide:xl:grid-cols-3 wide:*:first:col-span-full"
     >
       <div className="flex min-h-11 items-center justify-between">
-        <h2 id="mine" className="display-title text-2xl">
+        <h2 id="mine" className="display-title text-[1.7rem]">
           My registrations
         </h2>
         <Link
           href="/dancer/tickets"
-          className="text-accent flex min-h-11 min-w-11 items-center justify-end text-[13px] font-semibold"
+          className="bg-surface-raised flex min-h-11 min-w-11 items-center justify-center rounded-full px-4 text-[13px] font-semibold"
         >
           All tickets
         </Link>

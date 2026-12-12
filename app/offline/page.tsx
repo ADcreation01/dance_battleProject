@@ -13,7 +13,7 @@ export default function Offline() {
       {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
       <a
         href="/"
-        className="rounded-control bg-primary text-primary-foreground flex h-13 items-center px-6 font-semibold"
+        className="bg-primary text-primary-foreground button-glow flex h-14 items-center rounded-full px-8 font-semibold"
       >
         Try again
       </a>

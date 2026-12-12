@@ -12,7 +12,7 @@ const links = [
 
 export function SiteFooter() {
   return (
-    <footer className="text-muted mt-10 border-t px-4 py-6 text-[13px]">
+    <footer className="text-muted bg-surface/50 mt-10 rounded-t-[2rem] border-t px-4 py-7 text-[13px]">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-5">
         <p className="w-full sm:w-auto sm:flex-1">Battlekrew · dance battles, run end to end</p>
         {links.map((link) => (

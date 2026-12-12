@@ -11,7 +11,7 @@ export function ActionBar({
   return (
     <div
       className={cn(
-        "bg-background/95 sticky bottom-0 z-20 -mx-4.5 mt-5 flex items-center gap-4 border-t px-4.5 pt-2.5 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
+        "bg-background/95 sticky bottom-0 z-20 -mx-4.5 mt-5 flex items-center gap-4 rounded-t-3xl border-t px-4.5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
         className,
       )}
     >

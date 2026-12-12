@@ -91,14 +91,17 @@ const questions = [
 export default function ForOrganizersPage() {
   return (
     <>
-      <div className="stage-lights">
-        <Container className="py-8 lg:py-16">
-          <p className="text-accent mb-2 text-xs font-semibold">For organizers</p>
-          <h1 className="display-title slide-up max-w-3xl text-5xl lg:text-8xl">
+      <div className="stage-wash">
+        <div aria-hidden className="stage-grid absolute inset-0 -z-10 opacity-50" />
+        <Container className="pt-8 pb-10 lg:py-20">
+          <p className="bg-surface/70 text-accent mb-4 inline-flex min-h-9 items-center rounded-full border px-4 text-xs font-semibold backdrop-blur">
+            For organizers
+          </p>
+          <h1 className="display-title slide-up max-w-3xl text-[3.25rem] leading-[0.92] lg:text-8xl">
             Run your whole battle <span className="text-gradient">from one app.</span>
           </h1>
           <div className="rise-in mt-6 flex flex-wrap gap-2.5 [animation-delay:200ms]">
-            <a href="#contact" className={buttonClass()}>
+            <a href="#contact" className={`${buttonClass()} h-14 rounded-full px-7 text-base`}>
               Talk to us
             </a>
             <WhatsAppButton />
@@ -117,7 +120,7 @@ export default function ForOrganizersPage() {
               <ul className="flex flex-col gap-2.5">
                 {group.tools.map(([Icon, line]) => (
                   <li key={line} className="flex gap-2.5">
-                    <span className="bg-primary/15 text-accent flex size-7 shrink-0 items-center justify-center rounded-lg">
+                    <span className="bg-primary/15 text-accent flex size-8 shrink-0 items-center justify-center rounded-xl">
                       <Icon aria-hidden className="size-4" />
                     </span>
                     <span className="self-center">{line}</span>
@@ -142,7 +145,7 @@ export default function ForOrganizersPage() {
         </Section>
 
         <Section title="Talk to us">
-          <div id="contact" className="rounded-card bg-surface max-w-3xl scroll-mt-32 border p-4">
+          <div id="contact" className="rounded-card bg-surface max-w-3xl scroll-mt-32 border p-5">
             <p className="text-muted mb-4">Tell us about your event and we will get back to you.</p>
             <LeadForm />
           </div>

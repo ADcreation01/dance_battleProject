@@ -116,8 +116,8 @@ export function RegisterForm({
     >
       <Steps current={1} />
 
-      <div className="rounded-card bg-surface flex items-center gap-3 border p-3">
-        <PosterArt art={event.art} className="size-13 shrink-0 rounded-xl" />
+      <div className="rounded-card bg-surface flex items-center gap-3.5 border p-3.5">
+        <PosterArt art={event.art} className="size-14 shrink-0 rounded-2xl" />
         <div className="min-w-0">
           <p className="truncate font-semibold">{event.name}</p>
           <p className="text-muted truncate text-xs">
@@ -156,7 +156,7 @@ export function RegisterForm({
             {crew.members.map((member) => (
               <label
                 key={member.key}
-                className="rounded-control bg-surface has-checked:border-primary has-checked:bg-primary-deep flex min-h-13 items-center gap-3 border px-3.5"
+                className="rounded-control bg-surface has-checked:border-primary has-checked:bg-primary-deep flex min-h-14 items-center gap-3 border px-4"
               >
                 <input
                   type="checkbox"
@@ -177,7 +177,7 @@ export function RegisterForm({
             </p>
           </fieldset>
         ) : (
-          <div className="rounded-card bg-surface flex flex-col gap-2 border p-3.5">
+          <div className="rounded-card bg-surface flex flex-col gap-2 border p-4">
             <p className="flex items-center gap-2 font-semibold">
               <Users aria-hidden className="size-4.5" />
               Crew entries need a crew captain
@@ -261,7 +261,11 @@ export function RegisterForm({
             {formatPrice(category.pricePaise)}
           </span>
         </p>
-        <Button type="submit" disabled={!ready || busy || (isCrew && !crew)} className="flex-1">
+        <Button
+          type="submit"
+          disabled={!ready || busy || (isCrew && !crew)}
+          className="h-14 flex-1 text-base"
+        >
           {isAudience ? "Get my ticket" : "Continue to payment"}
         </Button>
       </ActionBar>

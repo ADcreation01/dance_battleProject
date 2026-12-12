@@ -100,7 +100,7 @@ export function BattleVote({
             <i
               key={i}
               className={cn(
-                "size-2.5 rounded-full border",
+                "size-3 rounded-full border",
                 i < round ? "bg-accent border-accent" : "",
               )}
             />
@@ -128,7 +128,7 @@ export function BattleVote({
       {ballot?.locked ? (
         <p
           role="status"
-          className="text-muted rounded-control bg-surface min-h-16 border p-3 text-center text-[13px]"
+          className="text-muted rounded-card bg-surface min-h-16 border p-4 text-center text-[13px]"
         >
           Locked: <b className="text-foreground">{word(battle, ballot.choice)}</b>. Waiting for the
           other judges. Votes show together.
@@ -140,7 +140,7 @@ export function BattleVote({
           disabled={!open}
           aria-pressed={chosen === "tie"}
           className={cn(
-            "rounded-control bg-surface-raised flex h-16 touch-manipulation items-center justify-center gap-2 border-2 text-lg font-bold tracking-wider",
+            "bg-surface-raised flex h-16 touch-manipulation rounded-full items-center justify-center gap-2 border-2 text-lg font-bold tracking-wider",
             "transition-transform duration-75 enabled:active:scale-[0.98]",
             chosen === "tie" && "border-primary bg-primary-deep",
             chosen && chosen !== "tie" && "opacity-35",

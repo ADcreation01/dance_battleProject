@@ -26,7 +26,7 @@ export function TeamShell({ eventId, children }: { eventId: string; children: Re
     <div className="flex min-h-dvh flex-col has-[nav[aria-label=Main]]:[--team-tabs:3.8rem] lg:grid lg:grid-cols-[230px_minmax(0,1fr)]">
       <aside className="bg-surface hidden border-r px-3.5 py-4 lg:block print:hidden">
         <Brand href="/organizer" />
-        <div className="bg-surface-raised my-3 rounded-lg border p-2.5 text-xs">
+        <div className="bg-surface-raised my-3 rounded-2xl border p-3 text-xs">
           <span className="display-name text-muted block text-[10px] tracking-widest">Event</span>
           <strong>{event.name}</strong>
         </div>

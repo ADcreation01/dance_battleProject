@@ -19,9 +19,9 @@ export function Section({
   children: React.ReactNode;
 }) {
   return (
-    <section className={cn("mt-7", className)}>
-      <div className="mb-3 flex min-h-11 items-center justify-between gap-3">
-        <h2 className="display-title flex items-center gap-2.5 text-2xl lg:text-3xl">
+    <section className={cn("mt-9", className)}>
+      <div className="mb-3.5 flex min-h-11 items-center justify-between gap-3">
+        <h2 className="display-title flex items-center gap-2.5 text-[1.7rem] lg:text-4xl">
           <span
             aria-hidden
             className="from-accent to-secondary h-[0.9em] w-1 shrink-0 rounded-full bg-linear-to-b"
@@ -31,7 +31,7 @@ export function Section({
         {action && (
           <Link
             href={action.href}
-            className="text-accent flex min-h-11 min-w-11 shrink-0 items-center justify-end text-[13px] font-semibold"
+            className="bg-surface-raised text-foreground hover:border-accent/60 flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-full border border-transparent px-4 text-[13px] font-semibold transition-colors"
           >
             {action.label}
           </Link>

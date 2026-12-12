@@ -174,7 +174,7 @@ export function EntryStatus({ id }: { id: string }) {
       </div>
 
       <Card className="flex items-center gap-3">
-        <PosterArt art={event.art} className="size-13 shrink-0 rounded-xl" />
+        <PosterArt art={event.art} className="size-14 shrink-0 rounded-2xl" />
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{event.name}</p>
           <p className="text-muted truncate text-xs">

@@ -21,7 +21,7 @@ export function SiteLoginLink() {
       )}
       <Link
         href={signedIn ? "/dancer" : "/login"}
-        className={buttonClass({ variant: "secondary", size: "sm" })}
+        className={`${buttonClass({ variant: "secondary", size: "sm" })} rounded-full px-5`}
       >
         {signedIn ? "Open app" : "Log in"}
       </Link>

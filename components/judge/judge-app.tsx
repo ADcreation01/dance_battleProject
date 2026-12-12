@@ -43,7 +43,7 @@ function PreviewJudgeApp() {
     <div className="flex flex-1 flex-col gap-3">
       <header className="flex items-center gap-2">
         <div className="min-w-0 flex-1">
-          <h1 className="text-[15px] leading-tight font-bold">{title}</h1>
+          <h1 className="display-name text-xl leading-tight">{title}</h1>
           <p className="text-muted truncate text-xs">
             Judge {judgeEvent.judgeNumber} of {judgeEvent.judgeCount} · {session?.name ?? "Judge"}
           </p>

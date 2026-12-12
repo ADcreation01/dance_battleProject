@@ -18,15 +18,15 @@ export function EventCard({
   return (
     <Link
       href={`${base}/${event.slug}`}
-      className="rounded-card bg-surface card-lift block overflow-hidden border"
+      className="bg-surface card-lift block overflow-hidden rounded-3xl border"
     >
-      <PosterArt art={event.art} ghost={event.shortName.split(" ")[0]} className="h-32 p-3.5">
+      <PosterArt art={event.art} ghost={event.shortName.split(" ")[0]} className="h-40 p-4">
         <p className="display-title text-3xl">{event.shortName}</p>
         <p className="display-name mt-1 text-xs tracking-wide">
           {formatDayMonth(event.startsAt)} · {event.city}
         </p>
       </PosterArt>
-      <div className="p-3.5">
+      <div className="p-4">
         <p className="font-semibold">{event.venue}</p>
         <p className="text-muted text-xs">
           {event.styles.join(" · ")}
@@ -52,7 +52,7 @@ export function PastEventCard({
   return (
     <Link
       href={`${base}/${event.slug}`}
-      className="rounded-card bg-surface card-lift block border p-3.5"
+      className="bg-surface card-lift block rounded-3xl border p-4"
     >
       <p className="display-name text-xl">{event.name}</p>
       <p className="text-muted text-xs">

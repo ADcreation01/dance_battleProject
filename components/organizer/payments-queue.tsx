@@ -168,7 +168,7 @@ export function PaymentsQueue({ eventId }: { eventId: string }) {
   return (
     <div className="flex flex-col gap-3.5">
       <div className="flex items-center justify-between gap-3">
-        <h1 className="display-title page-title text-3xl">Payments</h1>
+        <h1 className="display-title page-title text-4xl">Payments</h1>
         {tab !== "done" && selected && (
           <div className="flex items-center gap-3">
             <p className="text-muted text-xs" aria-live="polite">

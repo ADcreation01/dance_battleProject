@@ -26,7 +26,7 @@ export function ResultsHeader({
   return (
     <div className="flex items-start justify-between gap-3">
       <div>
-        <h1 className="display-title page-title text-3xl">{title}</h1>
+        <h1 className="display-title page-title text-4xl">{title}</h1>
         <p className="text-muted text-xs">{subtitle}</p>
       </div>
       <Pill tone={published ? "success" : "neutral"}>

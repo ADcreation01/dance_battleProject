@@ -83,7 +83,7 @@ export function ScoreSheet({
             Entry {skipped + index + 1} of {entries.length} · {entry.note}
           </p>
         </div>
-        <p className="rounded-control bg-surface border px-3 py-1.5 text-center" aria-live="polite">
+        <p className="rounded-2xl bg-surface border px-3.5 py-2 text-center" aria-live="polite">
           <span className="text-muted block text-[10px] font-bold tracking-wider">TOTAL</span>
           <span className="display-name text-2xl">
             {total}
@@ -110,7 +110,7 @@ export function ScoreSheet({
         </p>
       )}
 
-      <div className="bg-background/95 sticky bottom-0 -mx-3.5 mt-auto border-t px-3.5 pt-2.5 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
+      <div className="bg-background/95 sticky bottom-0 -mx-3.5 mt-auto rounded-t-3xl border-t px-3.5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)]">
         <Button onClick={submit} disabled={!complete || sent !== null} block>
           {complete ? "Submit · next entry loads" : `Score all ${criteria.length} · ${scored} done`}
         </Button>
