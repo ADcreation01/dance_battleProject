@@ -5,6 +5,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { istToUtc, priceToPaise, publishIssues, type EventDraft } from "@/lib/events/draft";
 import { formatLabels } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
+import { JudgeCountNotice } from "./judge-count-notice";
 import { PaymentPanel } from "./payment-panel";
 
 /** EVT-1 step 5: payment details, then a check that everything needed is there. */
@@ -67,6 +68,7 @@ export function StepPublish({ draft }: { draft: EventDraft }) {
           </ul>
         </div>
       )}
+      <JudgeCountNotice draft={draft} />
       {!hasSupabase && (
         <p className="text-warning text-xs">
           Preview only: publishing here clears the draft and shows a message.

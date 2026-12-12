@@ -3,6 +3,8 @@ import {
   cleanSocial,
   judgeErrors,
   judgeIssues,
+  judgeShortfall,
+  judgeShortfallText,
   newJudge,
   socialLinks,
   socialUrl,
@@ -93,5 +95,75 @@ describe("EVT-1 judge details", () => {
       "List at most 12 judges.",
     ]);
     expect(judgeIssues([])).toEqual([]);
+  });
+});
+
+describe("EVT-4 judge count warning", () => {
+  const cat = (name: string, judges: number, method = "vote") => ({ name, judges, method });
+  const people = (n: number) => Array.from({ length: n }, (_, i) => i);
+
+  it("asks for the rest when 3 are needed and 1 is added", () => {
+    const s = judgeShortfall({ categories: [cat("1v1", 3)], judges: people(1), judgeEmails: [] });
+    expect(s).toEqual({ needed: 3, added: 1, missing: 2, categories: ["1v1"] });
+    expect(judgeShortfallText(s)).toBe(
+      "Your categories need 3 judges (1v1). You have added 1. Add 2 more.",
+    );
+  });
+
+  it("says so when none are added, and says 'judge' for one", () => {
+    expect(
+      judgeShortfallText(
+        judgeShortfall({ categories: [cat("Solo", 1)], judges: [], judgeEmails: [] }),
+      ),
+    ).toBe("Your categories need 1 judge (Solo). You have not added any yet. Add 1 more.");
+  });
+
+  it("uses the biggest panel and names the categories that need it", () => {
+    const s = judgeShortfall({
+      categories: [cat("1v1", 3), cat("Solo", 5), cat("Crew", 5)],
+      judges: people(2),
+      judgeEmails: [],
+    });
+    expect(s).toMatchObject({ needed: 5, missing: 3, categories: ["Solo", "Crew"] });
+  });
+
+  it("counts a judge once when they are both listed and invited", () => {
+    const s = judgeShortfall({
+      categories: [cat("1v1", 3)],
+      judges: people(2),
+      judgeEmails: people(2),
+    });
+    expect(s.added).toBe(2);
+    expect(s.missing).toBe(1);
+    // Listed and invited are different people: the larger list is used, never the sum.
+    expect(
+      judgeShortfall({ categories: [cat("1v1", 3)], judges: people(1), judgeEmails: people(3) })
+        .missing,
+    ).toBe(0);
+  });
+
+  it("does not warn when there are enough, or when nothing is judged", () => {
+    expect(
+      judgeShortfallText(
+        judgeShortfall({ categories: [cat("1v1", 3)], judges: people(3), judgeEmails: [] }),
+      ),
+    ).toBeNull();
+    expect(
+      judgeShortfallText(
+        judgeShortfall({ categories: [cat("1v1", 5)], judges: people(6), judgeEmails: [] }),
+      ),
+    ).toBeNull();
+    expect(
+      judgeShortfallText(
+        judgeShortfall({
+          categories: [cat("Workshop", 0, "none"), cat("X", 3, "none")],
+          judges: [],
+          judgeEmails: [],
+        }),
+      ),
+    ).toBeNull();
+    expect(
+      judgeShortfallText(judgeShortfall({ categories: [], judges: [], judgeEmails: [] })),
+    ).toBeNull();
   });
 });

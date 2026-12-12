@@ -11,6 +11,7 @@ import { ensureEventCode } from "@/lib/data/event-builder";
 import { sampleEventCode } from "@/lib/mock/event-staff";
 import { getSupabase } from "@/lib/supabase/client";
 import { hasSupabase } from "@/lib/supabase/env";
+import { JudgeCountNotice } from "./judge-count-notice";
 import { JudgeProfiles } from "./judge-profiles";
 import type { Errors } from "@/lib/validation/event";
 
@@ -46,6 +47,7 @@ export function StepJudges({ draft, errors }: { draft: EventDraft; errors: Error
 
   return (
     <div className="flex flex-col gap-3.5">
+      <JudgeCountNotice draft={draft} />
       <JudgeProfiles draft={draft} errors={errors} />
 
       <div className="border-t pt-3.5">

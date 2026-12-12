@@ -169,3 +169,44 @@ export function judgeIssues(judges: readonly JudgeDraft[]): string[] {
   }
   return issues;
 }
+
+export type JudgeShortfall = {
+  /** The most judges any judged category asks for. */
+  needed: number;
+  /** Judges added so far. */
+  added: number;
+  /** How many more to add; 0 when there are enough. */
+  missing: number;
+  /** The categories that ask for that many. */
+  categories: string[];
+};
+
+/**
+ * EVT-4: a category asks for a number of judges, so the organizer is told when fewer have been
+ * added. A judge can be listed on the event page (a profile), invited by email, or both, and the
+ * two lists do not say who is the same person. The larger of the two is used, so nobody is
+ * counted twice. It is a warning only: judges can also join later with the event code.
+ */
+export function judgeShortfall(draft: {
+  categories: readonly { name: string; judges: number; method: string }[];
+  judges: readonly unknown[];
+  judgeEmails: readonly unknown[];
+}): JudgeShortfall {
+  const judged = draft.categories.filter((c) => c.method !== "none" && c.judges > 0);
+  const needed = Math.max(0, ...judged.map((c) => c.judges));
+  const added = Math.max(draft.judges.length, draft.judgeEmails.length);
+  return {
+    needed,
+    added,
+    missing: Math.max(0, needed - added),
+    categories: judged.filter((c) => c.judges === needed).map((c) => c.name),
+  };
+}
+
+/** The warning in plain words, or null when there is nothing to warn about. */
+export function judgeShortfallText(s: JudgeShortfall): string | null {
+  if (s.missing === 0) return null;
+  const who = s.categories.length ? ` (${s.categories.join(", ")})` : "";
+  const have = s.added === 0 ? "You have not added any yet" : `You have added ${s.added}`;
+  return `Your categories need ${s.needed} judge${s.needed === 1 ? "" : "s"}${who}. ${have}. Add ${s.missing} more.`;
+}
