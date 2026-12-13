@@ -6,6 +6,8 @@ import type { Db } from "@/lib/supabase/client";
 import { supabaseUrl } from "@/lib/supabase/env";
 import { ownImage, videosOf } from "./artist-rows";
 import {
+  featuredEvents,
+  type FeaturedEvent,
   resultStats,
   socialLinks,
   toResultLines,
@@ -94,12 +96,18 @@ export type ProfilePage = {
   avatarUrl: string | null;
   bannerUrl: string | null;
   judging: { slug: string; name: string; startsAt: string; city: string }[];
+  /** PRO-3: the artist said they have been a judge. Judge details show only then. */
+  judge: boolean;
+  /** How many events they joined as a judge (counted whether or not they declared). */
+  judgedCount: number;
+  /** Top events: events the artist judges, newest first, with their posters when they have one. */
+  featured: FeaturedEvent[];
 };
 
 export async function fetchProfile(db: Db, handle: string): Promise<ProfilePage | null> {
   const profile = await db
     .from("profiles")
-    .select("id, name, handle, city, bio, styles, socials, avatar_url, banner_url")
+    .select("id, name, handle, city, bio, styles, socials, avatar_url, banner_url, judge_declared")
     .eq("handle", handle)
     .maybeSingle();
   if (profile.error) throw profile.error;
@@ -126,16 +134,20 @@ export async function fetchProfile(db: Db, handle: string): Promise<ProfilePage 
     ),
   );
 
-  const judgedIds = (judges.data ?? []).flatMap((j) => (j.event_id ? [j.event_id] : []));
-  const upcoming = judgedIds.length
+  const judgedIds = [
+    ...new Set((judges.data ?? []).flatMap((j) => (j.event_id ? [j.event_id] : []))),
+  ];
+  const judged = judgedIds.length
     ? await db
         .from("events")
-        .select("slug, title, starts_at, city, status")
+        .select("slug, title, starts_at, city, status, poster_url")
         .in("id", judgedIds)
-        .in("status", ["published", "live"])
         .order("starts_at")
     : { data: [], error: null };
-  if (upcoming.error) throw upcoming.error;
+  if (judged.error) throw judged.error;
+  const upcoming = {
+    data: (judged.data ?? []).filter((e) => e.status === "published" || e.status === "live"),
+  };
 
   const crew = (membership.data ?? [])
     .map((m) => m.crews)
@@ -157,11 +169,19 @@ export async function fetchProfile(db: Db, handle: string): Promise<ProfilePage 
     videos: videosOf(p.socials),
     avatarUrl: ownImage(p.avatar_url, supabaseUrl),
     bannerUrl: ownImage(p.banner_url, supabaseUrl),
-    judging: (upcoming.data ?? []).flatMap((e) =>
-      e.slug && e.title && e.starts_at
-        ? [{ slug: e.slug, name: e.title, startsAt: e.starts_at, city: e.city ?? "" }]
-        : [],
-    ),
+    // Without the declaration nothing about judging leaves the server.
+    judge: p.judge_declared,
+    judgedCount: p.judge_declared ? judgedIds.length : 0,
+    featured: p.judge_declared
+      ? featuredEvents(judged.data ?? [], (url) => ownImage(url, supabaseUrl))
+      : [],
+    judging: p.judge_declared
+      ? (upcoming.data ?? []).flatMap((e) =>
+          e.slug && e.title && e.starts_at
+            ? [{ slug: e.slug, name: e.title, startsAt: e.starts_at, city: e.city ?? "" }]
+            : [],
+        )
+      : [],
   };
 }
 

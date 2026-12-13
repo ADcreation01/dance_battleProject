@@ -2,6 +2,7 @@
 
 import { BadgeCheck, ImagePlus, Plus, X } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
 import { Field, TextAreaField } from "@/components/ui/field";
@@ -11,6 +12,7 @@ import type { ActionResult } from "@/lib/actions/result";
 import { useSession } from "@/lib/auth/session";
 import {
   fetchArtistProfile,
+  saveArtistPhone,
   saveArtistProfile,
   turnOnArtist,
   type ArtistFiles,
@@ -20,7 +22,12 @@ import { useOrganizerRead } from "@/lib/data/event-builder";
 import { findProfile } from "@/lib/mock/people";
 import { getSupabase } from "@/lib/supabase/client";
 import { hasSupabase } from "@/lib/supabase/env";
-import type { ArtistInput, ArtistValues } from "@/lib/validation/artist";
+import {
+  cleanPhone,
+  phoneMessage,
+  type ArtistInput,
+  type ArtistValues,
+} from "@/lib/validation/artist";
 
 type Saved = { handle: string };
 type Save = (values: ArtistValues, files: ArtistFiles) => Promise<ActionResult<Saved>>;
@@ -39,12 +46,14 @@ function PreviewArtistEditor() {
   const profile: ArtistProfile = {
     on: true,
     verified: artist?.verified ?? false,
+    phone: "9845012300",
     form: {
       name: artist?.name ?? "",
       handle: artist?.handle ?? "",
       city: artist?.city ?? "",
       bio: artist?.bio ?? "",
       styles: artist?.styles ?? [],
+      judge: artist?.headline.includes("Judge") ?? false,
       videos: [],
       instagram: "",
       youtube: "",
@@ -58,6 +67,7 @@ function PreviewArtistEditor() {
       profile={profile}
       pictures={false}
       onTurnOn={async () => ({ ok: true, data: null })}
+      onSavePhone={async () => ({ ok: true, data: null })}
       onSave={async (values) => {
         toast("Preview: profile saved");
         return { ok: true, data: { handle: values.handle } };
@@ -91,11 +101,12 @@ function LiveArtistEditor() {
       key={`${state.data.on}`}
       profile={state.data}
       pictures
-      onTurnOn={async () => {
-        const result = await turnOnArtist(await getSupabase());
+      onTurnOn={async (phone) => {
+        const result = await turnOnArtist(await getSupabase(), phone);
         if (result.ok) reload();
         return result;
       }}
+      onSavePhone={async (phone) => saveArtistPhone(await getSupabase(), phone)}
       onSave={async (values, files) => {
         if (!userId) return { ok: false, message: "Log in again to save your profile." };
         return saveArtistProfile(await getSupabase(), userId, values, files);
@@ -158,14 +169,21 @@ export function ArtistScreen({
   profile,
   pictures,
   onTurnOn,
+  onSavePhone,
   onSave,
 }: {
   profile: ArtistProfile;
   /** Pictures upload to the database; the preview has nowhere to keep them. */
   pictures: boolean;
-  onTurnOn: () => Promise<ActionResult>;
+  /** PRO-3: the phone number is asked once, and one number belongs to one artist. */
+  onTurnOn: (phone: string) => Promise<ActionResult>;
+  onSavePhone: (phone: string) => Promise<ActionResult>;
   onSave: Save;
 }) {
+  const router = useRouter();
+  const [phone, setPhone] = useState(profile.phone ?? "");
+  const [savedPhone, setSavedPhone] = useState(profile.phone);
+  const [phoneError, setPhoneError] = useState("");
   const [form, setForm] = useState<ArtistInput>(profile.form);
   const [style, setStyle] = useState("");
   const [video, setVideo] = useState("");
@@ -228,7 +246,24 @@ export function ArtistScreen({
       setProblem("Fix the fields marked in red, then save again.");
       return;
     }
+    // PRO-3: the private phone number is saved first; a number another artist has is refused.
+    const clean = cleanPhone(phone);
+    if (!clean) {
+      setPhoneError(phoneMessage);
+      setProblem("Fix the fields marked in red, then save again.");
+      return;
+    }
     setBusy(true);
+    if (clean !== savedPhone) {
+      const saved = await onSavePhone(clean);
+      if (!saved.ok) {
+        setBusy(false);
+        setPhoneError(saved.message);
+        setProblem("Fix the fields marked in red, then save again.");
+        return;
+      }
+      setSavedPhone(clean);
+    }
     const result = await onSave(checked.data, {
       avatar: avatar?.file,
       banner: banner?.file,
@@ -242,13 +277,21 @@ export function ArtistScreen({
     setAvatar(null);
     setBanner(null);
     toast("Profile saved");
+    // The artist sees the page the public sees; "Edit profile" there brings them back here.
+    router.push(`/profile/${result.data.handle}`);
   }
 
   async function turnOn() {
+    const clean = cleanPhone(phone);
+    if (!clean) {
+      setPhoneError(phoneMessage);
+      return;
+    }
+    setPhoneError("");
     setBusy(true);
-    const result = await onTurnOn();
+    const result = await onTurnOn(clean);
     setBusy(false);
-    if (!result.ok) setProblem(result.message);
+    if (!result.ok) setPhoneError(result.message);
   }
 
   if (!profile.on) {
@@ -258,6 +301,23 @@ export function ArtistScreen({
         <p className="text-muted text-[13px]">
           Turn on a public artist page with your banner, bio, styles and videos. Events you judge
           show on it by themselves. The super admin can add the gold verified ring.
+        </p>
+        <Field
+          label="Phone number"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          icon={<span aria-hidden>+91</span>}
+          value={phone}
+          error={phoneError}
+          onChange={(e) => {
+            setPhone(e.target.value);
+            setPhoneError("");
+          }}
+        />
+        <p className="text-muted -mt-2 text-xs">
+          Private. Only you and the Battlekrew team can see it. One phone number can belong to one
+          artist, so you cannot make a second artist account.
         </p>
         {problem && (
           <p role="alert" className="text-danger text-[13px]">
@@ -309,6 +369,22 @@ export function ArtistScreen({
       )}
 
       <Field
+        label="Phone number (private)"
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel"
+        icon={<span aria-hidden>+91</span>}
+        value={phone}
+        error={phoneError}
+        onChange={(e) => {
+          setPhone(e.target.value);
+          setPhoneError("");
+        }}
+      />
+      <p className="text-muted -mt-2 text-xs">
+        Only you and the Battlekrew team see it. One number can belong to one artist.
+      </p>
+      <Field
         label="Name to show"
         autoComplete="nickname"
         maxLength={80}
@@ -343,6 +419,23 @@ export function ArtistScreen({
         error={errors.bio}
         onChange={(e) => set("bio", e.target.value)}
       />
+
+      <label className="rounded-card bg-surface flex min-h-14 items-start gap-3 border p-4 text-[13px]">
+        <input
+          type="checkbox"
+          checked={form.judge}
+          onChange={(e) => set("judge", e.target.checked)}
+          className="accent-primary mt-0.5 size-5 shrink-0"
+        />
+        <span>
+          <span className="block font-semibold">I have been a judge</span>
+          <span className="text-muted mt-0.5 block text-xs">
+            Tick this only if you have judged battles or stage events. Your page then shows a Judge
+            tag, how many events you joined as a judge and your top events. Left unticked, nothing
+            about judging shows.
+          </span>
+        </span>
+      </label>
 
       <div>
         <p className="text-muted mb-1.5 text-xs font-medium">Styles</p>

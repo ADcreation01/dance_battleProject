@@ -11,6 +11,7 @@ const sizes = {
   md: "size-10 text-[15px]",
   lg: "size-14 text-xl",
   xl: "size-20 text-3xl",
+  "2xl": "size-28 text-5xl lg:size-36 lg:text-6xl",
 };
 
 /** Two letters: from two words, or the first two of a single name. */

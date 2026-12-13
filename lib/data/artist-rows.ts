@@ -14,6 +14,7 @@ type ProfileRow = {
   bio: string | null;
   styles: string[];
   socials: unknown;
+  judge_declared: boolean;
 };
 
 const asObject = (value: unknown): Record<string, unknown> =>
@@ -42,6 +43,7 @@ export function formFromProfile(row: ProfileRow): ArtistInput {
     city: row.city ?? "",
     bio: row.bio ?? "",
     styles: row.styles,
+    judge: row.judge_declared,
     videos: videosOf(row.socials),
     instagram: text(socials.instagram),
     youtube: text(socials.youtube),

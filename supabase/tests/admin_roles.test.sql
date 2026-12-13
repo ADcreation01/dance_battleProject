@@ -50,7 +50,7 @@ set local role authenticated;
 select lives_ok($$insert into public.organizers (owner_id, name, city, phone, social, upi_id) values (auth.uid(), 'Floor Theory', 'Delhi', '9845012399', '@floortheory', 'floor@oksbi')$$, 'a dancer applies to become an organizer');
 select throws_ok($$insert into public.organizers (owner_id, name, city, phone, social, upi_id) values (auth.uid(), 'Bad', 'Delhi', '12345', '@bad', 'bad@oksbi')$$, '23514', null, 'a bad phone number is rejected');
 select throws_ok($$update public.organizers set status = 'approved' where owner_id = auth.uid()$$, '42501', null, 'an applicant cannot approve themselves');
-select lives_ok($$select public.become_artist()$$, 'a dancer turns on an artist profile');
+select lives_ok($$select public.become_artist('9845012398')$$, 'a dancer turns on an artist profile');
 select throws_ok($$select public.admin_set_artist_verified(auth.uid(), true)$$, '42501', null, 'only the super admin can verify an artist');
 select throws_ok($$select public.platform_counts()$$, '42501', null, 'only the super admin can read platform counts');
 reset role;

@@ -8,6 +8,7 @@ const values: ArtistValues = {
   city: "Mumbai",
   bio: "",
   styles: [],
+  judge: false,
   videos: ["https://youtu.be/abc"],
   instagram: "@kaizen",
   youtube: "",
@@ -50,12 +51,14 @@ describe("PRO-3 artist profile rows", () => {
       bio: null,
       styles: ["Breaking"],
       socials: { instagram: "@kaizen", videos: ["https://youtu.be/a"] },
+      judge_declared: true,
     });
     expect(form).toMatchObject({
       handle: "",
       city: "",
       bio: "",
       styles: ["Breaking"],
+      judge: true,
       instagram: "@kaizen",
       videos: ["https://youtu.be/a"],
     });

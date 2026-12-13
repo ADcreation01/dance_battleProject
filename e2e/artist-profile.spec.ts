@@ -13,6 +13,7 @@ const picture = { name: "pic.png", mimeType: "image/png", buffer: PNG };
 async function resetArtist(name: string) {
   const db = admin();
   await db.from("user_roles").delete().eq("user_id", ids.dancerUser).eq("role", "artist");
+  await db.from("artist_contacts").delete().in("user_id", [ids.dancerUser, ids.organizerUser]);
   await must(
     db
       .from("profiles")
@@ -22,6 +23,7 @@ async function resetArtist(name: string) {
         city: null,
         bio: null,
         styles: [],
+        judge_declared: false,
         socials: {},
         avatar_url: null,
         banner_url: null,
@@ -30,6 +32,7 @@ async function resetArtist(name: string) {
       .select("id"),
   );
   await db.from("profiles").update({ handle: null }).eq("handle", "e2e-taken");
+  await db.from("event_staff").delete().eq("user_id", ids.dancerUser).eq("event_id", ids.event);
 }
 
 test("PRO-3 turn on an artist profile, fill it in and see it on the public page", async ({
@@ -47,9 +50,30 @@ test("PRO-3 turn on an artist profile, fill it in and see it on the public page"
       .eq("id", ids.organizerUser)
       .select("id"),
   );
+  // PRO-3: this artist has joined one event as a judge. The page shows it only if they declare it.
+  await must(
+    admin()
+      .from("event_staff")
+      .insert({ event_id: ids.event, user_id: ids.dancerUser, role: "judge", status: "active" })
+      .select("id"),
+  );
   try {
+    // PRO-3: another artist already uses this number, so a second account cannot take it.
+    await must(
+      admin()
+        .from("artist_contacts")
+        .insert({ user_id: ids.organizerUser, phone: "9845012345" })
+        .select("user_id"),
+    );
     const artist = await as("dancer");
     await artist.goto("/artist");
+    await artist.getByLabel("Phone number").fill("98450 12345");
+    await artist.getByRole("button", { name: "Turn on my artist profile" }).click();
+    await expect(artist.getByText(/already belongs to another artist profile/)).toBeVisible();
+    await artist.getByLabel("Phone number").fill("12345");
+    await artist.getByRole("button", { name: "Turn on my artist profile" }).click();
+    await expect(artist.getByText("Enter a 10-digit Indian mobile number")).toBeVisible();
+    await artist.getByLabel("Phone number").fill("+91 98450 12399");
     await artist.getByRole("button", { name: "Turn on my artist profile" }).click();
     await expect(artist.getByLabel("Name to show")).toBeVisible();
     await expect(artist.getByText(/Not verified yet/)).toBeVisible();
@@ -79,14 +103,39 @@ test("PRO-3 turn on an artist profile, fill it in and see it on the public page"
     await artist.locator("#picture-banner").setInputFiles(picture);
     await artist.locator("#picture-photo").setInputFiles(picture);
     await artist.getByRole("button", { name: "Save profile" }).click();
-    await expect(artist.getByText("Profile saved")).toBeVisible();
+
+    // PRO-3: saving sends the artist to their public page, where Edit profile leads back.
+    await expect(artist).toHaveURL(/\/profile\/e2e-artist$/);
+    await expect(artist.getByRole("heading", { name: "E2E Artist" })).toBeVisible();
+    // Not declared as a judge, so nothing about judging shows, even with an event joined as judge.
+    await expect(artist.getByText("Events judged")).toHaveCount(0);
+    await expect(artist.getByRole("heading", { name: "Top events" })).toHaveCount(0);
+    await expect(artist.getByRole("main").getByText("Judge", { exact: true })).toHaveCount(0);
+    const edit = artist.getByRole("link", { name: "Edit profile" });
+    await expect(edit).toBeVisible();
+    await edit.click();
+    await expect(artist).toHaveURL(/\/artist$/);
+    await expect(artist.getByLabel("Name to show")).toHaveValue("E2E Artist");
+
+    // Declaring "I have been a judge" brings the Judge tag, the count and the top events.
+    await artist.getByLabel("I have been a judge").check();
+    await artist.getByRole("button", { name: "Save profile" }).click();
+    await expect(artist).toHaveURL(/\/profile\/e2e-artist$/);
+    await expect(artist.getByRole("main").getByText("Judge", { exact: true })).toBeVisible();
+    await expect(artist.getByText("Events judged")).toBeVisible();
+    await expect(artist.getByRole("heading", { name: "Top events" })).toBeVisible();
+    await expect(artist.getByRole("link", { name: /Winter Clash 2026/ })).toBeVisible();
 
     // The public page shows what was saved, with pictures from our own storage.
     await page.goto("/profile/e2e-artist");
+    await expect(page.getByRole("link", { name: "Edit profile" })).toHaveCount(0);
     await expect(page.getByRole("heading", { name: "E2E Artist" })).toBeVisible();
     await expect(page.getByText("Popping judge from Pune.")).toBeVisible();
     await expect(page.getByText("Popping", { exact: true })).toBeVisible();
-    await expect(page.getByRole("link", { name: /youtube\.com/ })).toHaveAttribute(
+    // The video plays on the page by itself once it scrolls into view (muted, looping).
+    await page.getByRole("heading", { name: "Watch" }).scrollIntoViewIfNeeded();
+    await expect(page.locator('iframe[src*="youtube-nocookie.com/embed/e2e123"]')).toBeAttached();
+    await expect(page.getByRole("link", { name: /Open on YouTube/ })).toHaveAttribute(
       "href",
       "https://www.youtube.com/watch?v=e2e123",
     );

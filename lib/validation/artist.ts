@@ -51,6 +51,8 @@ export const artistSchema = z.object({
         .check(z.trim(), z.refine(isVideoLink, "Paste a YouTube, Instagram or Vimeo link.")),
     )
     .check(z.maxLength(maxVideos, `Keep it to ${maxVideos} videos.`)),
+  /** PRO-3: the artist says whether they have been a judge. Judge details show only if they did. */
+  judge: z.boolean(),
   instagram: account("Instagram"),
   youtube: account("YouTube"),
   website: z.string().check(
@@ -81,3 +83,17 @@ export function parseArtist(
   }
   return { ok: false, errors };
 }
+
+/**
+ * A 10-digit Indian mobile number from what people type ("+91 98450 12345", "098450-12345"), or
+ * null. The database applies the same rule in private.clean_phone (PRO-3: one number, one artist).
+ */
+export function cleanPhone(input: string): string | null {
+  const digits = input.replace(/\D/g, "");
+  if (/^91[6-9]\d{9}$/.test(digits)) return digits.slice(2);
+  if (/^0[6-9]\d{9}$/.test(digits)) return digits.slice(1);
+  if (/^[6-9]\d{9}$/.test(digits)) return digits;
+  return null;
+}
+
+export const phoneMessage = "Enter a 10-digit Indian mobile number, like 98450 12345.";

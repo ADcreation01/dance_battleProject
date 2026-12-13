@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isVideoLink, parseArtist, type ArtistInput } from "./artist";
+import { cleanPhone, isVideoLink, parseArtist, type ArtistInput } from "./artist";
 
 const valid: ArtistInput = {
   name: "Kaizen",
@@ -8,6 +8,7 @@ const valid: ArtistInput = {
   bio: "Breaker and judge.",
   styles: ["Breaking"],
   videos: ["https://www.youtube.com/watch?v=abc123"],
+  judge: true,
   instagram: "@kaizen",
   youtube: "",
   website: "",
@@ -27,6 +28,7 @@ describe("PRO-3 artist profile form", () => {
       bio: "",
       styles: [],
       videos: [],
+      judge: false,
       instagram: "",
       youtube: "",
       website: "",
@@ -72,5 +74,23 @@ describe("PRO-3 artist profile form", () => {
     expect(isVideoLink("http://youtu.be/abc")).toBe(false);
     expect(isVideoLink("https://youtube.com.evil.example/abc")).toBe(false);
     expect(isVideoLink("javascript:alert(1)")).toBe(false);
+  });
+});
+
+describe("PRO-3 phone number, one per artist", () => {
+  // The same cases as supabase/tests/artist_one_account.test.sql (private.clean_phone).
+  it("turns what people type into 10 digits", () => {
+    expect(cleanPhone("98450 12345")).toBe("9845012345");
+    expect(cleanPhone("+91 98450 12345")).toBe("9845012345");
+    expect(cleanPhone("098450-12345")).toBe("9845012345");
+    expect(cleanPhone("919845012345")).toBe("9845012345");
+  });
+
+  it("refuses numbers that are not Indian mobile numbers", () => {
+    expect(cleanPhone("12345")).toBeNull();
+    expect(cleanPhone("5845012345")).toBeNull();
+    expect(cleanPhone("98450123456")).toBeNull();
+    expect(cleanPhone("")).toBeNull();
+    expect(cleanPhone("not a number")).toBeNull();
   });
 });

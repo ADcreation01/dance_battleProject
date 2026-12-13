@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   bracketPlaces,
+  featuredEvents,
   resultStats,
   socialLinks,
   toResultLines,
@@ -152,5 +153,40 @@ describe("PRO-1 social links", () => {
     expect(socialLinks({ instagram: "javascript:alert(1)", youtube: "a b c" })).toEqual([]);
     expect(socialLinks(null)).toEqual([]);
     expect(socialLinks("text")).toEqual([]);
+  });
+});
+
+describe("PRO-3 top events on an artist page", () => {
+  const row = (slug: string, startsAt: string, status = "done", poster: string | null = null) => ({
+    slug,
+    title: `Event ${slug}`,
+    starts_at: startsAt,
+    city: "Pune",
+    status,
+    poster_url: poster,
+  });
+
+  it("lists judged events newest first, marks the ones still to come and keeps at most six", () => {
+    const rows = [
+      row("a", "2026-01-01T00:00:00Z"),
+      row("b", "2026-03-01T00:00:00Z", "published"),
+      row("c", "2026-02-01T00:00:00Z"),
+      ...["d", "e", "f", "g"].map((s, i) => row(s, `2025-0${i + 1}-01T00:00:00Z`)),
+    ];
+    const out = featuredEvents(rows, (url) => url);
+    expect(out.map((e) => e.slug)).toEqual(["b", "c", "a", "g", "f", "e"]);
+    expect(out[0]!.upcoming).toBe(true);
+    expect(out[1]!.upcoming).toBe(false);
+  });
+
+  it("never shows drafts or rows without a name or date, and passes the poster through", () => {
+    const rows = [
+      row("draft", "2026-04-01T00:00:00Z", "draft"),
+      { ...row("noname", "2026-04-01T00:00:00Z"), title: null },
+      row("ok", "2026-04-01T00:00:00Z", "done", "https://x/p.jpg"),
+    ];
+    const out = featuredEvents(rows, (url) => url);
+    expect(out).toHaveLength(1);
+    expect(out[0]!.posterUrl).toBe("https://x/p.jpg");
   });
 });

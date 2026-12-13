@@ -143,3 +143,48 @@ export function socialLinks(socials: unknown): SocialLink[] {
   if (site) out.push({ label: "Website", href: site });
   return out;
 }
+
+export type JudgedEventRow = {
+  slug: string | null;
+  title: string | null;
+  starts_at: string | null;
+  city: string | null;
+  status: string | null;
+  poster_url: string | null;
+};
+
+export type FeaturedEvent = {
+  slug: string;
+  name: string;
+  startsAt: string;
+  city: string;
+  /** Still to come (published or live), so the page can mark it. */
+  upcoming: boolean;
+  posterUrl: string | null;
+};
+
+export const maxFeatured = 6;
+
+/** The artist's top events: events they judge, newest first, at most six. Drafts never show. */
+export function featuredEvents(
+  rows: readonly JudgedEventRow[],
+  imageOf: (url: string | null) => string | null,
+): FeaturedEvent[] {
+  return rows
+    .flatMap((row) =>
+      row.slug && row.title && row.starts_at && row.status && row.status !== "draft"
+        ? [
+            {
+              slug: row.slug,
+              name: row.title,
+              startsAt: row.starts_at,
+              city: row.city ?? "",
+              upcoming: row.status === "published" || row.status === "live",
+              posterUrl: imageOf(row.poster_url),
+            },
+          ]
+        : [],
+    )
+    .sort((a, b) => Date.parse(b.startsAt) - Date.parse(a.startsAt))
+    .slice(0, maxFeatured);
+}

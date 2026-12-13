@@ -16,16 +16,18 @@ export type ArtistProfile = {
   on: boolean;
   /** True once the super admin has verified them (the gold ring). */
   verified: boolean;
+  /** The private phone number (PRO-3: one number, one artist). Null until the person adds it. */
+  phone: string | null;
   form: ArtistInput;
   avatarUrl: string | null;
   bannerUrl: string | null;
 };
 
 export async function fetchArtistProfile(db: Db, userId: string): Promise<ArtistProfile> {
-  const [profile, role] = await Promise.all([
+  const [profile, role, contact] = await Promise.all([
     db
       .from("profiles")
-      .select("name, handle, city, bio, styles, socials, avatar_url, banner_url")
+      .select("name, handle, city, bio, styles, socials, avatar_url, banner_url, judge_declared")
       .eq("id", userId)
       .maybeSingle(),
     db
@@ -34,23 +36,34 @@ export async function fetchArtistProfile(db: Db, userId: string): Promise<Artist
       .eq("user_id", userId)
       .eq("role", "artist")
       .maybeSingle(),
+    db.from("artist_contacts").select("phone").eq("user_id", userId).maybeSingle(),
   ]);
   if (profile.error) throw profile.error;
   if (role.error) throw role.error;
+  if (contact.error) throw contact.error;
   if (!profile.data) throw new Error("No profile for this account.");
   return {
     on: role.data !== null,
     verified: role.data?.verified ?? false,
+    phone: contact.data?.phone ?? null,
     form: formFromProfile(profile.data),
     avatarUrl: ownImage(profile.data.avatar_url, supabaseUrl),
     bannerUrl: ownImage(profile.data.banner_url, supabaseUrl),
   };
 }
 
-export async function turnOnArtist(db: Db): Promise<ActionResult> {
-  const { error } = await db.rpc("become_artist");
+/** Turns the artist profile on. The phone number is private and one number belongs to one artist. */
+export async function turnOnArtist(db: Db, phone: string): Promise<ActionResult> {
+  const { error } = await db.rpc("become_artist", { p_phone: phone });
   if (error) return fromDbError(error);
   await refreshSession();
+  return ok(null);
+}
+
+/** For an artist who turned the profile on before the number was asked, or who changes it. */
+export async function saveArtistPhone(db: Db, phone: string): Promise<ActionResult> {
+  const { error } = await db.rpc("set_artist_phone", { p_phone: phone });
+  if (error) return fromDbError(error);
   return ok(null);
 }
 
@@ -118,6 +131,7 @@ export async function saveArtistProfile(
       city: values.city || null,
       bio: values.bio || null,
       styles: values.styles,
+      judge_declared: values.judge,
       socials: socialsFrom(current.data?.socials, values) as NonNullable<Json>,
       ...pictures,
     })
