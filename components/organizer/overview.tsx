@@ -49,7 +49,7 @@ function Stat({
     </>
   );
   const frame = cn(
-    "rounded-control bg-surface tile-tint block border p-3",
+    "rounded-control glass-card block p-3",
     href && "card-lift",
     tone === "warning" && "border-gold",
   );

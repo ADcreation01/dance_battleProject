@@ -103,7 +103,7 @@ function Rows({ rows: mine }: { rows: Row[] }) {
                       ? `/organizer/events/new?draft=${event.id}`
                       : `/organizer/events/${event.id}`
                   }
-                  className="rounded-card bg-surface card-lift tile-tint flex min-h-24 items-center gap-3 border p-4"
+                  className="rounded-card glass-card card-lift flex min-h-24 items-center gap-3 p-4"
                 >
                   <span className="min-w-0 flex-1">
                     <span className="display-name block truncate text-xl">{event.title}</span>

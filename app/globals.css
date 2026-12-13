@@ -562,3 +562,106 @@
 [data-motion="paused"] .login-poster {
   animation-play-state: paused;
 }
+
+/*
+ * Frosted glass for the banner and the dashboard cards: a see-through panel with a blurred
+ * background, a bright hairline edge and a soft purple light under it. Colours come from the theme
+ * variables only, so the emerald palette changes it too.
+ */
+@utility glass {
+  background-color: color-mix(in srgb, var(--foreground) 7%, transparent);
+  background-image: linear-gradient(
+    145deg,
+    color-mix(in srgb, var(--foreground) 13%, transparent),
+    transparent 55%
+  );
+  border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4);
+  backdrop-filter: blur(18px) saturate(1.4);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--foreground) 14%, transparent),
+    0 18px 40px -26px var(--primary);
+}
+
+/* The same idea, calmer and darker, for cards that sit in lists and dashboards. */
+@utility glass-card {
+  background-color: color-mix(in srgb, var(--surface) 74%, transparent);
+  background-image: linear-gradient(
+    150deg,
+    color-mix(in srgb, var(--primary) 18%, transparent),
+    transparent 58%
+  );
+  border: 1px solid color-mix(in srgb, var(--foreground) 10%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--foreground) 8%, transparent);
+}
+
+/*
+ * Coupon edges: half-circle bites out of a card, like a torn ticket. `coupon-x` bites the top and
+ * bottom edge where a stub starts (set --cut to the stub's left edge); `coupon-y` bites the left and
+ * right edge where the ticket's tear line is (set --cut to its height from the top).
+ */
+@utility coupon-x {
+  --notch: 0.7rem;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at var(--cut) 0, transparent 96%, black) top / 100% 51%
+      no-repeat,
+    radial-gradient(circle var(--notch) at var(--cut) 100%, transparent 96%, black) bottom / 100%
+      51% no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at var(--cut) 0, transparent 96%, black) top / 100% 51%
+      no-repeat,
+    radial-gradient(circle var(--notch) at var(--cut) 100%, transparent 96%, black) bottom / 100%
+      51% no-repeat;
+}
+
+@utility coupon-y {
+  --notch: 0.8rem;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut), transparent 96%, black) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--cut), transparent 96%, black) right / 51% 100%
+      no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 var(--cut), transparent 96%, black) left / 51% 100%
+      no-repeat,
+    radial-gradient(circle var(--notch) at 100% var(--cut), transparent 96%, black) right / 51% 100%
+      no-repeat;
+}
+
+/* A ticket face: the brand gradient with a faint diagonal sheen, for the QR ticket and passes. */
+@utility pass-face {
+  background-image:
+    linear-gradient(
+      125deg,
+      color-mix(in srgb, var(--foreground) 14%, transparent),
+      transparent 38%
+    ),
+    linear-gradient(160deg, var(--primary), var(--primary-deep) 70%, var(--secondary-deep));
+}
+
+/* The two halves of a QR ticket: the top has its lower corners bitten out, the bottom its upper ones. */
+@utility ticket-top {
+  --notch: 0.85rem;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 100%, transparent 96%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, transparent 96%, black) right / 51% 100%
+      no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 100%, transparent 96%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 100%, transparent 96%, black) right / 51% 100%
+      no-repeat;
+}
+
+@utility ticket-bottom {
+  --notch: 0.85rem;
+  -webkit-mask:
+    radial-gradient(circle var(--notch) at 0 0, transparent 96%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 0, transparent 96%, black) right / 51% 100%
+      no-repeat;
+  mask:
+    radial-gradient(circle var(--notch) at 0 0, transparent 96%, black) left / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% 0, transparent 96%, black) right / 51% 100%
+      no-repeat;
+}

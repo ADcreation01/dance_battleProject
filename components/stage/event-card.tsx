@@ -18,7 +18,7 @@ export function EventCard({
   return (
     <Link
       href={`${base}/${event.slug}`}
-      className="bg-surface card-lift block overflow-hidden rounded-3xl border"
+      className="glass-card card-lift block overflow-hidden rounded-3xl"
     >
       <PosterArt art={event.art} ghost={event.shortName.split(" ")[0]} className="h-40 p-4">
         <p className="display-title text-3xl">{event.shortName}</p>
@@ -50,10 +50,7 @@ export function PastEventCard({
   const category = categories.filter((c) => c.eventId === event.id).find((c) => championOf(c.id));
   const champion = category && championOf(category.id);
   return (
-    <Link
-      href={`${base}/${event.slug}`}
-      className="bg-surface card-lift block rounded-3xl border p-4"
-    >
+    <Link href={`${base}/${event.slug}`} className="glass-card card-lift block rounded-3xl p-4">
       <p className="display-name text-xl">{event.name}</p>
       <p className="text-muted text-xs">
         {formatMonth(event.startsAt)} · {event.city}

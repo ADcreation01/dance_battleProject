@@ -368,7 +368,7 @@ function AdminScreen({
 
       <section aria-label="Platform counts" className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {counts.map((c) => (
-          <div key={c.label} className="rounded-card bg-surface tile-tint border p-4">
+          <div key={c.label} className="rounded-card glass-card p-4">
             <p className="display-title text-3xl">{c.value}</p>
             <p className="text-muted text-xs">{c.label}</p>
           </div>

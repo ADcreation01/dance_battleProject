@@ -13,7 +13,7 @@ export function LiveCard({ event }: { event: MockEvent }) {
     return (
       <Link
         href={`/live/${event.id}`}
-        className="tile-tint border-primary/50 bg-surface card-lift block rounded-3xl border p-4"
+        className="glass-card border-primary/50 card-lift block rounded-3xl border p-4"
       >
         <p className="flex items-center gap-2 text-xs">
           <LiveBadge />
@@ -29,7 +29,7 @@ export function LiveCard({ event }: { event: MockEvent }) {
   return (
     <Link
       href={`/live/${event.id}`}
-      className="tile-tint border-primary/50 bg-surface card-lift block rounded-3xl border p-4"
+      className="glass-card border-primary/50 card-lift block rounded-3xl border p-4"
     >
       <p className="flex items-center gap-2 text-xs">
         <LiveBadge />

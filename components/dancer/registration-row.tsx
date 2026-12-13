@@ -47,7 +47,7 @@ export function RegistrationRow({ registration }: { registration: Registration }
     <Link
       href={registrationHref(registration)}
       className={cn(
-        "rounded-card bg-surface card-lift flex min-h-20 items-center gap-3.5 border p-3.5",
+        "rounded-card glass-card card-lift flex min-h-20 items-center gap-3.5 p-3.5",
         past && "opacity-75",
       )}
     >
