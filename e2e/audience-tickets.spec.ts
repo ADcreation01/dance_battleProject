@@ -52,13 +52,24 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
     }).toPass({ timeout: 40_000 });
     await expect(watcher.getByText("For people who come to watch")).toBeVisible();
 
+    // The button says what it does: competing categories are registered for, the audience ticket is bought.
+    const joinForm = watcher.locator("form#register");
+    await expect(joinForm.getByRole("button", { name: "Register now" })).toBeVisible();
+    await expect(async () => {
+      await joinForm.getByRole("radio", { name: /Audience ticket/ }).check();
+      await expect(joinForm.getByRole("button", { name: "Buy ticket" })).toBeVisible({
+        timeout: 1000,
+      });
+    }).toPass({ timeout: 15_000 });
+    await expect(joinForm.getByRole("button", { name: "Register now" })).toHaveCount(0);
+
     await watcher.goto("/dancer/register/winter-clash-2026");
     // REG-1: a person with no artist profile sees only the audience ticket: no categories to enter,
     // no dancer name, and a way to turn on the artist profile if they want to compete.
     await expect(watcher.getByText("This is an audience ticket.")).toBeVisible();
     await expect(
       watcher.getByRole("link", { name: "Turn on your artist profile" }),
-    ).toHaveAttribute("href", "/artist");
+    ).toHaveAttribute("href", "/artist/edit");
     await expect(watcher.getByRole("checkbox", { name: /1v1 Breaking/ })).toHaveCount(0);
     await expect(watcher.getByRole("button", { name: "Register as artist" })).toHaveCount(0);
     await expect(watcher.getByLabel("Dancer name (shown on screen)")).toHaveCount(0);

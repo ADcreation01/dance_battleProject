@@ -185,8 +185,8 @@ function RegisterFormBody({
   };
 
   const header = (
-    <div className="rounded-card bg-surface flex items-center gap-3.5 border p-3.5">
-      <PosterArt art={event.art} className="size-14 shrink-0 rounded-2xl" />
+    <div className="rounded-card bg-surface from-primary-deep/60 relative flex items-center gap-3.5 overflow-hidden border bg-gradient-to-br to-transparent p-3.5">
+      <PosterArt art={event.art} className="size-14 shrink-0 rounded-2xl shadow-lg" />
       <div className="min-w-0">
         <p className="truncate font-semibold">{event.name}</p>
         <p className="text-muted truncate text-xs">
@@ -215,7 +215,7 @@ function RegisterFormBody({
           </div>
           {!isArtist && (
             <Link
-              href="/artist"
+              href="/artist/edit"
               className={`${buttonClass({ variant: "secondary", size: "sm" })} self-start`}
             >
               Open artist profile
@@ -277,7 +277,7 @@ function RegisterFormBody({
       {!isArtist && audienceCategory && (
         <p className="text-muted text-[13px]">
           This is an audience ticket. Want to compete?{" "}
-          <Link href="/artist" className="text-foreground font-semibold underline">
+          <Link href="/artist/edit" className="text-foreground font-semibold underline">
             Turn on your artist profile
           </Link>
           .
@@ -296,7 +296,7 @@ function RegisterFormBody({
             </p>
           </div>
           <Link
-            href="/artist"
+            href="/artist/edit"
             className={`${buttonClass({ variant: "secondary", size: "sm" })} self-start`}
           >
             Open artist profile
@@ -317,8 +317,11 @@ function RegisterFormBody({
         </div>
       ) : (
         <fieldset className="flex flex-col gap-2">
-          <legend className="text-muted mb-1.5 text-xs font-medium">
-            Categories: pick one or more
+          <legend className="mb-2 flex items-center gap-2">
+            <span className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-full text-xs font-bold">
+              1
+            </span>
+            <span className="display-name text-lg">Categories: pick one or more</span>
           </legend>
           {competing.map((c) => {
             const open = isOpen(c);
@@ -326,7 +329,7 @@ function RegisterFormBody({
               <label
                 key={c.id}
                 className={cn(
-                  "rounded-control bg-surface has-checked:border-primary has-checked:bg-primary-deep flex min-h-14 items-center gap-3 border px-4 py-2",
+                  "rounded-control bg-surface has-checked:border-primary has-checked:bg-primary-deep has-checked:shadow-[0_8px_30px_-12px_var(--color-primary)] flex min-h-16 cursor-pointer items-center gap-3 border px-4 py-2.5 transition-[background-color,border-color,box-shadow] duration-150",
                   !open && "opacity-40",
                 )}
               >
@@ -345,7 +348,9 @@ function RegisterFormBody({
                     {!open ? (c.seatsLeft === 0 ? " · full" : " · closed") : ""}
                   </span>
                 </span>
-                <span className="display-name text-base">{formatPrice(c.pricePaise)}</span>
+                <span className="bg-background/60 display-name rounded-full border px-3 py-1.5 text-base">
+                  {formatPrice(c.pricePaise)}
+                </span>
               </label>
             );
           })}
@@ -407,6 +412,12 @@ function RegisterFormBody({
           </div>
         ))}
 
+      <div className="flex items-center gap-2 pt-1">
+        <span className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-full text-xs font-bold">
+          {isAudience ? 1 : 2}
+        </span>
+        <h2 className="display-name text-lg">Your details</h2>
+      </div>
       {!isAudience && !isCrew && (
         <Field
           label="Dancer name (shown on screen)"
@@ -439,7 +450,7 @@ function RegisterFormBody({
         {...register("city")}
       />
 
-      <div>
+      <div className="rounded-control bg-surface border p-3.5">
         <label className="flex min-h-11 items-start gap-3 py-1.5 text-[13px]">
           <input
             type="checkbox"

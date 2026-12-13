@@ -66,6 +66,14 @@ describe("AUTH-2 role switcher", () => {
     expect(activeView("/gate/winter-clash")).toBe("staff");
     expect(activeView("/dancer/tickets")).toBe("dancer");
   });
+
+  it("shows the role the person chose on pages that belong to no role of their own", () => {
+    expect(activeView("/dancer/tickets", "artist")).toBe("artist");
+    expect(activeView("/profile/raze", "artist")).toBe("artist");
+    expect(activeView("/events", null)).toBe("dancer");
+    // A role's own screens still win over the choice.
+    expect(activeView("/judge/winter-clash", "artist")).toBe("judge");
+  });
 });
 
 describe("AUTH-1 return address after login", () => {

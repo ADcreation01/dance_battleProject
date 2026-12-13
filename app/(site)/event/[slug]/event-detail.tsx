@@ -18,6 +18,7 @@ import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
 import { boards } from "@/lib/mock/show";
 import { cn } from "@/lib/utils";
+import { actionLabel } from "./action-label";
 import { RegisterForm } from "./register-form";
 
 /** The round tile behind each icon in the event facts. */
@@ -399,7 +400,7 @@ export function EventDetail({
             <span className="display-name text-foreground block text-2xl">{formatPrice(from)}</span>
           </p>
           <a href="#register" className={cn(buttonClass(), "h-13 flex-1 rounded-full")}>
-            Register now
+            {actionLabel(list.every((c) => c.format === "audience"))}
           </a>
         </div>
       )}

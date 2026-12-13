@@ -20,7 +20,7 @@ test("REG-1 a dancer without a filled artist profile is sent to complete it befo
     await expect(dancer.getByRole("button", { name: "Continue to payment" })).toHaveCount(0);
     await expect(dancer.getByRole("link", { name: "Open artist profile" })).toHaveAttribute(
       "href",
-      "/artist",
+      "/artist/edit",
     );
 
     // An artist whose page is still empty gets the list of what is missing.
@@ -35,7 +35,7 @@ test("REG-1 a dancer without a filled artist profile is sent to complete it befo
     await expect(dancer.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
     await expect(dancer.getByRole("link", { name: "Open artist profile" })).toHaveAttribute(
       "href",
-      "/artist",
+      "/artist/edit",
     );
 
     // Calling the database directly gets the same answer, and leaves no entry behind.

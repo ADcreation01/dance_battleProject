@@ -105,8 +105,11 @@ export function roleViews(session: Session): RoleView[] {
     .map((id) => ({ id, ...views[id] }));
 }
 
-/** Which role the current page belongs to, for the pill label. */
-export function activeView(pathname: string): RoleViewId {
+/**
+ * Which role the current page belongs to, for the pill label. A page that belongs to no role of its
+ * own (events, tickets, public profiles) shows the role the person chose last, when they hold it.
+ */
+export function activeView(pathname: string, chosen?: RoleViewId | null): RoleViewId {
   const first = pathname.split("/")[1];
   switch (first) {
     case "judge":
@@ -122,7 +125,7 @@ export function activeView(pathname: string): RoleViewId {
     case "admin":
       return "admin";
     default:
-      return "dancer";
+      return chosen ?? "dancer";
   }
 }
 

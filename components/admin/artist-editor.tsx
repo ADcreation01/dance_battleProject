@@ -1,6 +1,18 @@
 "use client";
 
-import { BadgeCheck, ImagePlus, Plus, X } from "lucide-react";
+import {
+  BadgeCheck,
+  Camera,
+  Gavel,
+  ImagePlus,
+  Link2,
+  Plus,
+  Sparkles,
+  UserRound,
+  Video,
+  X,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -9,6 +21,8 @@ import { Field, TextAreaField } from "@/components/ui/field";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
 import type { ActionResult } from "@/lib/actions/result";
+import { missingForRegistering } from "@/lib/artist/profile-ready";
+import { chooseRole } from "@/lib/auth/active-role";
 import { useSession } from "@/lib/auth/session";
 import {
   fetchArtistProfile,
@@ -36,11 +50,36 @@ type Save = (values: ArtistValues, files: ArtistFiles) => Promise<ActionResult<S
  * PRO-3: the artist turns on a profile and edits banner, photo, bio, styles and video links.
  * The gold ring is set by the super admin only. Events judged fill in from published events.
  */
-export function ArtistEditor() {
-  return hasSupabase ? <LiveArtistEditor /> : <PreviewArtistEditor />;
+export function ArtistEditor({ mode = "edit" }: { mode?: "home" | "edit" }) {
+  return hasSupabase ? <LiveArtistEditor mode={mode} /> : <PreviewArtistEditor mode={mode} />;
 }
 
-function PreviewArtistEditor() {
+/** True once the artist profile is on and filled, so the public page is the place to land. */
+function isReady(profile: ArtistProfile) {
+  const { form } = profile;
+  return (
+    missingForRegistering({
+      on: profile.on,
+      name: form.name,
+      handle: form.handle,
+      city: form.city,
+      bio: form.bio,
+      styles: form.styles,
+    }).length === 0
+  );
+}
+
+/** "/artist" is the artist's page: a finished profile goes to the public page, edits live at /artist/edit. */
+function useLandOnPublicPage(mode: "home" | "edit", profile: ArtistProfile | null) {
+  const router = useRouter();
+  const target = mode === "home" && profile && isReady(profile) ? profile.form.handle.trim() : "";
+  useEffect(() => {
+    if (target) router.replace(`/profile/${target}`);
+  }, [router, target]);
+  return !!target;
+}
+
+function PreviewArtistEditor({ mode }: { mode: "home" | "edit" }) {
   const sample = findProfile("kaizen");
   const artist = sample?.kind === "artist" ? sample : null;
   const profile: ArtistProfile = {
@@ -62,6 +101,8 @@ function PreviewArtistEditor() {
     avatarUrl: null,
     bannerUrl: null,
   };
+  const leaving = useLandOnPublicPage(mode, profile);
+  if (leaving) return <PageSkeleton />;
   return (
     <ArtistScreen
       profile={profile}
@@ -76,10 +117,11 @@ function PreviewArtistEditor() {
   );
 }
 
-function LiveArtistEditor() {
+function LiveArtistEditor({ mode }: { mode: "home" | "edit" }) {
   const { session } = useSession();
   const { state, reload } = useOrganizerRead(fetchArtistProfile, session?.userId ?? "");
-  if (state.status === "loading") return <PageSkeleton />;
+  const leaving = useLandOnPublicPage(mode, state.status === "ready" ? state.data : null);
+  if (state.status === "loading" || leaving) return <PageSkeleton />;
   if (state.status === "error") {
     return (
       <EmptyState
@@ -116,6 +158,34 @@ function LiveArtistEditor() {
 }
 
 type Picked = { file: File; url: string };
+
+/** One group of the form, with an icon and a short line on what it is for. */
+function Card({
+  title,
+  hint,
+  icon: Icon,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  icon: LucideIcon;
+  children: React.ReactNode;
+}) {
+  return (
+    <section className="rounded-card bg-surface flex flex-col gap-4 border p-4 shadow-[0_18px_40px_-28px_rgb(0_0_0/0.9)]">
+      <header className="flex items-center gap-3">
+        <span className="from-primary to-primary-deep text-primary-foreground grid size-10 shrink-0 place-items-center rounded-2xl bg-gradient-to-br">
+          <Icon aria-hidden className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <h2 className="display-name text-xl">{title}</h2>
+          {hint && <p className="text-muted text-xs">{hint}</p>}
+        </div>
+      </header>
+      {children}
+    </section>
+  );
+}
 
 /** A picture to choose: the current one, or the new one before it is saved. */
 function PicturePicker({
@@ -181,6 +251,9 @@ export function ArtistScreen({
   onSave: Save;
 }) {
   const router = useRouter();
+  const { session } = useSession();
+  // Once the person is an artist the role pill shows Artist on every page.
+  const becameArtist = () => session && chooseRole(session.userId, "artist");
   const [phone, setPhone] = useState(profile.phone ?? "");
   const [savedPhone, setSavedPhone] = useState(profile.phone);
   const [phoneError, setPhoneError] = useState("");
@@ -276,6 +349,7 @@ export function ArtistScreen({
     setHandle(result.data.handle);
     setAvatar(null);
     setBanner(null);
+    becameArtist();
     toast("Profile saved");
     // The artist sees the page the public sees; "Edit profile" there brings them back here.
     router.push(`/profile/${result.data.handle}`);
@@ -292,6 +366,7 @@ export function ArtistScreen({
     const result = await onTurnOn(clean);
     setBusy(false);
     if (!result.ok) setPhoneError(result.message);
+    else becameArtist();
   }
 
   if (!profile.on) {
@@ -350,7 +425,7 @@ export function ArtistScreen({
       </p>
 
       {pictures && (
-        <>
+        <Card title="Photos" hint="A banner and a photo make your page yours." icon={Camera}>
           <PicturePicker
             label="Banner"
             shape="banner"
@@ -365,210 +440,220 @@ export function ArtistScreen({
             picked={avatar}
             onPick={(file) => pick(setAvatar, file)}
           />
-        </>
+        </Card>
       )}
 
-      <Field
-        label="Phone number (private)"
-        type="tel"
-        inputMode="tel"
-        autoComplete="tel"
-        icon={<span aria-hidden>+91</span>}
-        value={phone}
-        error={phoneError}
-        onChange={(e) => {
-          setPhone(e.target.value);
-          setPhoneError("");
-        }}
-      />
-      <p className="text-muted -mt-2 text-xs">
-        Only you and the Battlekrew team see it. One number can belong to one artist.
-      </p>
-      <Field
-        label="Name to show"
-        autoComplete="nickname"
-        maxLength={80}
-        value={form.name}
-        error={errors.name}
-        onChange={(e) => set("name", e.target.value)}
-      />
-      <Field
-        label="Handle (your page address)"
-        autoCapitalize="none"
-        autoComplete="off"
-        spellCheck={false}
-        maxLength={31}
-        icon={<span aria-hidden>@</span>}
-        value={form.handle}
-        error={errors.handle}
-        onChange={(e) => set("handle", e.target.value)}
-      />
-      <Field
-        label="City"
-        autoComplete="address-level2"
-        maxLength={60}
-        value={form.city}
-        error={errors.city}
-        onChange={(e) => set("city", e.target.value)}
-      />
-      <TextAreaField
-        label="Bio"
-        value={form.bio}
-        maxLength={400}
-        rows={4}
-        error={errors.bio}
-        onChange={(e) => set("bio", e.target.value)}
-      />
-
-      <label className="rounded-card bg-surface flex min-h-14 items-start gap-3 border p-4 text-[13px]">
-        <input
-          type="checkbox"
-          checked={form.judge}
-          onChange={(e) => set("judge", e.target.checked)}
-          className="accent-primary mt-0.5 size-5 shrink-0"
-        />
-        <span>
-          <span className="block font-semibold">I have been a judge</span>
-          <span className="text-muted mt-0.5 block text-xs">
-            Tick this only if you have judged battles or stage events. Your page then shows a Judge
-            tag, how many events you joined as a judge and your top events. Left unticked, nothing
-            about judging shows.
-          </span>
-        </span>
-      </label>
-
-      <div>
-        <p className="text-muted mb-1.5 text-xs font-medium">Styles</p>
-        <ul className="mb-2 flex flex-wrap gap-2">
-          {form.styles.map((s) => (
-            <li
-              key={s}
-              className="bg-surface-raised flex min-h-11 items-center gap-1 rounded-full border pl-3.5 text-[13px]"
-            >
-              {s}
-              <button
-                type="button"
-                aria-label={`Remove ${s}`}
-                onClick={() =>
-                  set(
-                    "styles",
-                    form.styles.filter((x) => x !== s),
-                  )
-                }
-                className="grid size-11 place-items-center"
-              >
-                <X aria-hidden className="size-4" />
-              </button>
-            </li>
-          ))}
-        </ul>
-        <div className="flex gap-2">
-          <input
-            aria-label="New style"
-            value={style}
-            maxLength={30}
-            placeholder="Add a style"
-            onChange={(e) => setStyle(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") {
-                e.preventDefault();
-                addStyle();
-              }
-            }}
-            className="rounded-control bg-surface-raised focus:border-primary focus:bg-surface h-14 min-w-0 flex-1 border-[1.5px] border-transparent px-4 text-base outline-none"
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            className="h-14"
-            disabled={!style.trim() || form.styles.includes(style.trim())}
-            onClick={addStyle}
-          >
-            <Plus aria-hidden className="size-4" />
-            Add
-          </Button>
-        </div>
-        {errors.styles && (
-          <p role="alert" className="text-danger mt-1.5 text-xs">
-            {errors.styles}
-          </p>
-        )}
-      </div>
-
-      <div>
+      <Card title="About you" hint="What people see first on your page." icon={UserRound}>
         <Field
-          label="Video link"
-          value={video}
-          error={errors.videos}
-          inputMode="url"
-          autoCapitalize="none"
-          placeholder="YouTube, Instagram or Vimeo"
+          label="Phone number (private)"
+          type="tel"
+          inputMode="tel"
+          autoComplete="tel"
+          icon={<span aria-hidden>+91</span>}
+          value={phone}
+          error={phoneError}
           onChange={(e) => {
-            setVideo(e.target.value);
-            setErrors((current) => ({ ...current, videos: undefined }));
+            setPhone(e.target.value);
+            setPhoneError("");
           }}
         />
-        <Button
-          variant="secondary"
-          size="sm"
-          className="mt-2"
-          disabled={!video.trim()}
-          onClick={() => void addVideo()}
-        >
-          Add video
-        </Button>
-        {form.videos.length > 0 && (
-          <ul className="mt-2 flex flex-col gap-1.5">
-            {form.videos.map((v) => (
+        <p className="text-muted -mt-2 text-xs">
+          Only you and the Battlekrew team see it. One number can belong to one artist.
+        </p>
+        <Field
+          label="Name to show"
+          autoComplete="nickname"
+          maxLength={80}
+          value={form.name}
+          error={errors.name}
+          onChange={(e) => set("name", e.target.value)}
+        />
+        <Field
+          label="Handle (your page address)"
+          autoCapitalize="none"
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={31}
+          icon={<span aria-hidden>@</span>}
+          value={form.handle}
+          error={errors.handle}
+          onChange={(e) => set("handle", e.target.value)}
+        />
+        <Field
+          label="City"
+          autoComplete="address-level2"
+          maxLength={60}
+          value={form.city}
+          error={errors.city}
+          onChange={(e) => set("city", e.target.value)}
+        />
+        <TextAreaField
+          label="Bio"
+          value={form.bio}
+          maxLength={400}
+          rows={4}
+          error={errors.bio}
+          onChange={(e) => set("bio", e.target.value)}
+        />
+      </Card>
+
+      <Card title="Judging" hint="Only if it is true for you." icon={Gavel}>
+        <label className="flex min-h-14 items-start gap-3 text-[13px]">
+          <input
+            type="checkbox"
+            checked={form.judge}
+            onChange={(e) => set("judge", e.target.checked)}
+            className="accent-primary mt-0.5 size-5 shrink-0"
+          />
+          <span>
+            <span className="block font-semibold">I have been a judge</span>
+            <span className="text-muted mt-0.5 block text-xs">
+              Tick this only if you have judged battles or stage events. Your page then shows a
+              Judge tag, how many events you joined as a judge and your top events. Left unticked,
+              nothing about judging shows.
+            </span>
+          </span>
+        </label>
+      </Card>
+
+      <Card title="Styles" hint="Add every style you dance or teach." icon={Sparkles}>
+        <div>
+          <p className="sr-only">Styles</p>
+          <ul className="mb-2 flex flex-wrap gap-2">
+            {form.styles.map((s) => (
               <li
-                key={v}
-                className="rounded-control bg-surface-raised flex min-h-14 items-center border pl-4"
+                key={s}
+                className="bg-surface-raised flex min-h-11 items-center gap-1 rounded-full border pl-3.5 text-[13px]"
               >
-                <span className="min-w-0 flex-1 truncate text-xs">{v}</span>
+                {s}
                 <button
                   type="button"
-                  aria-label={`Remove ${v}`}
+                  aria-label={`Remove ${s}`}
                   onClick={() =>
                     set(
-                      "videos",
-                      form.videos.filter((x) => x !== v),
+                      "styles",
+                      form.styles.filter((x) => x !== s),
                     )
                   }
-                  className="grid size-12 place-items-center"
+                  className="grid size-11 place-items-center"
                 >
                   <X aria-hidden className="size-4" />
                 </button>
               </li>
             ))}
           </ul>
-        )}
-      </div>
+          <div className="flex gap-2">
+            <input
+              aria-label="New style"
+              value={style}
+              maxLength={30}
+              placeholder="Add a style"
+              onChange={(e) => setStyle(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") {
+                  e.preventDefault();
+                  addStyle();
+                }
+              }}
+              className="rounded-control bg-surface-raised focus:border-primary focus:bg-surface h-14 min-w-0 flex-1 border-[1.5px] border-transparent px-4 text-base outline-none"
+            />
+            <Button
+              variant="secondary"
+              size="sm"
+              className="h-14"
+              disabled={!style.trim() || form.styles.includes(style.trim())}
+              onClick={addStyle}
+            >
+              <Plus aria-hidden className="size-4" />
+              Add
+            </Button>
+          </div>
+          {errors.styles && (
+            <p role="alert" className="text-danger mt-1.5 text-xs">
+              {errors.styles}
+            </p>
+          )}
+        </div>
+      </Card>
 
-      <Field
-        label="Instagram"
-        autoCapitalize="none"
-        placeholder="@handle or link"
-        value={form.instagram}
-        error={errors.instagram}
-        onChange={(e) => set("instagram", e.target.value)}
-      />
-      <Field
-        label="YouTube"
-        autoCapitalize="none"
-        placeholder="@handle or link"
-        value={form.youtube}
-        error={errors.youtube}
-        onChange={(e) => set("youtube", e.target.value)}
-      />
-      <Field
-        label="Website"
-        inputMode="url"
-        autoCapitalize="none"
-        placeholder="https://"
-        value={form.website}
-        error={errors.website}
-        onChange={(e) => set("website", e.target.value)}
-      />
+      <Card title="Videos" hint="Short clips play on your page by themselves." icon={Video}>
+        <div>
+          <Field
+            label="Video link"
+            value={video}
+            error={errors.videos}
+            inputMode="url"
+            autoCapitalize="none"
+            placeholder="YouTube, Instagram or Vimeo"
+            onChange={(e) => {
+              setVideo(e.target.value);
+              setErrors((current) => ({ ...current, videos: undefined }));
+            }}
+          />
+          <Button
+            variant="secondary"
+            size="sm"
+            className="mt-2"
+            disabled={!video.trim()}
+            onClick={() => void addVideo()}
+          >
+            Add video
+          </Button>
+          {form.videos.length > 0 && (
+            <ul className="mt-2 flex flex-col gap-1.5">
+              {form.videos.map((v) => (
+                <li
+                  key={v}
+                  className="rounded-control bg-surface-raised flex min-h-14 items-center border pl-4"
+                >
+                  <span className="min-w-0 flex-1 truncate text-xs">{v}</span>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${v}`}
+                    onClick={() =>
+                      set(
+                        "videos",
+                        form.videos.filter((x) => x !== v),
+                      )
+                    }
+                    className="grid size-12 place-items-center"
+                  >
+                    <X aria-hidden className="size-4" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </Card>
+
+      <Card title="Links" hint="Where people can follow you." icon={Link2}>
+        <Field
+          label="Instagram"
+          autoCapitalize="none"
+          placeholder="@handle or link"
+          value={form.instagram}
+          error={errors.instagram}
+          onChange={(e) => set("instagram", e.target.value)}
+        />
+        <Field
+          label="YouTube"
+          autoCapitalize="none"
+          placeholder="@handle or link"
+          value={form.youtube}
+          error={errors.youtube}
+          onChange={(e) => set("youtube", e.target.value)}
+        />
+        <Field
+          label="Website"
+          inputMode="url"
+          autoCapitalize="none"
+          placeholder="https://"
+          value={form.website}
+          error={errors.website}
+          onChange={(e) => set("website", e.target.value)}
+        />
+      </Card>
 
       <p className="text-muted text-xs">
         Events you judge fill in on their own from published events.

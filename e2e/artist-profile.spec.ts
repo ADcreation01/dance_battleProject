@@ -114,8 +114,14 @@ test("PRO-3 turn on an artist profile, fill it in and see it on the public page"
     const edit = artist.getByRole("link", { name: "Edit profile" });
     await expect(edit).toBeVisible();
     await edit.click();
-    await expect(artist).toHaveURL(/\/artist$/);
+    await expect(artist).toHaveURL(/\/artist\/edit$/);
     await expect(artist.getByLabel("Name to show")).toHaveValue("E2E Artist");
+
+    // The artist link opens the public page once the profile is done; only "Edit profile" opens the form.
+    await artist.goto("/artist");
+    await expect(artist).toHaveURL(/\/profile\/e2e-artist$/);
+    await artist.getByRole("link", { name: "Edit profile" }).click();
+    await expect(artist).toHaveURL(/\/artist\/edit$/);
 
     // Declaring "I have been a judge" brings the Judge tag, the count and the top events.
     await artist.getByLabel("I have been a judge").check();

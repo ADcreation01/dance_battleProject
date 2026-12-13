@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/sheet";
 import { activeView, roleViews } from "@/lib/auth/access";
+import { chooseRole, useChosenRole } from "@/lib/auth/active-role";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
 
@@ -14,10 +15,12 @@ export function RoleSwitcher() {
   const { session } = useSession();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const chosen = useChosenRole(session?.userId);
   if (!session) return null;
 
   const views = roleViews(session);
-  const current = views.find((v) => v.id === activeView(pathname)) ?? views[0];
+  const held = views.some((v) => v.id === chosen) ? chosen : null;
+  const current = views.find((v) => v.id === activeView(pathname, held)) ?? views[0];
 
   return (
     <>
@@ -43,7 +46,10 @@ export function RoleSwitcher() {
             <li key={view.id}>
               <Link
                 href={view.href}
-                onClick={() => setOpen(false)}
+                onClick={() => {
+                  chooseRole(session.userId, view.id);
+                  setOpen(false);
+                }}
                 className={cn(
                   "rounded-control bg-surface-raised mt-2 flex min-h-14 items-center gap-3 border px-3 py-2",
                   view.id === current.id && "border-primary",
