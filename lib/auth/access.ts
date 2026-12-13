@@ -106,6 +106,16 @@ export function roleViews(session: Session): RoleView[] {
 }
 
 /**
+ * The role the pill shows on pages that belong to no role of their own: the one the person chose, if
+ * they still hold it; otherwise Artist for an artist who never chose, so an account that already has
+ * an artist profile reads Artist everywhere without a first click.
+ */
+export function pillRole(views: readonly RoleView[], chosen: RoleViewId | null): RoleViewId | null {
+  if (chosen && views.some((v) => v.id === chosen)) return chosen;
+  return views.some((v) => v.id === "artist") ? "artist" : null;
+}
+
+/**
  * Which role the current page belongs to, for the pill label. A page that belongs to no role of its
  * own (events, tickets, public profiles) shows the role the person chose last, when they hold it.
  */

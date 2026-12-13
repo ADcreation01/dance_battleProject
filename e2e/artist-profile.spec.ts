@@ -111,6 +111,14 @@ test("PRO-3 turn on an artist profile, fill it in and see it on the public page"
     await expect(artist.getByText("Events judged")).toHaveCount(0);
     await expect(artist.getByRole("heading", { name: "Top events" })).toHaveCount(0);
     await expect(artist.getByRole("main").getByText("Judge", { exact: true })).toHaveCount(0);
+    // Once the artist profile exists the role pill reads Artist on every page, not only here.
+    // (A phone shows the pill only in the app's own header, so it is checked on an app page.)
+    const pill = artist.getByRole("button", { name: /Switch role/ });
+    await artist.goto("/dancer/tickets");
+    await expect(pill).toContainText("Artist");
+    await artist.goto("/dancer/events");
+    await expect(pill).toContainText("Artist");
+    await artist.goto("/profile/e2e-artist");
     const edit = artist.getByRole("link", { name: "Edit profile" });
     await expect(edit).toBeVisible();
     await edit.click();
@@ -156,6 +164,19 @@ test("PRO-3 turn on an artist profile, fill it in and see it on the public page"
     expect(sources.some((s) => s.includes("/storage/v1/object/public/avatars/"))).toBe(true);
     // Not verified, so no gold badge: only the super admin sets that.
     await expect(page.getByText("Verified artist")).toHaveCount(0);
+
+    // A profile saved with only a name and a handle still opens its public page from the artist link,
+    // not the form: city, bio and styles are optional to save.
+    await must(
+      admin()
+        .from("profiles")
+        .update({ city: null, bio: null, styles: [] })
+        .eq("id", ids.dancerUser)
+        .select("id"),
+    );
+    await artist.goto("/artist");
+    await expect(artist).toHaveURL(/\/profile\/e2e-artist$/);
+    await expect(artist.getByLabel("Name to show")).toHaveCount(0);
   } finally {
     await resetArtist(name);
   }

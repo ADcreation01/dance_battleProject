@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { findPreviewAccount } from "@/lib/mock/accounts";
-import { activeView, can, roleViews, safeNext, type EventTool, type Session } from "./access";
+import {
+  activeView,
+  can,
+  pillRole,
+  roleViews,
+  safeNext,
+  type EventTool,
+  type Session,
+} from "./access";
 
 const session = (id: string): Session => findPreviewAccount(id)!.session;
 const tools: EventTool[] = ["manage", "payments", "gate", "control", "judge"];
@@ -65,6 +73,14 @@ describe("AUTH-2 role switcher", () => {
     expect(activeView("/judge/winter-clash")).toBe("judge");
     expect(activeView("/gate/winter-clash")).toBe("staff");
     expect(activeView("/dancer/tickets")).toBe("dancer");
+  });
+
+  it("defaults the pill to Artist for an artist who never chose, and keeps a later choice", () => {
+    const views = roleViews(session("judge"));
+    expect(pillRole(views, null)).toBe("artist");
+    expect(pillRole(views, "dancer")).toBe("dancer");
+    expect(pillRole(views, "organizer")).toBe("artist");
+    expect(pillRole(roleViews(session("dancer")), null)).toBeNull();
   });
 
   it("shows the role the person chose on pages that belong to no role of their own", () => {

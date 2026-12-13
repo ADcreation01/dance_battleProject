@@ -21,7 +21,6 @@ import { Field, TextAreaField } from "@/components/ui/field";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
 import type { ActionResult } from "@/lib/actions/result";
-import { missingForRegistering } from "@/lib/artist/profile-ready";
 import { chooseRole } from "@/lib/auth/active-role";
 import { useSession } from "@/lib/auth/session";
 import {
@@ -54,22 +53,13 @@ export function ArtistEditor({ mode = "edit" }: { mode?: "home" | "edit" }) {
   return hasSupabase ? <LiveArtistEditor mode={mode} /> : <PreviewArtistEditor mode={mode} />;
 }
 
-/** True once the artist profile is on and filled, so the public page is the place to land. */
+/** True once a profile is saved: it is on and has a name and a handle, so it has a public page. */
 function isReady(profile: ArtistProfile) {
   const { form } = profile;
-  return (
-    missingForRegistering({
-      on: profile.on,
-      name: form.name,
-      handle: form.handle,
-      city: form.city,
-      bio: form.bio,
-      styles: form.styles,
-    }).length === 0
-  );
+  return profile.on && form.name.trim() !== "" && form.handle.trim() !== "";
 }
 
-/** "/artist" is the artist's page: a finished profile goes to the public page, edits live at /artist/edit. */
+/** "/artist" is the artist's page: a saved profile goes to the public page, edits live at /artist/edit. */
 function useLandOnPublicPage(mode: "home" | "edit", profile: ArtistProfile | null) {
   const router = useRouter();
   const target = mode === "home" && profile && isReady(profile) ? profile.form.handle.trim() : "";
