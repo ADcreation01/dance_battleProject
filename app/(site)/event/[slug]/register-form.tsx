@@ -2,12 +2,12 @@
 
 import { Clock, Ticket, Trophy } from "lucide-react";
 import Form from "next/form";
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { formatPrice } from "@/lib/format";
 import type { MockCategory } from "@/lib/mock/data";
 import { cn } from "@/lib/utils";
 import { actionLabel } from "./action-label";
+import { usePicker } from "./picker";
 
 /** Pick a category, then go to registration. Login is asked there, not before (PUB-2). */
 export function RegisterForm({
@@ -20,10 +20,7 @@ export function RegisterForm({
   /** Stays in view beside the details on a wide website page. */
   sticky?: boolean;
 }) {
-  const firstOpen =
-    categories.find((c) => c.seatsLeft > 0 && c.format !== "audience")?.id ??
-    categories.find((c) => c.seatsLeft > 0)?.id;
-  const [picked, setPicked] = useState(firstOpen);
+  const { picked, pick } = usePicker();
   const audience = categories.find((c) => c.id === picked)?.format === "audience";
   const onlyAudience = categories.every((c) => c.format === "audience");
   const hasBoth = categories.some((c) => c.format === "audience") && !onlyAudience;
@@ -64,7 +61,7 @@ export function RegisterForm({
                 name="category"
                 value={category.id}
                 checked={picked === category.id}
-                onChange={() => setPicked(category.id)}
+                onChange={() => pick(category.id)}
                 disabled={category.seatsLeft === 0}
                 className="accent-primary size-4"
               />

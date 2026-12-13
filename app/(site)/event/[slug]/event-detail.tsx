@@ -1,5 +1,6 @@
 import {
   Award,
+  Check,
   CalendarDays,
   ChevronLeft,
   ExternalLink,
@@ -28,7 +29,7 @@ import type { MockCategory, MockEvent } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
 import { boards } from "@/lib/mock/show";
 import { cn } from "@/lib/utils";
-import { actionLabel } from "./action-label";
+import { PassFrame, PickerProvider, StickyBar } from "./picker";
 import { RegisterForm } from "./register-form";
 
 /** The gradient tile behind each icon in the event facts. */
@@ -45,7 +46,15 @@ function SeatsLeft({ category }: { category: MockCategory }) {
   );
 }
 
-function CategoryCard({ category, past }: { category: MockCategory; past: boolean }) {
+function CategoryCard({
+  category,
+  past,
+  selectable,
+}: {
+  category: MockCategory;
+  past: boolean;
+  selectable: boolean;
+}) {
   // The tournament and rank pages for database events arrive with the live screens.
   const showLinks = !hasSupabase;
   const audience = category.format === "audience";
@@ -54,70 +63,75 @@ function CategoryCard({ category, past }: { category: MockCategory; past: boolea
     category.capacity > 0 ? Math.min(100, Math.round((taken / category.capacity) * 100)) : 0;
   const low = category.seatsLeft > 0 && category.seatsLeft <= category.capacity * 0.2;
   const StubIcon = audience ? Ticket : Trophy;
-  return (
-    <li className="card-lift reveal-on-scroll">
-      <div
-        className="coupon-x glass-card flex h-full rounded-3xl"
-        style={{ "--cut": "calc(100% - 7.75rem)" } as React.CSSProperties}
-      >
-        <div className="flex min-w-0 flex-1 flex-col p-4">
-          <h3 className="display-name text-xl">{category.name}</h3>
-          <p className="text-muted mt-0.5 text-xs">{category.about}</p>
-          {!past && (
-            <div className="mt-3">
-              <div aria-hidden className="bg-foreground/10 h-1.5 overflow-hidden rounded-full">
-                <div
-                  className={cn(
-                    "h-full rounded-full",
-                    category.seatsLeft === 0
-                      ? "bg-danger"
-                      : low
-                        ? "bg-warning"
-                        : "from-primary to-accent bg-linear-to-r",
-                  )}
-                  style={{ width: `${filled}%` }}
-                />
-              </div>
-              <p className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs">
-                <SeatsLeft category={category} />
-                <span className="text-muted">Closes {formatDayMonth(category.closesAt)}</span>
-              </p>
+  const card = (
+    <div
+      className="coupon-x glass-card flex h-full rounded-3xl"
+      style={{ "--cut": "calc(100% - 7.75rem)" } as React.CSSProperties}
+    >
+      <div className="flex min-w-0 flex-1 flex-col p-4">
+        <h3 className="display-name text-xl">{category.name}</h3>
+        <p className="text-muted mt-0.5 text-xs">{category.about}</p>
+        {!past && (
+          <div className="mt-3">
+            <div aria-hidden className="bg-foreground/10 h-1.5 overflow-hidden rounded-full">
+              <div
+                className={cn(
+                  "h-full rounded-full",
+                  category.seatsLeft === 0
+                    ? "bg-danger"
+                    : low
+                      ? "bg-warning"
+                      : "from-primary to-accent bg-linear-to-r",
+                )}
+                style={{ width: `${filled}%` }}
+              />
             </div>
-          )}
-          {showLinks && (
-            <div className="mt-2 flex gap-4 border-t pt-1 text-[13px] font-semibold">
-              <Link
-                href={`/flow/${category.id}`}
-                className="text-accent flex min-h-11 items-center"
-              >
-                Tournament flow
-              </Link>
-              <Link
-                href={`/leaderboard/${category.id}`}
-                className="text-accent flex min-h-11 min-w-11 items-center"
-              >
-                Ranks
-              </Link>
-            </div>
-          )}
-        </div>
-        <div className="bg-primary/10 flex w-31 shrink-0 flex-col items-center justify-center gap-1 border-l border-dashed px-2 text-center">
-          <StubIcon aria-hidden className="text-accent size-5" />
-          {!past ? (
-            <>
-              <p className="display-name text-2xl whitespace-nowrap">
-                {formatPrice(category.pricePaise)}
-              </p>
-              <p className="text-muted text-[11px]">
-                {category.perCrew ? "per crew" : audience ? "to watch" : "per entry"}
-              </p>
-            </>
-          ) : (
-            <p className="text-muted text-[11px]">Finished</p>
-          )}
-        </div>
+            <p className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs">
+              <SeatsLeft category={category} />
+              <span className="text-muted">Closes {formatDayMonth(category.closesAt)}</span>
+            </p>
+          </div>
+        )}
+        {showLinks && (
+          <div className="mt-2 flex gap-4 border-t pt-1 text-[13px] font-semibold">
+            <Link href={`/flow/${category.id}`} className="text-accent flex min-h-11 items-center">
+              Tournament flow
+            </Link>
+            <Link
+              href={`/leaderboard/${category.id}`}
+              className="text-accent flex min-h-11 min-w-11 items-center"
+            >
+              Ranks
+            </Link>
+          </div>
+        )}
       </div>
-    </li>
+      <div className="bg-primary/10 group-data-[picked=true]:bg-primary/35 flex w-31 shrink-0 flex-col items-center justify-center gap-1 border-l border-dashed px-2 text-center transition-colors">
+        <StubIcon aria-hidden className="text-accent size-5 group-data-[picked=true]:hidden" />
+        <Check
+          aria-hidden
+          className="text-foreground hidden size-5 group-data-[picked=true]:block"
+        />
+        {!past ? (
+          <>
+            <p className="display-name text-2xl whitespace-nowrap">
+              {formatPrice(category.pricePaise)}
+            </p>
+            <p className="text-muted text-[11px]">
+              {category.perCrew ? "per crew" : audience ? "to watch" : "per entry"}
+            </p>
+          </>
+        ) : (
+          <p className="text-muted text-[11px]">Finished</p>
+        )}
+      </div>
+    </div>
+  );
+  if (!selectable) return <li className="card-lift reveal-on-scroll">{card}</li>;
+  return (
+    <PassFrame id={category.id} name={category.name}>
+      {card}
+    </PassFrame>
   );
 }
 
@@ -352,143 +366,143 @@ export function EventDetail({
         </Wrap>
       </PosterArt>
 
-      <Wrap>
-        <ul className="glass relative z-10 -mt-9 flex flex-col gap-2 rounded-3xl p-3.5 text-sm sm:grid sm:grid-cols-3 sm:gap-3">
-          <li className="flex items-center gap-3">
-            <CalendarDays aria-hidden className={icon} />
-            <span>
-              <span className="block font-semibold">{formatDate(event.startsAt)}</span>
-              <span className="text-muted block text-xs">
-                {formatTime(event.startsAt)} to {formatTime(event.endsAt)}
+      <PickerProvider categories={list}>
+        <Wrap>
+          <ul className="glass relative z-10 -mt-9 flex flex-col gap-2 rounded-3xl p-3.5 text-sm sm:grid sm:grid-cols-3 sm:gap-3">
+            <li className="flex items-center gap-3">
+              <CalendarDays aria-hidden className={icon} />
+              <span>
+                <span className="block font-semibold">{formatDate(event.startsAt)}</span>
+                <span className="text-muted block text-xs">
+                  {formatTime(event.startsAt)} to {formatTime(event.endsAt)}
+                </span>
               </span>
-            </span>
-          </li>
-          <li className="flex items-center gap-3">
-            <MapPin aria-hidden className={icon} />
-            <a
-              href={map}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="flex min-h-11 flex-col justify-center underline-offset-2 hover:underline"
-            >
-              <span className="font-semibold">{event.venue}</span>
-              <span className="text-muted text-xs">{event.city} (map)</span>
-            </a>
-          </li>
-          <li className="flex items-center gap-3">
-            <Users aria-hidden className={icon} />
-            <span>
-              <span className="text-muted block text-xs">Hosted by</span>
-              <span className="flex items-center gap-1.5 font-semibold">
-                {event.organizer.name}
-                {event.organizer.verified && (
-                  <>
-                    <ShieldCheck aria-hidden className="text-gold size-4 shrink-0" />
-                    <span className="sr-only">Verified organizer</span>
-                  </>
-                )}
+            </li>
+            <li className="flex items-center gap-3">
+              <MapPin aria-hidden className={icon} />
+              <a
+                href={map}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex min-h-11 flex-col justify-center underline-offset-2 hover:underline"
+              >
+                <span className="font-semibold">{event.venue}</span>
+                <span className="text-muted text-xs">{event.city} (map)</span>
+              </a>
+            </li>
+            <li className="flex items-center gap-3">
+              <Users aria-hidden className={icon} />
+              <span>
+                <span className="text-muted block text-xs">Hosted by</span>
+                <span className="flex items-center gap-1.5 font-semibold">
+                  {event.organizer.name}
+                  {event.organizer.verified && (
+                    <>
+                      <ShieldCheck aria-hidden className="text-gold size-4 shrink-0" />
+                      <span className="sr-only">Verified organizer</span>
+                    </>
+                  )}
+                </span>
               </span>
-            </span>
-          </li>
-        </ul>
+            </li>
+          </ul>
 
-        {event.status === "live" && (
-          <Link
-            href={`/live/${event.id}`}
+          {event.status === "live" && (
+            <Link
+              href={`/live/${event.id}`}
+              className={cn(
+                buttonClass({ block: true }),
+                "mt-4 h-14 rounded-full text-base sm:w-auto sm:px-8",
+              )}
+            >
+              Watch live
+            </Link>
+          )}
+
+          <div
             className={cn(
-              buttonClass({ block: true }),
-              "mt-4 h-14 rounded-full text-base sm:w-auto sm:px-8",
+              canRegister && !inApp && "lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8",
             )}
           >
-            Watch live
-          </Link>
-        )}
+            <div>
+              {past && <Champions event={event} categories={categories} inApp={inApp} />}
 
-        <div
-          className={cn(
-            canRegister && !inApp && "lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-8",
-          )}
-        >
-          <div>
-            {past && <Champions event={event} categories={categories} inApp={inApp} />}
-
-            <Section title="Choose your pass" eyebrow="Categories and tickets">
-              {list.length ? (
-                <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
-                  {list.map((category) => (
-                    <CategoryCard key={category.id} category={category} past={past} />
-                  ))}
-                </ul>
-              ) : (
-                <p className="text-muted">Categories will be announced soon.</p>
-              )}
-            </Section>
-
-            <HowJudged categories={list} inApp={inApp} />
-
-            {event.judges.length > 0 && (
-              <Section title="Meet the judges" eyebrow="The panel">
-                <ul
-                  className={cn(
-                    "grid gap-2.5",
-                    inApp
-                      ? "wide:grid-cols-2 wide:xl:grid-cols-3"
-                      : "sm:grid-cols-2 xl:grid-cols-3",
-                  )}
-                >
-                  {event.judges.map((judge) => (
-                    <li key={judge.name}>
-                      <JudgeCard judge={judge} />
-                    </li>
-                  ))}
-                </ul>
-              </Section>
-            )}
-
-            {event.schedule.length > 0 && (
-              <Section title="Run of show" eyebrow="Schedule">
-                <ol className="glass-card relative flex flex-col gap-0.5 rounded-3xl p-4">
-                  {event.schedule.map((item) => (
-                    <li key={item.time} className="relative flex gap-4 py-2.5">
-                      <span className="text-accent w-14 shrink-0 font-mono text-xs leading-6">
-                        {item.time}
-                      </span>
-                      <span
-                        aria-hidden
-                        className="bg-primary ring-primary/25 mt-2 size-2 shrink-0 rounded-full ring-4"
+              <Section title="Choose your pass" eyebrow="Categories and tickets">
+                {list.length ? (
+                  <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
+                    {list.map((category) => (
+                      <CategoryCard
+                        key={category.id}
+                        category={category}
+                        past={past}
+                        selectable={canRegister && category.seatsLeft > 0}
                       />
-                      <span className="leading-6">{item.label}</span>
-                    </li>
-                  ))}
-                </ol>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="text-muted">Categories will be announced soon.</p>
+                )}
               </Section>
+
+              <HowJudged categories={list} inApp={inApp} />
+
+              {event.judges.length > 0 && (
+                <Section title="Meet the judges" eyebrow="The panel">
+                  <ul
+                    className={cn(
+                      "grid gap-2.5",
+                      inApp
+                        ? "wide:grid-cols-2 wide:xl:grid-cols-3"
+                        : "sm:grid-cols-2 xl:grid-cols-3",
+                    )}
+                  >
+                    {event.judges.map((judge) => (
+                      <li key={judge.name}>
+                        <JudgeCard judge={judge} />
+                      </li>
+                    ))}
+                  </ul>
+                </Section>
+              )}
+
+              {event.schedule.length > 0 && (
+                <Section title="Run of show" eyebrow="Schedule">
+                  <ol className="glass-card relative flex flex-col gap-0.5 rounded-3xl p-4">
+                    {event.schedule.map((item) => (
+                      <li key={item.time} className="relative flex gap-4 py-2.5">
+                        <span className="text-accent w-14 shrink-0 font-mono text-xs leading-6">
+                          {item.time}
+                        </span>
+                        <span
+                          aria-hidden
+                          className="bg-primary ring-primary/25 mt-2 size-2 shrink-0 rounded-full ring-4"
+                        />
+                        <span className="leading-6">{item.label}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </Section>
+              )}
+            </div>
+
+            {canRegister && (
+              <aside className="mt-7">
+                <RegisterForm slug={event.slug} categories={list} sticky={!inApp} />
+              </aside>
             )}
           </div>
+        </Wrap>
 
-          {canRegister && (
-            <aside className="mt-7">
-              <RegisterForm slug={event.slug} categories={list} sticky={!inApp} />
-            </aside>
-          )}
-        </div>
-      </Wrap>
-
-      {canRegister && from !== null && (
-        <div
-          className={cn(
-            "bg-background/95 sticky bottom-0 z-20 mt-6 flex items-center gap-4 rounded-t-3xl border-t px-5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
-            inApp ? "wide:lg:-mx-10 wide:lg:px-10 -mx-4.5 -mb-3" : "lg:hidden",
-          )}
-        >
-          <p className="text-muted text-xs">
-            From
-            <span className="display-name text-foreground block text-2xl">{formatPrice(from)}</span>
-          </p>
-          <a href="#register" className={cn(buttonClass(), "h-13 flex-1 rounded-full")}>
-            {actionLabel(list.every((c) => c.format === "audience"))}
-          </a>
-        </div>
-      )}
+        {canRegister && from !== null && (
+          <StickyBar
+            slug={event.slug}
+            className={cn(
+              "bg-background/95 sticky bottom-0 z-20 mt-6 flex items-center gap-4 rounded-t-3xl border-t px-5 pt-3 pb-[max(env(safe-area-inset-bottom),0.75rem)] backdrop-blur",
+              inApp ? "wide:lg:-mx-10 wide:lg:px-10 -mx-4.5 -mb-3" : "lg:hidden",
+            )}
+          />
+        )}
+      </PickerProvider>
     </>
   );
 }
