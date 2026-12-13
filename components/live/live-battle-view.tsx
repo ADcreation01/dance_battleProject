@@ -93,7 +93,7 @@ export function LiveBattleView(props: Props) {
       </p>
       <h1 className="sr-only">{props.eventName} live battle</h1>
 
-      <div className="rounded-card bg-surface stage-glow border p-4">
+      <div className="rounded-card glass-card stage-glow p-4">
         <p className="display-name text-muted text-center text-xs tracking-widest">
           Round {Math.min(view.round, battle.rounds)} of {battle.rounds}
         </p>
@@ -144,7 +144,7 @@ export function LiveBattleView(props: Props) {
               <li
                 key={vote.name}
                 className={cn(
-                  "rounded-card bg-surface border p-2.5 text-center",
+                  "rounded-card glass-card p-2.5 text-center",
                   vote.vote === "a" && "border-side-a",
                   vote.vote === "b" && "border-side-b",
                 )}
@@ -162,7 +162,7 @@ export function LiveBattleView(props: Props) {
               </li>
             ))}
           </ul>
-          {summary && <p className="rounded-card bg-surface mt-2 border px-3.5 py-3">{summary}</p>}
+          {summary && <p className="rounded-card glass-card mt-2 px-3.5 py-3">{summary}</p>}
         </Section>
       )}
 

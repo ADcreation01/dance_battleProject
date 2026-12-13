@@ -105,7 +105,7 @@ export default async function LeaderboardPage({ params }: PageProps<"/leaderboar
               unit={board.unit}
             />
           </div>
-          <ol className="rounded-card bg-surface divide-y overflow-hidden border">
+          <ol className="rounded-card glass-card divide-y overflow-hidden">
             {board.rows.map((row, index) =>
               // The podium already shows the top three, unless they have judge scores to open.
               index < 3 && board.publish !== "full" ? null : (
@@ -117,7 +117,7 @@ export default async function LeaderboardPage({ params }: PageProps<"/leaderboar
           </ol>
         </>
       ) : (
-        <p className="rounded-card bg-surface text-muted border px-4 py-8 text-center">
+        <p className="rounded-card glass-card text-muted px-4 py-8 text-center">
           No ranks yet. They appear after the first round is scored.
         </p>
       )}

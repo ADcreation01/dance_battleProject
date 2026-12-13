@@ -158,7 +158,7 @@ function ProfileScreen({
             {invites.map((invite) => (
               <li
                 key={invite.crewId}
-                className="rounded-card bg-surface flex flex-wrap items-center gap-2 border p-3"
+                className="rounded-card glass-card flex flex-wrap items-center gap-2 p-3"
               >
                 <span className="min-w-0 flex-1 font-semibold">{invite.name}</span>
                 <Button size="sm" onClick={() => void answer(invite, true)}>

@@ -237,7 +237,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[handl
             {profile.stats.map((item) => (
               <div
                 key={item.label}
-                className="rounded-card bg-surface tile-tint flex flex-col items-center border px-2 py-4 text-center"
+                className="rounded-card glass-card flex flex-col items-center px-2 py-4 text-center"
               >
                 <dd className="display-title text-gradient order-1 text-4xl lg:text-5xl">
                   {item.value}
@@ -254,7 +254,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[handl
           <div>
             {hasAbout && (
               <Section title="About" className="reveal-on-scroll">
-                <figure className="rounded-card bg-surface relative border p-5 pl-6">
+                <figure className="rounded-card glass-card relative p-5 pl-6">
                   <Quote
                     aria-hidden
                     className="text-primary/60 absolute -top-3 left-4 size-8 fill-current"
@@ -356,7 +356,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[handl
                     ))}
                   </ul>
                 ) : (
-                  <p className="text-muted bg-surface rounded-card border p-4 text-[13px]">
+                  <p className="text-muted glass-card rounded-card p-4 text-[13px]">
                     Events they judge show up here.
                   </p>
                 )}
@@ -374,7 +374,7 @@ export default async function ProfilePage({ params }: PageProps<"/profile/[handl
                         href={link.href}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="bg-surface card-lift rounded-card flex min-h-14 items-center justify-between gap-3 border px-4 font-semibold"
+                        className="glass-card card-lift rounded-card flex min-h-14 items-center justify-between gap-3 px-4 font-semibold"
                       >
                         {link.label}
                         <ExternalLink aria-hidden className="text-accent size-4.5" />

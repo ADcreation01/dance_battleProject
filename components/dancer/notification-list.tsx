@@ -57,7 +57,7 @@ export function NotificationList() {
               <Link
                 href={n.href}
                 className={cn(
-                  "rounded-card bg-surface flex min-h-20 items-start gap-3 border p-4",
+                  "rounded-card glass-card flex min-h-20 items-start gap-3 p-4",
                   isNew && "border-primary",
                 )}
               >

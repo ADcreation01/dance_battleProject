@@ -114,7 +114,7 @@ export default function ForOrganizersPage() {
           {groups.map((group) => (
             <section
               key={group.title}
-              className="rounded-card bg-surface card-lift reveal-on-scroll border p-4"
+              className="rounded-card glass-card card-lift reveal-on-scroll p-4"
             >
               <h2 className="display-name mb-3 text-lg">{group.title}</h2>
               <ul className="flex flex-col gap-2.5">
@@ -134,7 +134,7 @@ export default function ForOrganizersPage() {
         <Section title="Questions">
           <div className="flex max-w-3xl flex-col gap-2">
             {questions.map(([question, answer]) => (
-              <details key={question} className="rounded-card bg-surface border px-4">
+              <details key={question} className="rounded-card glass-card px-4">
                 <summary className="flex min-h-13 cursor-pointer items-center font-semibold">
                   {question}
                 </summary>
@@ -145,7 +145,7 @@ export default function ForOrganizersPage() {
         </Section>
 
         <Section title="Talk to us">
-          <div id="contact" className="rounded-card bg-surface max-w-3xl scroll-mt-32 border p-5">
+          <div id="contact" className="rounded-card glass-card max-w-3xl scroll-mt-32 p-5">
             <p className="text-muted mb-4">Tell us about your event and we will get back to you.</p>
             <LeadForm />
           </div>

@@ -207,7 +207,7 @@ export function PayForm({ id }: { id: string }) {
 
       {active === "upi" || !bank ? (
         <div className="flex flex-col gap-3">
-          <div className="rounded-card bg-surface flex items-center gap-4 border p-3.5">
+          <div className="rounded-card glass-card flex items-center gap-4 p-3.5">
             <QrCode
               value={link}
               label={`UPI QR code to pay ${formatPrice(amount)} to ${paymentDetails.payee}`}
@@ -223,12 +223,12 @@ export function PayForm({ id }: { id: string }) {
             <Smartphone aria-hidden className="size-4.5" />
             Open my UPI app
           </a>
-          <div className="rounded-card bg-surface border px-3.5 py-1.5">
+          <div className="rounded-card glass-card px-3.5 py-1.5">
             <CopyRow label="UPI ID" value={paymentDetails.upiId} mono />
           </div>
         </div>
       ) : (
-        <dl className="rounded-card bg-surface divide-y border px-3.5">
+        <dl className="rounded-card glass-card divide-y px-3.5">
           <CopyRow label="Account name" value={bank.accountName} />
           <CopyRow label="Account number" value={bank.accountNumber} mono />
           <CopyRow label="IFSC" value={bank.ifsc} mono />
@@ -255,7 +255,7 @@ export function PayForm({ id }: { id: string }) {
           onChange={(change) => pick(change.target.files?.[0])}
         />
         {shot ? (
-          <div className="rounded-card bg-surface flex items-center gap-3 border p-3">
+          <div className="rounded-card glass-card flex items-center gap-3 p-3">
             {"url" in shot ? (
               <Image
                 unoptimized

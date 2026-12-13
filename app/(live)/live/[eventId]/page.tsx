@@ -52,7 +52,7 @@ function Battle({ battle }: { battle: LiveBattle }) {
   const names = { a: battle.a, b: battle.b, tie: "Tie" };
   return (
     <>
-      <div className="rounded-card bg-surface stage-glow border p-4">
+      <div className="rounded-card glass-card stage-glow p-4">
         <p className="display-name text-muted text-center text-xs tracking-widest">
           {battle.stage} · Round {battle.round} of {battle.rounds}
         </p>
@@ -80,7 +80,7 @@ function Battle({ battle }: { battle: LiveBattle }) {
             <li
               key={vote.judge}
               className={cn(
-                "rounded-card bg-surface border p-2.5 text-center",
+                "rounded-card glass-card p-2.5 text-center",
                 vote.choice === "a" && "border-side-a",
                 vote.choice === "b" && "border-side-b",
               )}
@@ -98,7 +98,7 @@ function Battle({ battle }: { battle: LiveBattle }) {
             </li>
           ))}
         </ul>
-        <p className="rounded-card bg-surface mt-2 border px-3.5 py-3">{battle.reveal.summary}</p>
+        <p className="rounded-card glass-card mt-2 px-3.5 py-3">{battle.reveal.summary}</p>
       </Section>
     </>
   );

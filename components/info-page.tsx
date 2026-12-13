@@ -19,7 +19,7 @@ export function InfoPage({
           Draft for review. This is not the final wording.
         </p>
       )}
-      <div className="[&_h2]:display-name bg-surface rounded-card mt-5 flex flex-col gap-3 border p-5 [&_h2]:mt-3 [&_h2]:text-xl">
+      <div className="[&_h2]:display-name glass-card rounded-card mt-5 flex flex-col gap-3 p-5 [&_h2]:mt-3 [&_h2]:text-xl">
         {children}
       </div>
     </Container>

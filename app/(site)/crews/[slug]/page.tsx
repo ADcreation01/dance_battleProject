@@ -74,7 +74,7 @@ export default async function CrewPage({ params }: PageProps<"/crews/[slug]">) {
                     note={member.role}
                   />
                 ) : (
-                  <div className="rounded-card bg-surface flex min-h-16 items-center gap-3 border px-4 py-3">
+                  <div className="rounded-card glass-card flex min-h-16 items-center gap-3 px-4 py-3">
                     <Avatar name={member.name} ring="none" />
                     <span>
                       <span className="block font-semibold">{member.name}</span>

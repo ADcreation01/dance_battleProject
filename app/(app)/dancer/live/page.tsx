@@ -28,7 +28,7 @@ export default async function Page() {
           ))}
         </ul>
       ) : (
-        <div className="rounded-card bg-surface flex flex-col items-center gap-3 border px-4 py-8 text-center">
+        <div className="rounded-card glass-card flex flex-col items-center gap-3 px-4 py-8 text-center">
           <p className="text-muted">Nothing is live right now. See what is coming up.</p>
           <Link href="/dancer/events" className={buttonClass({ variant: "secondary", size: "sm" })}>
             Browse events

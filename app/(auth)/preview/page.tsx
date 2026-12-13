@@ -82,7 +82,7 @@ export default function PreviewPage() {
       {areas.map((area) => (
         <section key={area.title}>
           <h2 className="display-name mb-1.5 text-lg">{area.title}</h2>
-          <ul className="rounded-card bg-surface divide-y border">
+          <ul className="rounded-card glass-card divide-y">
             {area.routes.map((route) => (
               <li key={route}>
                 <Link href={route} className="flex min-h-11 items-center px-3.5 font-mono text-xs">

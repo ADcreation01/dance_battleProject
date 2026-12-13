@@ -90,7 +90,7 @@ export function EventsView({
 
       <div
         className={cn(
-          "bg-surface mt-3 grid grid-cols-2 gap-2.5 rounded-3xl border p-3",
+          "glass-card mt-3 grid grid-cols-2 gap-2.5 rounded-3xl p-3",
           inApp ? "wide:grid-cols-4" : "lg:grid-cols-4",
         )}
       >
@@ -139,7 +139,7 @@ export function EventsView({
           ))}
         </ul>
       ) : (
-        <div className="bg-surface flex flex-col items-center gap-3 rounded-3xl border px-4 py-10 text-center">
+        <div className="glass-card flex flex-col items-center gap-3 rounded-3xl px-4 py-10 text-center">
           <p className="text-muted">
             {filtered
               ? "No events match these filters."
