@@ -5,7 +5,9 @@ export type PaymentItem = {
   id: string;
   name: string;
   categoryId: string;
-  /** What the category costs, in paise. */
+  /** Every category the payment covers, when it covers more than one. */
+  categoryIds?: string[];
+  /** What the categories cost together, in paise. */
   expectedPaise: number;
   /** What the dancer says they paid, in paise. */
   paidPaise: number;
@@ -28,6 +30,10 @@ export type Checks = {
   /** Anything the approver should look at twice. */
   flagged: boolean;
 };
+
+/** Every category a payment covers: the first when it has no list. */
+export const categoryIdsOfPayment = (item: PaymentItem) =>
+  item.categoryIds && item.categoryIds.length > 0 ? item.categoryIds : [item.categoryId];
 
 export function reviewChecks(item: PaymentItem, known: readonly KnownUtr[]): Checks {
   const amount = item.paidPaise === item.expectedPaise ? "match" : "mismatch";

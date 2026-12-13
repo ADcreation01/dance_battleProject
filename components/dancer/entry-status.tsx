@@ -143,7 +143,7 @@ export function EntryStatus({ id }: { id: string }) {
     );
   }
 
-  const { event, category } = described;
+  const { event, categoryNames, totalPaise } = described;
   const { status } = registration;
   const { title, body } = headline[status];
 
@@ -178,11 +178,11 @@ export function EntryStatus({ id }: { id: string }) {
         <div className="min-w-0 flex-1">
           <p className="truncate font-semibold">{event.name}</p>
           <p className="text-muted truncate text-xs">
-            {category.name} · {formatDate(event.startsAt)}
+            {categoryNames} · {formatDate(event.startsAt)}
           </p>
         </div>
         <div className="text-right">
-          <p className="display-name text-lg">{formatPrice(category.pricePaise)}</p>
+          <p className="display-name text-lg">{formatPrice(totalPaise)}</p>
           {status === "approved" && (
             <Pill tone="success">{ticketCode(registration, catalogue)}</Pill>
           )}

@@ -59,7 +59,7 @@ export function PayForm({ id }: { id: string }) {
   const catalogue = useCatalogue();
   const { ready: entriesReady, registration } = useEntry(id);
   const described = registration && describeRegistration(registration, catalogue);
-  const details = usePaymentDetails(described?.category.id, described?.category.pricePaise ?? 0);
+  const details = usePaymentDetails(described?.category.id, described?.totalPaise ?? 0);
   const [method, setMethod] = useState<"upi" | "bank">("upi");
   const [shot, setShot] = useState<Shot | null>(null);
   const [utr, setUtr] = useState("");
@@ -127,8 +127,8 @@ export function PayForm({ id }: { id: string }) {
   // An organizer may take UPI only, bank transfer only, or both. The tabs show only when both exist.
   const hasUpi = Boolean(details.upiId);
   const active: "upi" | "bank" = !hasUpi ? "bank" : !bank ? "upi" : method;
-  const { category, event } = described;
-  const amount = category.pricePaise;
+  const { categoryNames, event, totalPaise } = described;
+  const amount = totalPaise;
   const ready = Boolean(shot) && isUtr(utr);
   const hint = utrHint(utr);
 
@@ -336,7 +336,7 @@ export function PayForm({ id }: { id: string }) {
       <ActionBar className="flex-col items-stretch gap-1">
         <p aria-live="polite" className="text-muted text-center text-xs">
           {ready
-            ? `${category.name} · ${event.shortName}`
+            ? `${categoryNames} · ${event.shortName}`
             : "Add the screenshot and the 12-digit UTR to continue."}
         </p>
         {sendError && (

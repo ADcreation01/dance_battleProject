@@ -23,6 +23,28 @@ export type Database = {
   };
   public: {
     Tables: {
+      artist_contacts: {
+        Row: {
+          created_at: string;
+          phone: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          phone: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          phone?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -415,6 +437,7 @@ export type Database = {
           crew_id: string | null;
           entry_no: number;
           id: string;
+          lead_entry_id: string | null;
           queue_position: number | null;
           queue_status: string;
           roster: string[];
@@ -430,6 +453,7 @@ export type Database = {
           crew_id?: string | null;
           entry_no?: never;
           id?: string;
+          lead_entry_id?: string | null;
           queue_position?: number | null;
           queue_status?: string;
           roster?: string[];
@@ -444,6 +468,7 @@ export type Database = {
           crew_id?: string | null;
           entry_no?: never;
           id?: string;
+          lead_entry_id?: string | null;
           queue_position?: number | null;
           queue_status?: string;
           roster?: string[];
@@ -465,6 +490,20 @@ export type Database = {
             columns: ["crew_id"];
             isOneToOne: false;
             referencedRelation: "crews";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "entries_lead_entry_id_fkey";
+            columns: ["lead_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "entries";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "entries_lead_entry_id_fkey";
+            columns: ["lead_entry_id"];
+            isOneToOne: false;
+            referencedRelation: "public_entries";
             referencedColumns: ["id"];
           },
         ];
@@ -945,6 +984,7 @@ export type Database = {
           hidden: boolean;
           hidden_reason: string | null;
           id: string;
+          judge_declared: boolean;
           name: string;
           socials: NonNullable<Json>;
           styles: string[];
@@ -961,6 +1001,7 @@ export type Database = {
           hidden?: boolean;
           hidden_reason?: string | null;
           id: string;
+          judge_declared?: boolean;
           name: string;
           socials?: NonNullable<Json>;
           styles?: string[];
@@ -976,6 +1017,7 @@ export type Database = {
           hidden?: boolean;
           hidden_reason?: string | null;
           id?: string;
+          judge_declared?: boolean;
           name?: string;
           socials?: NonNullable<Json>;
           styles?: string[];
@@ -1343,7 +1385,7 @@ export type Database = {
         Returns: string;
       };
       battle_progress: { Args: { p_battle: string }; Returns: Json };
-      become_artist: { Args: Record<PropertyKey, never>; Returns: undefined };
+      become_artist: { Args: { p_phone: string }; Returns: undefined };
       call_next_audition: { Args: { p_stage: string }; Returns: string };
       cancel_entry: { Args: { p_entry: string }; Returns: undefined };
       category_results: {
@@ -1407,6 +1449,7 @@ export type Database = {
       next_round: { Args: { p_battle: string }; Returns: number };
       payment_details: { Args: { p_category: string }; Returns: Json };
       platform_counts: { Args: Record<PropertyKey, never>; Returns: Json };
+      register_entries: { Args: { p_categories: string[] }; Returns: string };
       register_entry: {
         Args: { p_category: string; p_crew?: string; p_roster?: string[] };
         Returns: string;
@@ -1414,6 +1457,7 @@ export type Database = {
       reinstate_absent: { Args: { p_entry: string }; Returns: undefined };
       reject_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
       seed_bracket: { Args: { p_entries: string[]; p_stage: string }; Returns: undefined };
+      set_artist_phone: { Args: { p_phone: string }; Returns: undefined };
       set_event_code: { Args: { p_event: string }; Returns: string };
       set_live_state: { Args: { p_event: string; p_patch: Json }; Returns: undefined };
       set_penalty: {

@@ -61,7 +61,30 @@ async function load(eventId: string) {
     .order("created_at", { ascending: false })
     .limit(300);
   if (error) return null;
-  const rows = data as unknown as PaymentRow[];
+  const base = data as unknown as PaymentRow[];
+  // Several categories paid together: the entries that follow each payment's entry.
+  const leadIds = [...new Set(base.map((r) => r.entries.id))];
+  const more = leadIds.length
+    ? await db
+        .from("entries")
+        .select("lead_entry_id, category_id, created_at, categories(price_paise)")
+        .in("lead_entry_id", leadIds)
+        .neq("status", "cancelled")
+        .order("created_at")
+    : { data: [], error: null };
+  if (more.error) return null;
+  const followersOf = new Map<string, { category_id: string; price_paise: number }[]>();
+  for (const f of more.data ?? []) {
+    if (!f.lead_entry_id) continue;
+    followersOf.set(f.lead_entry_id, [
+      ...(followersOf.get(f.lead_entry_id) ?? []),
+      { category_id: f.category_id, price_paise: f.categories?.price_paise ?? 0 },
+    ]);
+  }
+  const rows: PaymentRow[] = base.map((r) => ({
+    ...r,
+    followers: followersOf.get(r.entries.id) ?? [],
+  }));
   const userIds = [...new Set(rows.flatMap((r) => (r.entries.user_id ? [r.entries.user_id] : [])))];
   const crewIds = [...new Set(rows.flatMap((r) => (r.entries.crew_id ? [r.entries.crew_id] : [])))];
   const [people, crews] = await Promise.all([

@@ -6,6 +6,7 @@ import { Avatar } from "@/components/ui/avatar";
 import { Chip } from "@/components/ui/chip";
 import { useCatalogue } from "@/lib/data/catalogue-store";
 import {
+  categoryIdsOfPayment,
   cleanReason,
   reasonMaxLength,
   rejectPresets,
@@ -34,7 +35,10 @@ export function PaymentDetail({
 }) {
   const [typing, setTyping] = useState(false);
   const { findCategory } = useCatalogue();
-  const category = findCategory(item.categoryId);
+  const categoryNames = categoryIdsOfPayment(item)
+    .map((id) => findCategory(id)?.name)
+    .filter(Boolean)
+    .join(" + ");
   const canReject = cleanReason(reason) !== null;
 
   return (
@@ -44,7 +48,7 @@ export function PaymentDetail({
         <div className="min-w-0 flex-1">
           <p className="display-title text-2xl">{item.name}</p>
           <p className="text-muted text-xs">
-            {category?.name} · Entry #{item.entryNo ?? item.id.slice(3)}
+            {categoryNames} · Entry #{item.entryNo ?? item.id.slice(3)}
           </p>
         </div>
       </div>

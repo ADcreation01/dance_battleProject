@@ -7,7 +7,7 @@ import { submitPaymentAction } from "@/app/(app)/dancer/actions";
 import { fromDbError } from "@/lib/actions/result";
 import type { Registration } from "@/lib/mock/registrations";
 import { getSupabase, hasSavedLogin, onAuthChange } from "@/lib/supabase/client";
-import { toRegistration } from "./registration-rows";
+import { toRegistrations } from "./registration-rows";
 
 type State = { ready: boolean; list: Registration[] };
 const initial: State = { ready: false, list: [] };
@@ -32,7 +32,7 @@ export async function refreshRegistrations() {
     db
       .from("entries")
       .select(
-        "id, entry_no, category_id, status, created_at, payments(utr, status, reject_reason, created_at), tickets(id, checked_in_at)",
+        "id, entry_no, category_id, lead_entry_id, status, created_at, payments(utr, status, reject_reason, created_at), tickets(id, checked_in_at)",
       )
       .eq("user_id", user.id)
       .order("created_at", { ascending: false }),
@@ -42,10 +42,7 @@ export async function refreshRegistrations() {
   const name = profile.data?.name ?? "Dancer";
   set({
     ready: true,
-    list: rows.data.flatMap((row) => {
-      const registration = toRegistration(row, name);
-      return registration ? [registration] : [];
-    }),
+    list: toRegistrations(rows.data, name),
   });
 }
 
@@ -87,6 +84,19 @@ export async function registerEntry(
       ? { p_category: categoryId, p_crew: crewId, p_roster: roster ?? [] }
       : { p_category: categoryId },
   );
+  if (error) return fromDbError(error);
+  await refreshRegistrations();
+  return { ok: true, data: { id: data } };
+}
+
+/**
+ * REG-1: asks for a seat in each of several solo categories of one event. One payment and one ticket
+ * cover them all; the id returned is the first entry, where the person pays.
+ */
+export async function registerEntries(categoryIds: string[]): Promise<Outcome<{ id: string }>> {
+  const { data, error } = await (
+    await getSupabase()
+  ).rpc("register_entries", { p_categories: categoryIds });
   if (error) return fromDbError(error);
   await refreshRegistrations();
   return { ok: true, data: { id: data } };

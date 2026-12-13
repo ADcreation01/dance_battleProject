@@ -69,6 +69,7 @@ function update(id: string, change: (registration: Registration) => Registration
 
 export function createRegistration(input: {
   categoryId: string;
+  categoryIds?: string[];
   displayName: string;
   roster?: string[];
 }): Registration {
@@ -76,6 +77,8 @@ export function createRegistration(input: {
   const next = Math.max(0, ...list.map((r) => Number(r.id.replace(/\D/g, "")))) + 1;
   const registration: Registration = {
     ...input,
+    // A list of one is just the category.
+    categoryIds: input.categoryIds && input.categoryIds.length > 1 ? input.categoryIds : undefined,
     id: `bk-${String(next).padStart(4, "0")}`,
     status: "pending_payment",
     createdAt: new Date().toISOString(),

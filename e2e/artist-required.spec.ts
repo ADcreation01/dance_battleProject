@@ -12,12 +12,26 @@ test("REG-1 a dancer without a filled artist profile is sent to complete it befo
   try {
     const dancer = await as("dancer");
     await dancer.goto("/dancer/register/winter-clash-2026");
-    await dancer.getByRole("button", { name: "1v1 Breaking" }).click();
+
+    // REG-1: someone who has not turned on an artist profile cannot register as an artist at all.
+    // This event has no audience tickets, so there is nothing to buy either.
+    await expect(dancer.getByText("Registering is for artists")).toBeVisible();
+    await expect(dancer.getByRole("checkbox", { name: /1v1 Breaking/ })).toHaveCount(0);
+    await expect(dancer.getByRole("button", { name: "Continue to payment" })).toHaveCount(0);
+    await expect(dancer.getByRole("link", { name: "Open artist profile" })).toHaveAttribute(
+      "href",
+      "/artist",
+    );
+
+    // An artist whose page is still empty gets the list of what is missing.
+    await setDancerArtistReady("incomplete");
+    await dancer.reload();
+    await dancer.getByRole("checkbox", { name: /1v1 Breaking/ }).check();
     const notice = dancer
       .getByRole("alert")
       .filter({ hasText: "Complete your artist profile first" });
     await expect(notice).toBeVisible();
-    await expect(notice).toContainText("Still to do: turn on your artist profile");
+    await expect(notice).toContainText("Still to do:");
     await expect(dancer.getByRole("button", { name: "Continue to payment" })).toBeDisabled();
     await expect(dancer.getByRole("link", { name: "Open artist profile" })).toHaveAttribute(
       "href",
@@ -32,7 +46,7 @@ test("REG-1 a dancer without a filled artist profile is sent to complete it befo
     // Once the profile is turned on and filled, the same screen is open.
     await setDancerArtistReady(true);
     await dancer.reload();
-    await dancer.getByRole("button", { name: "1v1 Breaking" }).click();
+    await dancer.getByRole("checkbox", { name: /1v1 Breaking/ }).check();
     await expect(dancer.getByRole("button", { name: "Continue to payment" })).toBeEnabled();
     await expect(dancer.getByText("Complete your artist profile first")).toHaveCount(0);
   } finally {

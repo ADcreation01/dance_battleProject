@@ -55,7 +55,9 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
     );
   }
 
-  const initial = open.find((c) => c.id === chosen) ?? open[0]!;
+  // With no category picked, start on a competing one; the form switches to the audience ticket itself.
+  const initial =
+    open.find((c) => c.id === chosen) ?? open.find((c) => c.format !== "audience") ?? open[0]!;
   return (
     <div className="flex flex-col gap-3">
       <PageHeader title="Register" backHref={`/dancer/events/${event.slug}`} />

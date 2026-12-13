@@ -16,12 +16,12 @@ test("PAY-2 register, pay, approve, get a ticket, check in at the gate", async (
   // REG-1: one screen for the entry.
   const dancer = await as("dancer");
   await dancer.goto("/dancer/register/winter-clash-2026");
-  await dancer.getByRole("button", { name: "1v1 Breaking" }).click();
+  await dancer.getByRole("checkbox", { name: /1v1 Breaking/ }).check();
   await dancer.getByLabel("Dancer name (shown on screen)").fill("Raze");
   await dancer.getByLabel("Full name").fill("Rahul Raze");
   await dancer.getByLabel("Phone").fill("9876543210");
   await dancer.getByLabel("City").fill("Bengaluru");
-  await dancer.getByRole("checkbox").check();
+  await dancer.getByRole("checkbox", { name: /I agree/ }).check();
   await dancer.getByRole("button", { name: "Continue to payment" }).click();
 
   // PAY-1: screenshot and a 12-digit UTR.

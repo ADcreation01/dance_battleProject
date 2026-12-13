@@ -7,6 +7,8 @@ export type EntryRow = {
   id: string;
   entry_no: number;
   category_id: string;
+  /** Set on the entries that follow the first one of a registration. */
+  lead_entry_id?: string | null;
   status: string;
   created_at: string;
   payments: readonly {
@@ -20,6 +22,33 @@ export type EntryRow = {
     | { id: string; checked_in_at: string | null }
     | null;
 };
+
+/**
+ * The person's registrations. Entries made together share one payment and one ticket, which belong
+ * to the first entry (the lead); the entries that follow it are folded into it, so the lead is the
+ * one line the person sees.
+ */
+export function toRegistrations(rows: readonly EntryRow[], displayName: string): Registration[] {
+  const followers = new Map<string, EntryRow[]>();
+  for (const row of rows) {
+    if (row.lead_entry_id && row.status !== "cancelled") {
+      followers.set(row.lead_entry_id, [...(followers.get(row.lead_entry_id) ?? []), row]);
+    }
+  }
+  return rows.flatMap((row) => {
+    if (row.lead_entry_id) return [];
+    const registration = toRegistration(row, displayName);
+    if (!registration) return [];
+    const more = (followers.get(row.id) ?? []).sort((a, b) =>
+      a.created_at.localeCompare(b.created_at),
+    );
+    return [
+      more.length > 0
+        ? { ...registration, categoryIds: [row.category_id, ...more.map((m) => m.category_id)] }
+        : registration,
+    ];
+  });
+}
 
 export function toRegistration(row: EntryRow, displayName: string): Registration | null {
   if (row.status === "cancelled") return null;

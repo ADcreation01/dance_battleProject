@@ -14,7 +14,7 @@ import { useCatalogue } from "@/lib/data/catalogue-store";
 import { usePaymentQueue } from "@/lib/data/payment-queue";
 import { resetPayments } from "@/lib/mock/payments-store";
 import { hasSupabase } from "@/lib/supabase/env";
-import { cleanReason, reviewChecks } from "@/lib/payments/review";
+import { categoryIdsOfPayment, cleanReason, reviewChecks } from "@/lib/payments/review";
 import { PaymentDetail } from "./payment-detail";
 import { PaymentQueueList } from "./payment-queue-list";
 
@@ -208,7 +208,10 @@ export function PaymentsQueue({ eventId }: { eventId: string }) {
                     {item.name} · {formatPrice(item.paidPaise)}
                   </p>
                   <p className="text-muted truncate text-xs">
-                    {findCategory(item.categoryId)?.name}
+                    {categoryIdsOfPayment(item)
+                      .map((id) => findCategory(id)?.name)
+                      .filter(Boolean)
+                      .join(" + ")}
                     {why ? ` · ${why}` : ""}
                   </p>
                 </div>

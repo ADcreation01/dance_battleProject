@@ -9,6 +9,8 @@ export type Registration = {
   /** The number printed on the ticket. Only the database has one. */
   entryNo?: number;
   categoryId: string;
+  /** Every category this one registration covers, in order, when it covers more than one. One payment and one ticket cover them all. */
+  categoryIds?: string[];
   /** The name shown on screens: a dancer name or the crew name. */
   displayName: string;
   roster?: string[];
@@ -81,6 +83,12 @@ type Lookup = {
   findEvent: (id: string) => MockEvent | undefined;
 };
 
+/** Every category one registration covers (the first when it has no list). */
+export const categoryIdsOf = (registration: Registration) =>
+  registration.categoryIds && registration.categoryIds.length > 0
+    ? registration.categoryIds
+    : [registration.categoryId];
+
 /** Event, category and dates for one registration. Pass the live catalogue; sample data otherwise. */
 export function describeRegistration(
   registration: Registration,
@@ -89,7 +97,20 @@ export function describeRegistration(
   const category = lookup.findCategory(registration.categoryId);
   const event = category && lookup.findEvent(category.eventId);
   if (!category || !event) return null;
-  return { category, event, past: event.status === "past" };
+  // One registration can cover several categories: one payment, one ticket.
+  const categories = categoryIdsOf(registration).flatMap((id) => {
+    const found = lookup.findCategory(id);
+    return found ? [found] : [];
+  });
+  return {
+    category,
+    categories,
+    /** "Breaking 1v1 + Popping Solo" */
+    categoryNames: categories.map((c) => c.name).join(" + "),
+    totalPaise: categories.reduce((sum, c) => sum + c.pricePaise, 0),
+    event,
+    past: event.status === "past",
+  };
 }
 
 /** "BK-WC26-0042": event initials, year and entry number, as printed under the QR code. */

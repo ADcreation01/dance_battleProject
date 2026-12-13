@@ -12,6 +12,7 @@ import {
 } from "@/lib/mock/registrations-store";
 import {
   fetchPaymentDetails,
+  registerEntries,
   registerEntry,
   sendPayment,
   useLiveRegistrations,
@@ -40,12 +41,15 @@ export function useEntry(id: string) {
 
 export async function startRegistration(input: {
   categoryId: string;
+  /** Several solo categories of one event, paid and ticketed together. */
+  categoryIds?: string[];
   displayName: string;
   roster?: string[];
   crewId?: string;
 }): Promise<Outcome<{ id: string }>> {
   if (!hasSupabase) return { ok: true, data: { id: createPreview(input).id } };
-  return registerEntry(input.categoryId, input.crewId, input.roster);
+  if (input.crewId) return registerEntry(input.categoryId, input.crewId, input.roster);
+  return registerEntries(input.categoryIds ?? [input.categoryId]);
 }
 
 export async function sendProof(

@@ -2,7 +2,12 @@ import { AlertTriangle } from "lucide-react";
 import { Avatar } from "@/components/ui/avatar";
 import { formatPrice, formatTime } from "@/lib/format";
 import { useCatalogue } from "@/lib/data/catalogue-store";
-import { reviewChecks, type KnownUtr, type PaymentItem } from "@/lib/payments/review";
+import {
+  categoryIdsOfPayment,
+  reviewChecks,
+  type KnownUtr,
+  type PaymentItem,
+} from "@/lib/payments/review";
 import { cn } from "@/lib/utils";
 
 /** The people waiting for an answer, newest first. */
@@ -37,7 +42,11 @@ export function PaymentQueueList({
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-semibold">{item.name}</span>
                 <span className="text-muted block truncate text-[11px]">
-                  {findCategory(item.categoryId)?.name} · {formatTime(item.submittedAt)}
+                  {categoryIdsOfPayment(item)
+                    .map((id) => findCategory(id)?.name)
+                    .filter(Boolean)
+                    .join(" + ")}{" "}
+                  · {formatTime(item.submittedAt)}
                 </span>
               </span>
               {flagged && (

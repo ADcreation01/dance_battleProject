@@ -20,6 +20,8 @@ export type PaymentRow = {
     category_id: string;
     categories: { price_paise: number };
   };
+  /** The entries that follow this one when several categories were paid together. */
+  followers?: readonly { category_id: string; price_paise: number }[];
 };
 
 export type Names = {
@@ -37,7 +39,12 @@ function toItem(row: PaymentRow, names: Names): PaymentItem {
     id: row.id,
     name: nameOf(row, names),
     categoryId: row.entries.category_id,
-    expectedPaise: row.entries.categories.price_paise,
+    ...(row.followers && row.followers.length > 0
+      ? { categoryIds: [row.entries.category_id, ...row.followers.map((f) => f.category_id)] }
+      : {}),
+    expectedPaise:
+      row.entries.categories.price_paise +
+      (row.followers ?? []).reduce((sum, f) => sum + f.price_paise, 0),
     paidPaise: row.amount_paise,
     utr: row.utr,
     submittedAt: row.created_at,

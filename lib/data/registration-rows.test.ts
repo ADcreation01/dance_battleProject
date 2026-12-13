@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type EntryRow, toRegistration } from "./registration-rows";
+import { type EntryRow, toRegistration, toRegistrations } from "./registration-rows";
 
 const row = (over: Partial<EntryRow> = {}): EntryRow => ({
   id: "e1",
@@ -97,5 +97,49 @@ describe("REG-1, PAY-1 an entry as the dancer sees it", () => {
 
   it("hides cancelled entries", () => {
     expect(toRegistration(row({ status: "cancelled" }), "R")).toBeNull();
+  });
+});
+
+describe("REG-1 several categories, one registration", () => {
+  const lead = row({ id: "lead", category_id: "c1", entry_no: 7 });
+  const second = row({
+    id: "f1",
+    category_id: "c2",
+    lead_entry_id: "lead",
+    created_at: "2026-12-01T00:00:02Z",
+  });
+  const third = row({
+    id: "f2",
+    category_id: "c3",
+    lead_entry_id: "lead",
+    created_at: "2026-12-01T00:00:01Z",
+  });
+
+  it("folds the later entries into the lead, in the order they were entered", () => {
+    const list = toRegistrations([second, third, lead], "Raze");
+    expect(list).toHaveLength(1);
+    expect(list[0]).toMatchObject({ id: "lead", categoryIds: ["c1", "c3", "c2"] });
+  });
+
+  it("leaves a single entry as it was", () => {
+    const list = toRegistrations([lead], "Raze");
+    expect(list).toHaveLength(1);
+    expect(list[0]?.categoryIds).toBeUndefined();
+  });
+
+  it("leaves out a category that was dropped before paying", () => {
+    const list = toRegistrations([lead, { ...second, status: "cancelled" }], "Raze");
+    expect(list[0]?.categoryIds).toBeUndefined();
+  });
+
+  it("shows nothing when the whole registration was cancelled", () => {
+    const list = toRegistrations(
+      [
+        { ...lead, status: "cancelled" },
+        { ...second, status: "cancelled" },
+      ],
+      "Raze",
+    );
+    expect(list).toEqual([]);
   });
 });

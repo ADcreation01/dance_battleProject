@@ -53,7 +53,7 @@ export function TicketView({ id }: { id: string }) {
     );
   }
 
-  const { event, category } = described;
+  const { event, category, categories, categoryNames } = described;
   const used = Boolean(registration.checkedInAt);
   const gates = event.schedule[0];
 
@@ -98,7 +98,12 @@ export function TicketView({ id }: { id: string }) {
           <div className="text-center">
             <p className="display-name text-2xl">{registration.displayName}</p>
             <p className="text-muted text-xs">
-              {category.name} · {category.perCrew ? "Crew entry" : "Solo entry"}
+              {categoryNames} ·{" "}
+              {categories.length > 1
+                ? "One ticket for all"
+                : category.perCrew
+                  ? "Crew entry"
+                  : "Solo entry"}
             </p>
           </div>
           <dl className="grid w-full grid-cols-2 gap-2 text-center text-xs">
@@ -123,13 +128,16 @@ export function TicketView({ id }: { id: string }) {
           ? "This ticket has been used."
           : "Turn your screen brightness up at the gate. A screenshot of a ticket works once."}
       </p>
-      <Link
-        href={`/flow/${category.id}`}
-        className={buttonClass({ variant: "secondary", block: true })}
-      >
-        <Zap aria-hidden className="size-4.5" />
-        Follow my journey
-      </Link>
+      {categories.map((c) => (
+        <Link
+          key={c.id}
+          href={`/flow/${c.id}`}
+          className={buttonClass({ variant: "secondary", block: true })}
+        >
+          <Zap aria-hidden className="size-4.5" />
+          {categories.length > 1 ? `Follow my journey: ${c.name}` : "Follow my journey"}
+        </Link>
+      ))}
     </div>
   );
 }

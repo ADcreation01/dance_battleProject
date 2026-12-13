@@ -53,13 +53,22 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
     await expect(watcher.getByText("For people who come to watch")).toBeVisible();
 
     await watcher.goto("/dancer/register/winter-clash-2026");
-    await watcher.getByRole("button", { name: "Audience ticket" }).click();
-    // No dancer name for a person who only watches.
+    // REG-1: a person with no artist profile sees only the audience ticket: no categories to enter,
+    // no dancer name, and a way to turn on the artist profile if they want to compete.
+    await expect(watcher.getByText("This is an audience ticket.")).toBeVisible();
+    await expect(
+      watcher.getByRole("link", { name: "Turn on your artist profile" }),
+    ).toHaveAttribute("href", "/artist");
+    await expect(watcher.getByRole("checkbox", { name: /1v1 Breaking/ })).toHaveCount(0);
+    await expect(watcher.getByRole("button", { name: "Register as artist" })).toHaveCount(0);
     await expect(watcher.getByLabel("Dancer name (shown on screen)")).toHaveCount(0);
+    // Nothing is made up: the form starts empty for a person who saved no city or phone.
+    await expect(watcher.getByLabel("Phone")).toHaveValue("");
+    await expect(watcher.getByLabel("City")).toHaveValue("");
     await watcher.getByLabel("Full name").fill("Meera Watcher");
     await watcher.getByLabel("Phone").fill("9876543210");
     await watcher.getByLabel("City").fill("Bengaluru");
-    await watcher.getByRole("checkbox").check();
+    await watcher.getByRole("checkbox", { name: /I agree/ }).check();
     await watcher.screenshot({ path: testInfo.outputPath("register.png"), fullPage: true });
     await watcher.getByRole("button", { name: "Get my ticket" }).click();
 
@@ -82,6 +91,17 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
     await watcher.goto("/dancer/tickets");
     await watcher.getByRole("link", { name: /Ticket ready/ }).click();
     await expect(watcher.getByRole("img", { name: /QR code for ticket/ })).toBeVisible();
+
+    // An artist can choose: register in categories or buy the audience ticket.
+    await setDancerArtistReady(true);
+    await watcher.goto("/dancer/register/winter-clash-2026");
+    await expect(watcher.getByRole("button", { name: "Register as artist" })).toBeVisible();
+    await watcher.getByRole("button", { name: "Buy audience ticket" }).click();
+    await expect(watcher.getByRole("button", { name: "Get my ticket" })).toBeVisible();
+    await expect(watcher.getByRole("checkbox", { name: /1v1 Breaking/ })).toHaveCount(0);
+    await watcher.getByRole("button", { name: "Register as artist" }).click();
+    await expect(watcher.getByRole("checkbox", { name: /1v1 Breaking/ })).toBeVisible();
+    await expect(watcher.getByRole("button", { name: "Continue to payment" })).toBeVisible();
 
     // The audience name never reaches the public list of entries.
     const publicNames = await must(

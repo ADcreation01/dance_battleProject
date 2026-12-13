@@ -42,7 +42,7 @@ export function RegistrationRow({ registration }: { registration: Registration }
   const catalogue = useCatalogue();
   const described = describeRegistration(registration, catalogue);
   if (!described) return null;
-  const { event, category, past } = described;
+  const { event, categoryNames, past } = described;
   return (
     <Link
       href={registrationHref(registration)}
@@ -58,7 +58,7 @@ export function RegistrationRow({ registration }: { registration: Registration }
       <span className="min-w-0 flex-1">
         <span className="block font-semibold">{event.name}</span>
         <span className="text-muted block text-xs">
-          {category.name} · {formatDayMonth(event.startsAt)}
+          {categoryNames} · {formatDayMonth(event.startsAt)}
         </span>
         <span className="mt-1.5 block">
           {past ? (

@@ -61,12 +61,25 @@ export async function must<T>(
 
 /**
  * REG-1: the seeded dancer registers only with a turned-on, filled artist profile. `true` fills it
- * in (the name stays, other tests read it on the ticket); `false` puts the account back to a brand
- * new one with no artist profile.
+ * in (the name stays, other tests read it on the ticket); `"incomplete"` turns it on but leaves it
+ * empty; `false` puts the account back to a brand new one with no artist profile.
  */
-export async function setDancerArtistReady(ready: boolean) {
+export async function setDancerArtistReady(ready: boolean | "incomplete") {
   const db = admin();
-  if (ready) {
+  if (ready === "incomplete") {
+    // The artist profile is turned on but still empty: the register screen says what is missing.
+    const { error: roleError } = await db
+      .from("user_roles")
+      .upsert({ user_id: ids.dancerUser, role: "artist" }, { onConflict: "user_id,role" });
+    if (roleError) throw new Error(roleError.message);
+    await must(
+      db
+        .from("profiles")
+        .update({ handle: null, city: null, bio: null, styles: [] })
+        .eq("id", ids.dancerUser)
+        .select("id"),
+    );
+  } else if (ready) {
     const { error: roleError } = await db
       .from("user_roles")
       .upsert({ user_id: ids.dancerUser, role: "artist" }, { onConflict: "user_id,role" });
