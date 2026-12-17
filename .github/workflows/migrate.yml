@@ -44,7 +44,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
       - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
       # --remote matters: without it newer CLI versions target a local database.
       - name: Show what will run

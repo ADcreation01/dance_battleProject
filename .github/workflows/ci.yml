@@ -46,7 +46,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
       - run: supabase start
       - run: pnpm db:test
       # Fails if the committed types are out of date with the migrations.
@@ -69,7 +69,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - uses: supabase/setup-cli@v1
         with:
-          version: latest
+          version: 3.5.0
       - run: supabase start
       # The tests start the app themselves and read the local keys from `supabase status`.
       - run: pnpm test:e2e
