@@ -10,13 +10,13 @@ After `pnpm db:reset`, log in with `organizer@`, `approver@`, `gate@`, `judge@`,
 
 ## 0. Who is who
 
-| Role | How a person gets it |
-| --- | --- |
-| Audience (default) | Anyone who logs in or signs up. The name comes from the email until the person sets one on the Me tab. |
-| Organizer | An audience member applies at "Become an organizer"; the super admin approves. |
-| Super admin | Only battlekrew@gmail.com, set once in the database (see "First super admin" in docs/deploy.md). It holds no other role and sees only the admin panel. |
-| Judge, approver, gate, host, co-organizer | The organizer invites by email, or a judge enters the 6-digit event code. |
-| Artist | The super admin verifies an artist profile. |
+| Role                                      | How a person gets it                                                                                                                                   |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Audience (default)                        | Anyone who logs in or signs up. The name comes from the email until the person sets one on the Me tab.                                                 |
+| Organizer                                 | An audience member applies at "Become an organizer"; the super admin approves.                                                                         |
+| Super admin                               | Only battlekrew@gmail.com, set once in the database (see "First super admin" in docs/deploy.md). It holds no other role and sees only the admin panel. |
+| Judge, approver, gate, host, co-organizer | The organizer invites by email, or a judge enters the 6-digit event code.                                                                              |
+| Artist                                    | The super admin verifies an artist profile.                                                                                                            |
 
 The role pill at the top lists only the roles an account holds. A new account sees only "Audience".
 The "Phone view / Full view" button on a laptop switches between phone width and full width.
