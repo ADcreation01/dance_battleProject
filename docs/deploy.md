@@ -21,20 +21,25 @@ Nothing reaches a hosted database or Cloudflare except through GitHub. The workf
 
 ## 2. Database
 
-Migrations run on their own when a change to `supabase/migrations` lands on `main` (staging).
-Production: Actions > Migrate database > Run workflow > production, then approve.
+When CI passes on `main`, the workflow "Release to UAT" migrates the staging database, then deploys the
+site. Production is released with the workflow "Release to production" (by tag, with a backup and an
+approval). Both are described in [environments-and-releases.md](environments-and-releases.md).
 Staging starts empty: `supabase/seed.sql` is for local development only.
 
 ## 3. Cloudflare
 
-Workers & Pages > Create > connect the GitHub repository (Workers Builds).
+The site is deployed by the GitHub workflows (not by Cloudflare Workers Builds), so each environment
+can have its own build values and the production release can wait for an approval. In Cloudflare:
 
-- Build command: `pnpm build:cf`
-- Deploy command: `pnpm exec opennextjs-cloudflare deploy`
-- Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `APP_URL`, `SENTRY_DSN` (when Sentry is set up)
-- Secrets: `TICKET_SECRET` (32 or more random characters; never change it after tickets exist)
-
-`NEXT_PUBLIC_*` values are read while building, so set them as build variables too.
+- My Profile > API Tokens > create a token from the "Edit Cloudflare Workers" template. Add it with
+  your account id as the secrets `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` in each GitHub
+  environment.
+- In the GitHub environment add the variables `NEXT_PUBLIC_SUPABASE_URL`,
+  `NEXT_PUBLIC_SUPABASE_ANON_KEY` and `APP_URL`. `NEXT_PUBLIC_*` values are read while building.
+- Worker secret, set once from your own terminal: `pnpm exec wrangler secret put TICKET_SECRET`
+  (32 or more random characters; never change it after tickets exist). Add `--env production` for
+  the production Worker.
+- `SENTRY_DSN` is a Worker variable, added when Sentry is set up.
 
 ## 4. Login email (needed before anyone can log in)
 

@@ -10,7 +10,16 @@ const wrangler = join(dirname(require.resolve("wrangler/package.json")), "bin", 
 
 const run = spawnSync(
   process.execPath,
-  [wrangler, "versions", "upload", "--dry-run", "--outdir", ".wrangler/size-check"],
+  // Extra arguments are passed on, for example `--env production` to check that environment's config.
+  [
+    wrangler,
+    "versions",
+    "upload",
+    "--dry-run",
+    "--outdir",
+    ".wrangler/size-check",
+    ...process.argv.slice(2),
+  ],
   { encoding: "utf8" },
 );
 const output = `${run.stdout ?? ""}${run.stderr ?? ""}`;

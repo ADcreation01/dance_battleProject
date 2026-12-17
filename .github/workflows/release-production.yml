@@ -1,0 +1,172 @@
+# Releases a tagged, UAT-approved version to PRODUCTION. Started by hand: Actions > Release to
+# production > Run workflow > type the tag (for example v1.0.0).
+#
+# Order (the database first, the site second, never the other way round):
+#   plan (no secrets)  checks the tag and shows the approver what changes
+#   --- the `production` environment's required reviewer approves here ---
+#   release            1. backup  2. show pending migrations  3. migrate  4. build  5. deploy  6. health check
+#
+# Needs in Settings > Environments > production (with a required reviewer):
+#   secrets   SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, BACKUP_PASSPHRASE,
+#             CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   variables SUPABASE_PROJECT_REF, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, APP_URL
+# The Worker's own secrets (TICKET_SECRET, SUPABASE_SERVICE_ROLE_KEY) live in Cloudflare, set once
+# with `wrangler secret put <name> --env production`. This workflow never reads or changes them.
+# Rolling back the site: Cloudflare > Workers > battlekrew-prod > Deployments. See docs/environments-and-releases.md.
+name: Release to production
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The tag to release, for example v1.0.0 (it must be on main and have green CI)
+        type: string
+        required: true
+
+concurrency:
+  group: release-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  plan:
+    name: Check the tag and show the plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      sha: ${{ steps.tag.outputs.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Check the tag
+        id: tag
+        env:
+          TAG: ${{ inputs.tag }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if ! printf '%s' "$TAG" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::'$TAG' is not a version tag like v1.0.0."; exit 1
+          fi
+          git fetch --tags --force origin
+          if ! git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
+            echo "::error::Tag $TAG does not exist. Create it on the commit that passed UAT first."; exit 1
+          fi
+          sha="$(git rev-list -n 1 "$TAG")"
+          git fetch origin main
+          if ! git merge-base --is-ancestor "$sha" origin/main; then
+            echo "::error::$TAG ($sha) is not on main. Only commits that went through a pull request and CI can be released."; exit 1
+          fi
+          passed="$(gh run list --workflow ci.yml --commit "$sha" --status success --json databaseId --jq 'length')"
+          if [ "$passed" -lt 1 ]; then
+            echo "::error::CI has not passed for $sha. Fix CI or tag a commit that passed."; exit 1
+          fi
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Show the plan for the approver
+        env:
+          TAG: ${{ inputs.tag }}
+          SHA: ${{ steps.tag.outputs.sha }}
+        run: |
+          prev="$(git describe --tags --abbrev=0 --match 'v[0-9]*' "$SHA^" 2>/dev/null || true)"
+          {
+            echo "## Release $TAG to PRODUCTION"
+            echo
+            echo "- Commit: \`$SHA\`"
+            echo "- Previous release: \`${prev:-none, this is the first}\`"
+            echo
+            echo "### Database migrations in this release"
+            if [ -n "$prev" ]; then files="$(git diff --name-only "$prev" "$SHA" -- supabase/migrations)"; else files="$(git ls-tree -r --name-only "$SHA" supabase/migrations)"; fi
+            if [ -n "$files" ]; then echo "$files" | sed 's/^/- /'; else echo "None. Only the site changes."; fi
+            echo
+            echo "### Commits"
+            if [ -n "$prev" ]; then git log --oneline "$prev..$SHA" | sed 's/^/- /'; else git log --oneline -20 "$SHA" | sed 's/^/- /'; fi
+            echo
+            echo "Approving takes a backup first, then migrates the database, then deploys the site."
+            echo "Only approve a version the product owner signed off on UAT."
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  release:
+    name: Back up, migrate and deploy production
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Written into the site when it is built, so they must be production's values.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_GOOGLE_LOGIN: ${{ vars.NEXT_PUBLIC_GOOGLE_LOGIN }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Stop early if a setting is missing
+        run: |
+          missing=""
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_DB_PASSWORD BACKUP_PASSPHRASE CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY APP_URL; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Not set in the production environment:$missing. Nothing was changed."; exit 1
+          fi
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.plan.outputs.sha }}
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+
+      # 1. Backup. If this fails nothing else runs. Dumps hold personal data: encrypted, private, 30 days.
+      - name: Back up production
+        run: |
+          set -euo pipefail
+          mkdir -p backup
+          supabase db dump --remote -f backup/schema.sql
+          supabase db dump --remote --data-only -f backup/data.sql
+          supabase db dump --remote --data-only --schema auth -f backup/auth-data.sql
+          tar -czf - -C backup . | gpg --batch --yes --pinentry-mode loopback --passphrase "$BACKUP_PASSPHRASE" \
+            --symmetric --cipher-algo AES256 -o "prerelease-${{ inputs.tag }}.tar.gz.gpg"
+          rm -rf backup
+      - uses: actions/upload-artifact@v4
+        with:
+          name: prerelease-backup-${{ inputs.tag }}
+          path: prerelease-${{ inputs.tag }}.tar.gz.gpg
+          retention-days: 30
+          if-no-files-found: error
+
+      # 2 and 3. The database.
+      - name: Show what will run
+        run: supabase db push --remote --dry-run
+      - name: Apply the migrations
+        run: supabase db push --remote --yes
+
+      # 4 to 6. The site.
+      - run: pnpm build:cf
+      - run: pnpm check:size --env production
+      - name: Deploy the production Worker
+        run: pnpm exec opennextjs-cloudflare deploy --env production
+      - name: Check /api/health
+        run: curl --fail --silent --show-error --retry 6 --retry-delay 10 --retry-all-errors "$APP_URL/api/health"
+      - name: Summary
+        run: |
+          {
+            echo "## Released ${{ inputs.tag }} to production"
+            echo "- Commit: \`${{ needs.plan.outputs.sha }}\`"
+            echo "- The health check passed."
+            echo "- Next: smoke test with a test event, then delete it."
+            echo "- If the site is broken: Cloudflare > Workers > battlekrew-prod > Deployments > roll back. Fix the database with a new migration, never by hand."
+          } >> "$GITHUB_STEP_SUMMARY"

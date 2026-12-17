@@ -1,12 +1,22 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
+  // The top level is UAT (the Worker that already exists). Production is the `production`
+  // environment below and is deployed with `--env production`, only by the release workflow.
   "name": "battlekrew",
   "main": "custom-worker.js",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
   "observability": { "enabled": true },
-  // Public, not a secret. This is the staging address; change it when the domain is bought.
-  // TICKET_SECRET is a secret and is set with `wrangler secret put`, never written here.
+  // Public, not a secret. This is the UAT address; change it when the domain is bought.
+  // Secrets (TICKET_SECRET, SUPABASE_SERVICE_ROLE_KEY) are set with `wrangler secret put`, never written here.
   "vars": { "APP_URL": "https://battlekrew.battlekrew.workers.dev" },
+
+  "env": {
+    "production": {
+      // A separate Worker with its own secrets. `vars` are not inherited, so APP_URL is repeated.
+      "name": "battlekrew-prod",
+      "vars": { "APP_URL": "https://battlekrew-prod.battlekrew.workers.dev" },
+    },
+  },
 }

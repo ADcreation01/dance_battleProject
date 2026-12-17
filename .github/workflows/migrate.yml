@@ -1,9 +1,9 @@
-# Applies the migrations in supabase/migrations to a hosted Supabase project. This is the only way
-# migrations reach staging or production (see CLAUDE.md).
+# Applies the migrations in supabase/migrations to a hosted Supabase project by hand. Migrations reach
+# hosted databases only through GitHub (see CLAUDE.md).
 #
-# - A change to the migrations that lands on main goes to STAGING by itself.
-# - PRODUCTION runs only when someone starts it by hand, picks "production", and the `production`
-#   environment's required reviewer approves. Set that reviewer in GitHub: Settings > Environments.
+# - UAT is migrated automatically, after CI passes, by "Release to UAT". Use this only to re-run it.
+# - PRODUCTION is released by "Release to production", which takes a backup first. Use this for
+#   production only in an emergency; the `production` environment's required reviewer still approves.
 #
 # Each environment needs this secret and variable (Settings > Environments > <name>):
 #   secret   SUPABASE_ACCESS_TOKEN   a personal access token from the Supabase dashboard
@@ -12,10 +12,6 @@
 name: Migrate database
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - "supabase/migrations/**"
   workflow_dispatch:
     inputs:
       target:

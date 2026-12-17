@@ -1,6 +1,6 @@
 # Environments and releases: UAT, production and how every change reaches them
 
-Status: proposal for the product owner's approval, 2026-12-17. Go-live is 2026-12-26.
+Status: approved by the product owner, 2026-12-17. The repository side is built; the owner's account steps (section 9) are open. Go-live is 2026-12-26.
 Until now only staging was set up (`docs/deploy.md`). This document is the full plan: three
 environments, one route a change takes, database rules for after go-live, and a dated schedule.
 "UAT" and "staging" are the same environment; from now on we call it **UAT**.
@@ -10,16 +10,20 @@ GitHub or Supabase dashboards). They must be confirmed before we rely on them.
 
 ## 1. The three environments
 
-|                                    | Local                                | UAT                                                                        | Production                                                    |
-| ---------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- | ------------------------------------------------------------- |
-| Who uses it                        | Developers                           | Product owner, client, testers                                             | Real organizers, dancers and judges                           |
-| Database                           | Supabase in Docker (`pnpm db:start`) | Supabase project 1 (exists: ref `vdihogkepmfxrdbvpnjd`)                    | Supabase project 2 (**to create**)                            |
-| Website                            | `pnpm dev`                           | Cloudflare Worker `battlekrew-uat` (**rename or add**)                     | Cloudflare Worker `battlekrew`                                |
-| Address now                        | `localhost:3000`                     | `battlekrew-uat.<account>.workers.dev`                                     | `battlekrew.<account>.workers.dev`                            |
-| Address after the domain is bought |                                      | `uat.<domain>`                                                             | `app.<domain>` (or the bare domain)                           |
-| Data                               | `supabase/seed.sql`                  | Test events and test accounts. Testers use real inboxes. Never real money. | Real data only. The seed never runs here.                     |
-| How code gets there                | You run it                           | Automatic when a pull request is merged to `main`                          | By hand, from a tag, after UAT sign-off and an approval click |
-| How database changes get there     | `pnpm db:reset`                      | Automatic with the merge                                                   | By hand, after a backup, with an approval click               |
+|                                    | Local                                | UAT                                                                        | Production                                                  |
+| ---------------------------------- | ------------------------------------ | -------------------------------------------------------------------------- | ----------------------------------------------------------- |
+| Who uses it                        | Developers                           | Product owner, client, testers                                             | Real organizers, dancers and judges                         |
+| Database                           | Supabase in Docker (`pnpm db:start`) | Supabase project 1 (exists: ref `vdihogkepmfxrdbvpnjd`)                    | Supabase project 2 (**to create**)                          |
+| Website                            | `pnpm dev`                           | Cloudflare Worker `battlekrew` (exists; kept as it is, see below)          | Cloudflare Worker `battlekrew-prod` (**to create**)         |
+| Address now                        | `localhost:3000`                     | `battlekrew.battlekrew.workers.dev`                                        | `battlekrew-prod.battlekrew.workers.dev`                    |
+| Address after the domain is bought |                                      | `uat.<domain>`                                                             | `app.<domain>` (or the bare domain)                         |
+| Data                               | `supabase/seed.sql`                  | Test events and test accounts. Testers use real inboxes. Never real money. | Real data only. The seed never runs here.                   |
+| How code gets there                | You run it                           | Automatic after CI passes on `main` (workflow "Release to UAT")            | From a tag, after UAT sign-off and an approval click        |
+| How database changes get there     | `pnpm db:reset`                      | Automatic, before the site, in the same workflow                           | In the production workflow, after a backup and the approval |
+
+The UAT Worker keeps its current name. Renaming a Worker changes its address and drops its secrets
+(including `TICKET_SECRET`), which gains nothing, so production is the new Worker. Both live in one
+`wrangler.jsonc`: the top level is UAT, `env.production` is production (`--env production`).
 
 Free-plan note: Supabase Free allows 2 active projects. UAT and production use both, so there is
 no spare project. Local development uses Docker, which is free. If we ever need a third place
@@ -38,15 +42,20 @@ no spare project. Local development uses Docker, which is free. If we ever need 
 2. **Pull request.** CI must be green: typecheck, lint, unit tests, SQL/RLS tests, browser tests,
    Worker size under 3 MiB, generated types up to date. The PR lists the requirement IDs and how
    it was tested on a phone.
-3. **Merge to `main` = release to UAT.** The migrate workflow runs first, then the UAT site is
-   built and deployed. Order matters: database first, site second.
+3. **Merge to `main` = release to UAT.** When CI has passed for the merged commit, the workflow
+   "Release to UAT" runs: it migrates the UAT database, then builds and deploys the UAT site, then
+   checks `/api/health`. Order matters: database first, site second. A commit that is no longer the
+   tip of `main`, or whose CI failed, is not released.
 4. **UAT test.** Use the checklist in section 7. The product owner replies "approved" on the
    release (a GitHub issue or the pull request). No approval, no production.
 5. **Tag** the tested commit `v1.N.0` (hotfixes `v1.N.1`).
-6. **Promote to production**, one workflow, in this order: take a backup, show the pending
-   migrations, wait for the approver's click, migrate production, build and deploy the production
-   site, run the health check. Then repeat the smoke test on production with a test event and
-   delete it.
+6. **Promote to production:** Actions > "Release to production" > Run workflow > type the tag. The
+   first job checks the tag (it is a `vN.N.N` tag, on `main`, with green CI) and shows the approver
+   the commit, the previous release, the migration files and the commit list. The approver clicks
+   Approve (GitHub Environment `production`). Then, in this order: take an encrypted backup (if it
+   fails nothing else runs), show the pending migrations, migrate production, build and deploy the
+   production site, run the health check. Then repeat the smoke test on production with a test
+   event and delete it.
 7. **If it goes wrong:** roll the site back (section 4). Fix the database forward with a new
    migration. Never edit an applied migration.
 
@@ -81,7 +90,12 @@ serves the old site (UAT and production both). So:
   and deleted after 30 days. The payment-proof images (Storage) are not in the dump; they are kept
   for 90 days after the event by design.
 - **Restore drill before go-live:** restore a dump into a scratch local database and check that
-  the app opens. A backup nobody has restored is not a backup.
+  the app opens. A backup nobody has restored is not a backup. Steps: download the artifact from
+  the workflow run (Actions > the run > Artifacts; it is a `.tar.gz.gpg` file), then on a private
+  computer decrypt it with `gpg -d <file> | tar -xz` (it asks for `BACKUP_PASSPHRASE`), start a
+  scratch local database (`pnpm db:start`), load `schema.sql`, `auth-data.sql` and `data.sql` with
+  `psql` in that order, and open the app against it. Write down any step that needed fixing here.
+  Delete the plain files afterwards; they hold phone numbers and payment details.
 
 ## 4. Rolling back
 
@@ -97,17 +111,21 @@ A site rollback is only safe because migrations are backward compatible (section
 
 None of these may be shared between UAT and production. Secrets are never committed.
 
-| Setting                                                                 | Where it is set                                | Notes                                                                                                |
-| ----------------------------------------------------------------------- | ---------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`             | Cloudflare build variables of each Worker      | Build time. Two different projects.                                                                  |
-| `SUPABASE_SERVICE_ROLE_KEY`                                             | Cloudflare secret of each Worker               | Server only                                                                                          |
-| `TICKET_SECRET`                                                         | Cloudflare secret of each Worker               | A different value in each. **Never change it once tickets exist**, or every issued QR stops working. |
-| `APP_URL`                                                               | Worker variable                                | The address of that environment                                                                      |
-| Login email (SMTP, templates, Site URL, redirect URLs)                  | Supabase dashboard of each project             | Real domain needed for production email                                                              |
-| Google login redirect                                                   | Google Cloud console + Supabase                | One redirect address per environment                                                                 |
-| `SENTRY_DSN`                                                            | Worker variable                                | Two Sentry projects so UAT noise never hides production errors                                       |
-| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | GitHub Environments `staging` and `production` | `production` has a required reviewer                                                                 |
-| Keep-alive address                                                      | GitHub repository variables                    | One for UAT and one for production (the workflow pings only one today)                               |
+| Setting                                                                 | Where it is set                                          | Notes                                                                                                |
+| ----------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`             | Cloudflare build variables of each Worker                | Build time. Two different projects.                                                                  |
+| `SUPABASE_SERVICE_ROLE_KEY`                                             | Cloudflare secret of each Worker                         | Server only                                                                                          |
+| `TICKET_SECRET`                                                         | Cloudflare secret of each Worker                         | A different value in each. **Never change it once tickets exist**, or every issued QR stops working. |
+| `APP_URL`                                                               | Worker variable                                          | The address of that environment                                                                      |
+| Login email (SMTP, templates, Site URL, redirect URLs)                  | Supabase dashboard of each project                       | Real domain needed for production email                                                              |
+| Google login redirect                                                   | Google Cloud console + Supabase                          | One redirect address per environment                                                                 |
+| `SENTRY_DSN`                                                            | Worker variable                                          | Two Sentry projects so UAT noise never hides production errors                                       |
+| `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `SUPABASE_PROJECT_REF` | GitHub Environments `staging` and `production`           | `production` has a required reviewer. A token is limited to one Supabase project.                    |
+| `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`                         | GitHub Environments `staging` and `production`           | The token may only edit Workers. In `production` it can be used only after the approval.             |
+| `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `APP_URL`  | GitHub Environment variables (not secrets)               | What the workflow builds the site with. `APP_URL` must equal `vars.APP_URL` in `wrangler.jsonc`.     |
+| `BACKUP_PASSPHRASE`                                                     | GitHub Environments `production` and `production-backup` | Encrypts every dump. Keep a copy in the password manager; without it a backup cannot be opened.      |
+| Backup environment `production-backup`                                  | GitHub Environment, no required reviewer                 | Nightly job only. Its own token (limited to the production project), password, ref and passphrase.   |
+| Keep-alive addresses                                                    | GitHub repository variables                              | `APP_URL` (UAT) and `PRODUCTION_APP_URL`. The workflow pings both daily.                             |
 
 ## 6. Who does what
 
@@ -138,18 +156,18 @@ The existing `release-check` skill, written out. Run on a real phone and on a la
 
 ## 8. Schedule to go-live
 
-| When           | What                                                                                                                                | Who            |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------- |
-| Dec 17 (today) | This plan. Ticket window and Start event built and tested locally.                                                                  | Claude         |
-| Dec 18         | Create the production Supabase project and the second Worker (steps in section 9). Rename the UAT Worker.                           | Product owner  |
-| Dec 18         | Repository side: `wrangler` settings for two Workers, promote workflow, backup workflow, keep-alive for both.                       | Claude         |
-| Dec 19         | **First real release through the route:** the ticket-window release goes merge, then UAT. Roll it back once on purpose to rehearse. | Both           |
-| Dec 20 to 21   | Client tests on UAT: the "event today" flow (section 7). Fix list.                                                                  | Client, Claude |
-| Dec 22 to 24   | Dry run from the PRD launch acceptance test on UAT.                                                                                 | Both           |
-| Dec 23         | Production rehearsal: empty production, deploy, smoke test, delete the test event. Restore drill.                                   | Both           |
-| Dec 24         | Final UAT sign-off. Tag `v1.0.0`.                                                                                                   | Product owner  |
-| Dec 25         | Code freeze. Hotfixes only.                                                                                                         |                |
-| Dec 26         | Promote `v1.0.0` to production, smoke test, go live. Event-day freeze.                                                              | Both           |
+| When           | What                                                                                                                                                                                         | Who            |
+| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------- |
+| Dec 17 (today) | This plan. Ticket window and Start event built and tested locally.                                                                                                                           | Claude         |
+| Dec 18         | Do steps 1 to 4 and 6 of section 9 (production Supabase project, tokens, GitHub environments, Cloudflare token, login email).                                                                | Product owner  |
+| Dec 17         | Repository side built: two-Worker `wrangler`, UAT and production release workflows, nightly backup, keep-alive for both.                                                                     | Claude         |
+| Dec 19         | Migrate the empty production database through the production workflow (harmless, finds problems early). Roll the site back once on purpose. Then set the Worker secrets (section 9, step 5). | Both           |
+| Dec 20 to 21   | Client tests on UAT: the "event today" flow (section 7). Fix list.                                                                                                                           | Client, Claude |
+| Dec 22 to 24   | Dry run from the PRD launch acceptance test on UAT.                                                                                                                                          | Both           |
+| Dec 23         | Production rehearsal: empty production, deploy, smoke test, delete the test event. Restore drill.                                                                                            | Both           |
+| Dec 24         | Final UAT sign-off. Tag `v1.0.0`.                                                                                                                                                            | Product owner  |
+| Dec 25         | Code freeze. Hotfixes only.                                                                                                                                                                  |                |
+| Dec 26         | Promote `v1.0.0` to production, smoke test, go live. Event-day freeze.                                                                                                                       | Both           |
 
 This is tight. The two things that can slip are the domain (needed for production email) and the
 client's availability on Dec 20 to 21. If the domain is not bought by Dec 22, production runs on
@@ -158,27 +176,55 @@ that are too low for a real event. That is a launch risk, not a detail.
 
 ## 9. What has to be set up by hand (accounts only the owner can open)
 
-1. **Supabase:** create project 2 for production (same region as UAT). Save its database password
-   in a password manager. Copy its project ref, URL and keys.
-2. **Cloudflare:** create the second Worker. Connect GitHub. UAT Worker builds from `main`;
-   production Worker builds from the branch `production` **(verify that Workers Builds lets each
-   Worker have its own branch and its own build variables)**.
-3. **GitHub:** Environments `staging` and `production` each with the three Supabase values.
-   `production` requires your approval. Branch protection on `main`: pull request and green CI
-   before merge.
-4. **Supabase login email:** repeat the SMTP and email template setup from `docs/deploy.md`
-   section 4 on project 2.
-5. **Cloudflare secrets:** `TICKET_SECRET` and `SUPABASE_SERVICE_ROLE_KEY` on each Worker, with
-   different values.
+Do these in order. Each secret goes straight into GitHub or Cloudflare; never paste one in chat.
 
-## 10. What I will build in the repository once you approve
+1. **Supabase:** create project 2 for production, same region as UAT. Save its database password in
+   a password manager. Note the project ref (the code in the project URL) and, under Project
+   Settings > API, the URL and the **anon** key (public). Never copy the service role key anywhere
+   but the Worker secret in step 5.
+2. **Supabase tokens:** two new access tokens, each limited to the production project only:
+   one for releases (`github-actions-production`) and one for the nightly backup
+   (`github-actions-backup`, database read access only if the page offers it).
+3. **GitHub, Settings > Environments:**
+   - `production`: required reviewer = you. Secrets `SUPABASE_ACCESS_TOKEN` (release token),
+     `SUPABASE_DB_PASSWORD`, `BACKUP_PASSPHRASE` (a long random phrase, also saved in the password
+     manager), `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. Variables `SUPABASE_PROJECT_REF`,
+     `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `APP_URL`
+     (`https://battlekrew-prod.battlekrew.workers.dev` until the domain is bought).
+   - `production-backup`: **no** required reviewer. Secrets `SUPABASE_ACCESS_TOKEN` (backup token),
+     `SUPABASE_DB_PASSWORD`, `BACKUP_PASSPHRASE` (the same phrase). Variable `SUPABASE_PROJECT_REF`.
+   - `staging` (exists): add secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` and variables
+     `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `APP_URL`
+     (`https://battlekrew.battlekrew.workers.dev`), the UAT values.
+   - Settings > Secrets and variables > Actions > Variables: add `PRODUCTION_APP_URL` (the same
+     address as production `APP_URL`).
+   - Settings > Branches: a rule for `main` that requires a pull request and the CI checks.
+4. **Cloudflare:** My Profile > API Tokens > create a token from the "Edit Cloudflare Workers"
+   template. The account id is on the Workers overview page. The production Worker is created by
+   its first deploy; do not create it by hand.
+5. **Cloudflare Worker secrets, once, after the first production deploy:** from your own terminal,
+   `pnpm exec wrangler secret put TICKET_SECRET --env production` (32+ random characters, different
+   from UAT; never change it after tickets exist) and the same for `SUPABASE_SERVICE_ROLE_KEY` if the
+   app uses it.
+6. **Supabase login email on project 2:** repeat the SMTP and email template setup from
+   `docs/deploy.md` section 4. Set the Site URL and redirect URL to the production address.
+7. **First super admin:** after the first release, the SQL in `docs/deploy.md` section 5, in the
+   production SQL editor.
 
-- `wrangler.jsonc` with two Workers (`battlekrew-uat`, `battlekrew`) and their own `APP_URL`
-  **(verify the exact deploy command with `opennextjs-cloudflare` on UAT first)**.
-- Workflow "Release to production": backup, dry-run, approval, migrate, deploy, health check.
-- Workflow "Nightly backup" with encrypted dumps and 30-day cleanup.
-- Keep-alive for both environments.
-- `docs/deploy.md` updated to point here; the `release-check` skill updated with section 7.
+## 10. What is built in the repository
+
+| File                                       | What it does                                                                                            |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| `wrangler.jsonc`                           | Two Workers: top level = UAT `battlekrew`; `env.production` = `battlekrew-prod` with its own `APP_URL`. |
+| `.github/workflows/release-uat.yml`        | After CI passes on `main`: migrate UAT, then build, deploy and health-check the UAT site.               |
+| `.github/workflows/release-production.yml` | By tag, with approval: check tag, backup, migrate, build, deploy, health check.                         |
+| `.github/workflows/nightly-backup.yml`     | Nightly encrypted production dump, kept 30 days. Skips with a warning until its environment exists.     |
+| `.github/workflows/keep-alive.yml`         | Daily `/api/health` for UAT and production.                                                             |
+| `.github/workflows/migrate.yml`            | Manual re-run of a migration for UAT, or an emergency one for production. No longer runs on push.       |
+| `scripts/check-bundle-size.mjs`            | Also takes `--env production`, so the release checks the production configuration.                      |
+
+Until the Cloudflare secrets exist in `staging`, "Release to UAT" still migrates the database but
+skips the site with a warning, so the site is then deployed by hand as before.
 
 ## 11. Decisions I need from you
 

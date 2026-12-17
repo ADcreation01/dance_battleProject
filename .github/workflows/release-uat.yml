@@ -1,0 +1,134 @@
+# Every change that lands on main goes to UAT (the `staging` GitHub environment) by itself, but only
+# after CI has passed for that exact commit. The order matters and is fixed here:
+#   1. the UAT database is migrated, 2. the UAT site is built and deployed, 3. /api/health is checked.
+# The site is never deployed before its migration (the new site code may read new columns).
+#
+# Needs in Settings > Environments > staging:
+#   secrets   SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD, CLOUDFLARE_API_TOKEN, CLOUDFLARE_ACCOUNT_ID
+#   variables SUPABASE_PROJECT_REF, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_ANON_KEY, APP_URL
+# Until the two Cloudflare secrets exist the site step is skipped with a warning; the database still migrates.
+# Production is released by the separate "Release to production" workflow, never from here.
+name: Release to UAT
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-uat
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Is this the newest green commit on main?
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      sha: ${{ steps.pick.outputs.sha }}
+      go: ${{ steps.pick.outputs.go }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          CI_RESULT: ${{ github.event.workflow_run.conclusion }}
+          CI_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          tip="$(git rev-parse HEAD)"
+          if [ "$EVENT" = "workflow_dispatch" ]; then
+            echo "sha=$tip" >> "$GITHUB_OUTPUT"; echo "go=true" >> "$GITHUB_OUTPUT"
+            echo "Manual run: releasing the tip of main ($tip)."
+          elif [ "$CI_RESULT" != "success" ]; then
+            echo "sha=$CI_SHA" >> "$GITHUB_OUTPUT"; echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "CI did not pass for $CI_SHA, so nothing is released."
+          elif [ "$CI_SHA" != "$tip" ]; then
+            # A newer commit exists; its own CI run will release it. Never deploy an older one over it.
+            echo "sha=$CI_SHA" >> "$GITHUB_OUTPUT"; echo "go=false" >> "$GITHUB_OUTPUT"
+            echo "$CI_SHA is not the tip of main any more ($tip). The newer commit will release itself."
+          else
+            echo "sha=$CI_SHA" >> "$GITHUB_OUTPUT"; echo "go=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  migrate:
+    name: Migrate the UAT database
+    needs: check
+    if: needs.check.outputs.go == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 3.5.0
+      - run: supabase link --project-ref "${{ vars.SUPABASE_PROJECT_REF }}"
+      # With nothing pending both commands finish at once and change nothing.
+      - name: Show what will run
+        run: supabase db push --remote --dry-run
+      - name: Apply the migrations
+        run: supabase db push --remote --yes
+
+  deploy:
+    name: Build and deploy the UAT site
+    needs: [check, migrate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: staging
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      # Written into the site when it is built, so they must be UAT's values.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_GOOGLE_LOGIN: ${{ vars.NEXT_PUBLIC_GOOGLE_LOGIN }}
+      APP_URL: ${{ vars.APP_URL }}
+    steps:
+      - name: Check the settings
+        id: ready
+        run: |
+          missing=""
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY APP_URL; do
+            [ -z "${!name}" ] && missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::warning::Not set in the staging environment:$missing. The UAT database was migrated but the site was NOT deployed."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+      - uses: pnpm/action-setup@v4
+        if: steps.ready.outputs.ready == 'true'
+      - uses: actions/setup-node@v4
+        if: steps.ready.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        if: steps.ready.outputs.ready == 'true'
+      - run: pnpm build:cf
+        if: steps.ready.outputs.ready == 'true'
+      - run: pnpm check:size
+        if: steps.ready.outputs.ready == 'true'
+      - name: Deploy the Worker
+        if: steps.ready.outputs.ready == 'true'
+        run: pnpm exec opennextjs-cloudflare deploy
+      - name: Check /api/health
+        if: steps.ready.outputs.ready == 'true'
+        run: curl --fail --silent --show-error --retry 6 --retry-delay 10 --retry-all-errors "$APP_URL/api/health"

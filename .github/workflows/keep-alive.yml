@@ -1,7 +1,8 @@
-# The free Supabase plan pauses a project after a week with no activity. This asks the app's health
-# route once a day; the route runs one database query. Set the repository variable APP_URL
-# (Settings > Secrets and variables > Actions > Variables), for example
-# https://battlekrew.<account>.workers.dev, with no trailing slash.
+# The free Supabase plan pauses a project after a week with no activity. This asks each app's health
+# route once a day; the route runs one database query. Set these repository variables
+# (Settings > Secrets and variables > Actions > Variables), with no trailing slash:
+#   APP_URL             the UAT address, for example https://battlekrew.<account>.workers.dev
+#   PRODUCTION_APP_URL  the production address (skipped with a warning until it is set)
 name: Keep alive
 
 on:
@@ -13,20 +14,32 @@ permissions:
   contents: read
 
 jobs:
-  ping:
-    name: Ask /api/health
+  ping-uat:
+    name: Ask UAT /api/health
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Check the variable is set
+      - name: Ping
         env:
           APP_URL: ${{ vars.APP_URL }}
         run: |
           if [ -z "$APP_URL" ]; then
-            echo "Set the APP_URL variable to the app's address first." >&2
+            echo "Set the APP_URL variable to the UAT address first." >&2
             exit 1
           fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 "$APP_URL/api/health"
+
+  ping-production:
+    name: Ask production /api/health
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
       - name: Ping
         env:
-          APP_URL: ${{ vars.APP_URL }}
-        run: curl --fail --silent --show-error --retry 3 --retry-delay 10 "$APP_URL/api/health"
+          URL: ${{ vars.PRODUCTION_APP_URL }}
+        run: |
+          if [ -z "$URL" ]; then
+            echo "::warning::PRODUCTION_APP_URL is not set, so production was not pinged."
+            exit 0
+          fi
+          curl --fail --silent --show-error --retry 3 --retry-delay 10 "$URL/api/health"
