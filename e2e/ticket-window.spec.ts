@@ -113,7 +113,7 @@ test("EVT-3 event today: tickets open for 30 minutes, the organizer starts and e
     await expect(organizer.getByLabel("Tickets close")).toBeVisible();
 
     // Nothing filled in: each time says what to do.
-    await organizer.getByRole("button", { name: "Next" }).click();
+    await organizer.getByRole("button", { name: "Next", exact: true }).click();
     await expect(organizer.getByText("Choose the event date.")).toBeVisible();
     await expect(organizer.getByText("Choose when the event ends.")).toBeVisible();
     await expect(organizer.getByText("Choose when tickets open.")).toBeVisible();
@@ -125,14 +125,14 @@ test("EVT-3 event today: tickets open for 30 minutes, the organizer starts and e
     await organizer.getByLabel("Event ends").fill(ist(240));
     await organizer.getByLabel("Tickets open").fill(ist(-1));
     await organizer.getByLabel("Tickets close").fill(ist(300));
-    await organizer.getByRole("button", { name: "Next" }).click();
+    await organizer.getByRole("button", { name: "Next", exact: true }).click();
     await expect(organizer.getByText("Tickets must close before the event ends.")).toBeVisible();
     await organizer.getByLabel("Tickets close").fill(ist(30));
     await organizer.screenshot({ path: testInfo.outputPath("wizard-step1.png"), fullPage: true });
-    await organizer.getByRole("button", { name: "Next" }).click();
+    await organizer.getByRole("button", { name: "Next", exact: true }).click();
     await expect(organizer.getByText(/STEP 2/i).first()).toBeVisible();
     for (const step of ["Format", "Judges", "Publish"]) {
-      await organizer.getByRole("button", { name: "Next" }).click();
+      await organizer.getByRole("button", { name: "Next", exact: true }).click();
       await expect(organizer.getByText(new RegExp(`STEP \\d: ${step}`, "i")).first()).toBeVisible();
     }
     await expect(organizer.getByText("Everything needed is here. You can publish.")).toBeVisible();

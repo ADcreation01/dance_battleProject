@@ -48,7 +48,7 @@ test("EVT-1 the venue is searched, pinned on the map and saved; the step needs t
     await page.getByLabel("City").fill("Bengaluru");
 
     // Typed venue and city are not enough: the pin is required.
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(
       page.getByText("Pick the venue on the map", { exact: false }).first(),
     ).toBeVisible();
@@ -70,7 +70,7 @@ test("EVT-1 the venue is searched, pinned on the map and saved; the step needs t
     );
     await page.screenshot({ path: testInfo.outputPath("picked.png"), fullPage: true });
 
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect
       .poll(async () => (await admin().from("events").select("id").eq("title", TITLE)).data?.length)
       .toBe(1);

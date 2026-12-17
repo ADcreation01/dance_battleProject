@@ -126,12 +126,12 @@ test("EVT-1 the organizer lists a judge with details and the event page shows th
 
     // A handle with a space cannot be a handle: Next is held back and the field says why.
     await lineup.getByLabel("Facebook").fill("mira kapoor");
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(lineup.getByText("Enter the handle, like @name.")).toBeVisible();
     await page.screenshot({ path: testInfo.outputPath("judge-form.png"), fullPage: true });
     await lineup.getByLabel("Facebook").fill("");
 
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText(/STEP 5: Publish/i).first()).toBeVisible();
     // Still short by two judges on the last step, and publishing is not held back.
     await expect(

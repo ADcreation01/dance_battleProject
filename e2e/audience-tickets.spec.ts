@@ -237,21 +237,21 @@ test("EVT-1 the organizer sets the audience price and places, and publishing sav
     await expect(panel.getByLabel("Ticket price (₹)")).toHaveCount(0);
     await panel.getByRole("checkbox", { name: /Sell audience tickets/ }).check();
     await panel.getByLabel("Audience places").fill("0");
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(panel.getByRole("alert")).toContainText("Allow at least 1 audience place.");
 
     await panel.getByLabel("Ticket price (₹)").fill("250");
     await panel.getByLabel("Audience places").fill("120");
     await page.screenshot({ path: testInfo.outputPath("audience-panel.png"), fullPage: true });
     // Steps 2, 3 and 4 then the last step.
-    await page.getByRole("button", { name: "Next" }).click();
+    await page.getByRole("button", { name: "Next", exact: true }).click();
     await expect(page.getByText(/STEP 3: Format/i).first()).toBeVisible();
     await expect(page.getByText("What dancers will read")).toBeVisible();
     await page.getByLabel("Your own explanation (optional)").fill("Bring your own music.");
     await page.getByLabel("1st place").fill("₹10,000");
     await page.getByLabel("3rd place").fill("Trophy");
     for (const step of ["Judges", "Publish"]) {
-      await page.getByRole("button", { name: "Next" }).click();
+      await page.getByRole("button", { name: "Next", exact: true }).click();
       await expect(page.getByText(new RegExp(`STEP \\d: ${step}`, "i")).first()).toBeVisible();
     }
     await expect(page.getByText("Audience ticket").first()).toBeVisible();
