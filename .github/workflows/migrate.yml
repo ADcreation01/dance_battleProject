@@ -49,5 +49,7 @@ jobs:
       # --remote matters: without it newer CLI versions target a local database.
       - name: Show what will run
         run: supabase db push --remote --dry-run
+      # --yes: the CLI asks for confirmation and this job has no terminal. The target is still
+      # fixed by the environment's SUPABASE_PROJECT_REF, and the dry run above lists what runs.
       - name: Apply the migrations
-        run: supabase db push --remote
+        run: supabase db push --remote --yes
