@@ -7,6 +7,9 @@ const draft = (over: Partial<EventDraft> = {}): EventDraft => ({
   ...emptyDraft(),
   title: "Winter Clash",
   date: "2026-12-26",
+  endsAt: "2026-12-26T20:00",
+  salesOpenAt: "2026-12-10T09:00",
+  salesCloseAt: "2026-12-26T14:00",
   venue: "Koramangala Indoor Stadium",
   venueLat: 12.9352,
   venueLng: 77.6245,
@@ -23,6 +26,27 @@ describe("EVT-1 step 1: details", () => {
     const errors = checkStep(1, draft({ title: "ab", date: "", venue: " ", city: "" }));
     expect(Object.keys(errors).sort()).toEqual(["city", "date", "title", "venue"]);
     expect(errors.date).toBe("Choose the event date.");
+  });
+
+  it("EVT-3 needs the end and both ticket times", () => {
+    const errors = checkStep(1, draft({ endsAt: "", salesOpenAt: "", salesCloseAt: "" }));
+    expect(errors.endsAt).toBe("Choose when the event ends.");
+    expect(errors.salesOpenAt).toBe("Choose when tickets open.");
+    expect(errors.salesCloseAt).toBe("Choose when tickets close.");
+  });
+
+  it("EVT-3 lets tickets close after the event has started, not after it ends", () => {
+    const started = draft({ time: "10:30", salesCloseAt: "2026-12-26T14:00" });
+    expect(checkStep(1, started)).toEqual({});
+    expect(checkStep(1, draft({ salesCloseAt: "2026-12-26T21:00" })).salesCloseAt).toBe(
+      "Tickets must close before the event ends.",
+    );
+    expect(checkStep(1, draft({ salesCloseAt: "2026-12-09T09:00" })).salesCloseAt).toBe(
+      "Tickets must close after they open.",
+    );
+    expect(checkStep(1, draft({ endsAt: "2026-12-26T09:00", time: "11:00" })).endsAt).toBe(
+      "The event must end after it starts.",
+    );
   });
 
   it("EVT-1 needs the venue pin, whatever the venue name says", () => {
@@ -71,7 +95,7 @@ describe("EVT-1 step 4: judge details", () => {
 
 describe("EVT-3 step 2: categories, prices and limits", () => {
   it("EVT-1 flags audience places that are not a whole number of seats", () => {
-    const d = { ...draft(), categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-20" }] };
+    const d = { ...draft(), categories: [newCategory("1v1", "c1")] };
     expect(
       checkStep(2, { ...d, audience: { on: true, priceRupees: 100, seats: 0 } }),
     ).toHaveProperty("audience");
@@ -84,7 +108,6 @@ describe("EVT-3 step 2: categories, prices and limits", () => {
     ...newCategory("1v1", "c1"),
     priceRupees: 300,
     capacity: 64,
-    closesOn: "2026-12-24",
   };
 
   it("needs at least one category", () => {
@@ -108,16 +131,10 @@ describe("EVT-3 step 2: categories, prices and limits", () => {
     ).toBeDefined();
   });
 
-  it("needs seats, a close date on or before the event, and ages in order", () => {
+  it("needs seats and ages in order", () => {
     expect(
       checkStep(2, draft({ categories: [{ ...good, capacity: 0 }] }))["c1.capacity"],
     ).toBeDefined();
-    expect(
-      checkStep(2, draft({ categories: [{ ...good, closesOn: "" }] }))["c1.closesOn"],
-    ).toBeDefined();
-    expect(
-      checkStep(2, draft({ categories: [{ ...good, closesOn: "2026-12-27" }] }))["c1.closesOn"],
-    ).toMatch(/on or before/);
     expect(
       checkStep(2, draft({ categories: [{ ...good, ageMin: 18, ageMax: 12 }] }))["c1.ageMax"],
     ).toBeDefined();

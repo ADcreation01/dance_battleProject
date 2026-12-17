@@ -2,7 +2,14 @@
 
 import { Check, CircleAlert } from "lucide-react";
 import { formatDate, formatPrice } from "@/lib/format";
-import { istToUtc, priceToPaise, publishIssues, type EventDraft } from "@/lib/events/draft";
+import {
+  istLocalToUtc,
+  priceToPaise,
+  publishIssues,
+  startLocal,
+  type EventDraft,
+} from "@/lib/events/draft";
+import { whenLabel } from "@/lib/events/sales";
 import { formatLabels } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
 import { JudgeCountNotice } from "./judge-count-notice";
@@ -18,9 +25,17 @@ export function StepPublish({ draft }: { draft: EventDraft }) {
       <section aria-label="Summary" className="rounded-card bg-surface border p-3.5">
         <p className="display-name text-xl">{draft.title || "Untitled event"}</p>
         <p className="text-muted text-xs">
-          {draft.date ? formatDate(istToUtc(draft.date, draft.time || "00:00")) : "No date yet"}
+          {draft.date ? formatDate(istLocalToUtc(startLocal(draft))) : "No date yet"}
           {draft.venue ? ` · ${draft.venue}` : ""}
         </p>
+        {draft.date && draft.endsAt && draft.salesOpenAt && draft.salesCloseAt && (
+          <p className="text-muted mt-1 text-xs">
+            Event {whenLabel(istLocalToUtc(startLocal(draft)))} to{" "}
+            {whenLabel(istLocalToUtc(draft.endsAt))}. Tickets{" "}
+            {whenLabel(istLocalToUtc(draft.salesOpenAt))} to{" "}
+            {whenLabel(istLocalToUtc(draft.salesCloseAt))}.
+          </p>
+        )}
         <ul className="divide-y mt-2">
           {draft.categories.map((c) => (
             <li key={c.id} className="flex min-h-11 items-center gap-2 text-[13px]">

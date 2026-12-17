@@ -5,7 +5,8 @@
 // event's organizer team read or change any of this.
 import { fail, fromDbError, ok, type ActionResult } from "@/lib/actions/result";
 import type { Db } from "@/lib/supabase/client";
-import { closesAtOf, holdsSeat, toStatus, type EventStatus } from "./event-builder-rows";
+import { istLocalToUtc } from "@/lib/events/draft";
+import { holdsSeat, istLocal, toStatus, type EventStatus } from "./event-builder-rows";
 
 export type SetupCategory = {
   id: string;
@@ -22,6 +23,8 @@ export type EventSetupData = {
   id: string;
   title: string;
   startsAt: string | null;
+  /** The rest of the schedule as "YYYY-MM-DDTHH:MM" in IST, empty when not set. */
+  schedule: { endsAt: string; salesOpenAt: string; salesCloseAt: string };
   venue: string;
   city: string;
   status: EventStatus;
@@ -33,7 +36,7 @@ export type EventSetupData = {
 export async function fetchSetup(db: Db, eventId: string): Promise<EventSetupData | null> {
   const event = await db
     .from("events")
-    .select("id, title, starts_at, venue, city, status")
+    .select("id, title, starts_at, ends_at, tickets_open_at, tickets_close_at, venue, city, status")
     .eq("id", eventId)
     .maybeSingle();
   if (event.error) throw event.error;
@@ -57,6 +60,11 @@ export async function fetchSetup(db: Db, eventId: string): Promise<EventSetupDat
     id: event.data.id,
     title: event.data.title,
     startsAt: event.data.starts_at,
+    schedule: {
+      endsAt: istLocal(event.data.ends_at),
+      salesOpenAt: istLocal(event.data.tickets_open_at),
+      salesCloseAt: istLocal(event.data.tickets_close_at),
+    },
     venue: event.data.venue ?? "",
     city: event.data.city ?? "",
     status: toStatus(event.data.status),
@@ -76,17 +84,75 @@ export async function fetchSetup(db: Db, eventId: string): Promise<EventSetupDat
 export async function saveCategoryLimits(
   db: Db,
   categoryId: string,
-  values: { pricePaise: number; capacity: number; closesOn: string; eventDate: string },
+  values: { pricePaise: number; capacity: number },
 ): Promise<ActionResult> {
   const { error } = await db
     .from("categories")
-    .update({
-      price_paise: values.pricePaise,
-      capacity: values.capacity,
-      closes_at: closesAtOf(values.closesOn, values.eventDate),
-    })
+    .update({ price_paise: values.pricePaise, capacity: values.capacity })
     .eq("id", categoryId);
   return error ? fromDbError(error) : ok(null);
+}
+
+/** What the organizer types: "YYYY-MM-DDTHH:MM" in IST. */
+export type Schedule = {
+  startsAt: string;
+  endsAt: string;
+  salesOpenAt: string;
+  salesCloseAt: string;
+};
+
+/**
+ * EVT-3: changes when the event runs and when tickets are on sale, also after publishing. Every
+ * category follows the new closing time. The database refuses an end before the start, a close
+ * before the open, or tickets on sale after the event ends.
+ */
+export async function saveSchedule(db: Db, eventId: string, v: Schedule): Promise<ActionResult> {
+  const closesAt = istLocalToUtc(v.salesCloseAt);
+  const { error } = await db
+    .from("events")
+    .update({
+      starts_at: istLocalToUtc(v.startsAt),
+      ends_at: istLocalToUtc(v.endsAt),
+      tickets_open_at: istLocalToUtc(v.salesOpenAt),
+      tickets_close_at: closesAt,
+    })
+    .eq("id", eventId);
+  if (error) {
+    if (error.code === "23514") {
+      return fail(
+        "Check the times: the event must end after it starts, and tickets must open before they close, and close before the event ends.",
+      );
+    }
+    return fromDbError(error);
+  }
+  const categories = await db
+    .from("categories")
+    .update({ closes_at: closesAt })
+    .eq("event_id", eventId);
+  return categories.error ? fromDbError(categories.error) : ok(null);
+}
+
+/** The organizer starts a published event (it shows as live) or ends a live one (it shows as finished). */
+export async function setEventStatus(
+  db: Db,
+  eventId: string,
+  status: "live" | "done",
+): Promise<ActionResult> {
+  const { data, error } = await db
+    .from("events")
+    .update({ status })
+    .eq("id", eventId)
+    .eq("status", status === "live" ? "published" : "live")
+    .select("id");
+  if (error) return fromDbError(error);
+  // Nothing changed: someone else already did it, or the event is not in the right state.
+  return data.length
+    ? ok(null)
+    : fail(
+        status === "live"
+          ? "This event cannot be started now. Refresh and check its status."
+          : "This event is not live, so it cannot be ended.",
+      );
 }
 
 export async function cancelEvent(db: Db, eventId: string, reason: string): Promise<ActionResult> {

@@ -6,7 +6,8 @@ import { FlowView } from "@/components/live/flow-view";
 import { Bracket } from "@/components/stage/bracket";
 import { JourneyPath } from "@/components/stage/journey-path";
 import { Section } from "@/components/ui/section";
-import { formatDate, formatDayMonth } from "@/lib/format";
+import { formatDate } from "@/lib/format";
+import { whenLabel } from "@/lib/events/sales";
 import { getCatalogue, getFlow } from "@/lib/data/catalogue-server";
 import { hasSupabase } from "@/lib/supabase/env";
 import {
@@ -65,7 +66,7 @@ function plainFlow(category: MockCategory, event: MockEvent): Flow {
         label: "Registration",
         note: past
           ? `${taken} entries`
-          : `${taken} of ${category.capacity} places taken · closes ${formatDayMonth(category.closesAt)}`,
+          : `${taken} of ${category.capacity} places taken · closes ${whenLabel(category.closesAt)}`,
         state: past ? "done" : "now",
       },
       {

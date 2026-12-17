@@ -3,16 +3,26 @@
 import * as z from "zod/mini";
 import { judgeErrors } from "@/lib/events/judge-profile";
 import { JUDGING_NOTE_MAX, PRIZE_MAX } from "@/lib/events/judging-text";
-import { audienceIssues, type CategoryDraft, type EventDraft } from "@/lib/events/draft";
+import {
+  audienceIssues,
+  scheduleIssues,
+  type CategoryDraft,
+  type EventDraft,
+} from "@/lib/events/draft";
 import { inviteSchema } from "./registration";
 
 const text = (min: number, message: string, max = 80) =>
   z.string().check(z.trim(), z.minLength(min, message), z.maxLength(max, "Use a shorter text."));
 
+const dateTime = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+
 export const detailsSchema = z.object({
   title: text(3, "Enter the event name, at least 3 letters."),
   date: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the event date.")),
   time: z.string().check(z.regex(/^\d{2}:\d{2}$/, "Choose the start time.")),
+  endsAt: z.string().check(z.regex(dateTime, "Choose when the event ends.")),
+  salesOpenAt: z.string().check(z.regex(dateTime, "Choose when tickets open.")),
+  salesCloseAt: z.string().check(z.regex(dateTime, "Choose when tickets close.")),
   venue: text(2, "Add the venue."),
   city: text(2, "Add the city.", 60),
   about: z.string().check(z.trim(), z.maxLength(600, "Keep it under 600 characters.")),
@@ -36,7 +46,6 @@ export const categorySchema = z.object({
       z.gte(1, "Allow at least 1 seat."),
       z.lte(5000, "Seats cannot be more than 5000."),
     ),
-  closesOn: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "Choose the registration close date.")),
 });
 
 export const formatSchema = z.object({
@@ -82,6 +91,9 @@ export function checkStep(step: number, draft: EventDraft): Errors {
   const errors: Errors = {};
   if (step === 1) {
     collect(errors, "", detailsSchema.safeParse(draft));
+    for (const [field, message] of Object.entries(scheduleIssues(draft))) {
+      errors[field] ??= message;
+    }
     if (draft.venueLat === null || draft.venueLng === null) {
       errors.venuePin = "Pick the venue on the map: search for it, or tap the map.";
     }
@@ -92,9 +104,6 @@ export function checkStep(step: number, draft: EventDraft): Errors {
       collect(errors, `${c.id}.`, categorySchema.safeParse(c));
       if (c.ageMin !== null && c.ageMax !== null && c.ageMin > c.ageMax) {
         errors[`${c.id}.ageMax`] = "The top age must be at least the lowest age.";
-      }
-      if (!errors[`${c.id}.closesOn`] && draft.date && c.closesOn > draft.date) {
-        errors[`${c.id}.closesOn`] = "Registration must close on or before the event date.";
       }
     }
   }

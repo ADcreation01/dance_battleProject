@@ -10,12 +10,15 @@ import {
   emptyBank,
   emptyDraft,
   generateEventCode,
+  istLocalToUtc,
   istToUtc,
   newCategory,
   paymentIssues,
   priceToPaise,
   publishIssues,
   registrationOpen,
+  scheduleIssues,
+  startLocal,
 } from "./draft";
 import { formatOrder, templates } from "./templates";
 
@@ -24,11 +27,14 @@ const ready = () => ({
   title: "Winter Clash",
   poster: "poster.jpg",
   date: "2026-12-26",
+  endsAt: "2026-12-26T20:00",
+  salesOpenAt: "2026-12-10T09:00",
+  salesCloseAt: "2026-12-26T14:00",
   venue: "Koramangala Indoor Stadium",
   venueLat: 12.9352,
   venueLng: 77.6245,
   upiId: "stagenight@okhdfcbank",
-  categories: [{ ...newCategory("1v1", "c1"), closesOn: "2026-12-24" }],
+  categories: [newCategory("1v1", "c1")],
 });
 
 describe("EVT-1 payment details: UPI ID, bank account or both", () => {
@@ -162,6 +168,9 @@ describe("EVT-1 publish needs poster, date, venue, a category and a payment meth
       expect.arrayContaining([
         "Add a poster.",
         "Choose the event date.",
+        "Set when the event ends.",
+        "Set when tickets open.",
+        "Set when tickets close.",
         "Add the venue.",
         "Pick the venue on the map.",
         "Add at least one category.",
@@ -181,25 +190,59 @@ describe("EVT-1 publish needs poster, date, venue, a category and a payment meth
     expect(publishIssues(draft)).toEqual(["Enter a valid UPI ID, like name@bank."]);
   });
 
-  it("asks for a close date and rejects one after the event", () => {
-    const draft = ready();
-    draft.categories[0]!.closesOn = "";
-    expect(publishIssues(draft)[0]).toMatch(/close date/);
-    draft.categories[0]!.closesOn = "2026-12-27";
-    expect(publishIssues(draft)[0]).toMatch(/closes after the event/);
+  it("EVT-3 asks for when the event ends and when tickets open and close", () => {
+    expect(publishIssues({ ...ready(), endsAt: "" })).toEqual(["Set when the event ends."]);
+    expect(publishIssues({ ...ready(), salesOpenAt: "" })).toEqual(["Set when tickets open."]);
+    expect(publishIssues({ ...ready(), salesCloseAt: "" })).toEqual(["Set when tickets close."]);
+  });
+
+  it("EVT-3 tickets can close after the event starts (10:30 start, 2:00 pm close)", () => {
+    const draft = { ...ready(), time: "10:30", endsAt: "2026-12-26T18:00" };
+    expect(publishIssues({ ...draft, salesCloseAt: "2026-12-26T14:00" })).toEqual([]);
+  });
+
+  it("EVT-3 checks the order of the four times", () => {
+    expect(
+      publishIssues({ ...ready(), endsAt: "2026-12-26T11:00", salesCloseAt: "2026-12-26T10:00" }),
+    ).toEqual(["The event must end after it starts."]);
+    expect(publishIssues({ ...ready(), salesCloseAt: "2026-12-09T09:00" })).toEqual([
+      "Tickets must close after they open.",
+    ]);
+    expect(publishIssues({ ...ready(), salesCloseAt: "2026-12-26T21:00" })).toEqual([
+      "Tickets must close before the event ends.",
+    ]);
   });
 });
 
-describe("EVT-3 registration closes by date or when full", () => {
-  const category = { closesOn: "2026-12-24", capacity: 10 };
-  // 24 Dec 2026, 23:00 IST is 17:30 UTC.
-  it("is open until the end of the close date in IST", () => {
-    expect(registrationOpen(category, 3, new Date("2026-12-24T17:30:00Z"))).toBe(true);
-    expect(registrationOpen(category, 3, new Date("2026-12-24T18:31:00Z"))).toBe(false);
+describe("EVT-3 schedule helpers", () => {
+  it("compares only what is filled in", () => {
+    expect(scheduleIssues(emptyDraft())).toEqual({});
+  });
+
+  it("turns a date-and-time field value into UTC (IST is UTC+5:30)", () => {
+    expect(istLocalToUtc("2026-12-26T14:00")).toBe("2026-12-26T08:30:00.000Z");
+    expect(startLocal({ date: "2026-12-26", time: "10:30" })).toBe("2026-12-26T10:30");
+    expect(startLocal({ date: "", time: "10:30" })).toBe("");
+  });
+});
+
+describe("EVT-3 tickets sell inside the window, or until full", () => {
+  const category = { capacity: 10 };
+  // The window is 10:00 to 14:00 IST on 26 Dec 2026: 04:30 to 08:30 UTC.
+  const window = { opensAt: "2026-12-26T04:30:00Z", closesAt: "2026-12-26T08:30:00Z" };
+  it("is closed before it opens, open inside, closed from the closing time", () => {
+    expect(registrationOpen(category, 3, window, new Date("2026-12-26T04:29:00Z"))).toBe(false);
+    expect(registrationOpen(category, 3, window, new Date("2026-12-26T04:30:00Z"))).toBe(true);
+    expect(registrationOpen(category, 3, window, new Date("2026-12-26T08:29:00Z"))).toBe(true);
+    expect(registrationOpen(category, 3, window, new Date("2026-12-26T08:30:00Z"))).toBe(false);
   });
 
   it("closes when the seats are gone", () => {
-    expect(registrationOpen(category, 10, new Date("2026-12-01T00:00:00Z"))).toBe(false);
+    expect(registrationOpen(category, 10, window, new Date("2026-12-26T05:00:00Z"))).toBe(false);
+  });
+
+  it("has no extra limit when the window is empty", () => {
+    expect(registrationOpen(category, 3, {}, new Date("2026-12-26T05:00:00Z"))).toBe(true);
   });
 });
 

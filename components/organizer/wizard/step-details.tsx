@@ -6,10 +6,10 @@ import { Field, TextAreaField } from "@/components/ui/field";
 import { VenuePicker } from "./venue-picker";
 import { compressImage } from "@/lib/image/compress";
 import { setPendingPoster, updateDraft } from "@/lib/events/draft-store";
-import type { EventDraft } from "@/lib/events/draft";
+import { startLocal, type EventDraft } from "@/lib/events/draft";
 import type { Errors } from "@/lib/validation/event";
 
-/** EVT-1 step 1: name, date, venue (searched, with its pin on the map) and the poster. */
+/** EVT-1, EVT-3 step 1: name, the event and ticket schedule (date and time), venue with its map pin, and the poster. */
 export function StepDetails({ draft, errors }: { draft: EventDraft; errors: Errors }) {
   const [posterError, setPosterError] = useState("");
   const set = (patch: Partial<EventDraft>) => updateDraft((d) => ({ ...d, ...patch }));
@@ -39,22 +39,51 @@ export function StepDetails({ draft, errors }: { draft: EventDraft; errors: Erro
         maxLength={80}
         onChange={(e) => set({ title: e.target.value })}
       />
-      <div className="grid grid-cols-2 gap-3">
+      <fieldset className="rounded-card flex flex-col gap-3 border p-3.5">
+        <legend className="text-muted px-1 text-[11px] font-bold tracking-wider">
+          WHEN THE EVENT RUNS
+        </legend>
         <Field
-          label="Date"
-          type="date"
-          value={draft.date}
-          error={errors.date}
-          onChange={(e) => set({ date: e.target.value })}
+          label="Event starts"
+          type="datetime-local"
+          value={startLocal(draft)}
+          error={errors.date ?? errors.time}
+          onChange={(e) => {
+            const [date = "", time = ""] = e.target.value.split("T");
+            set({ date, time: time || draft.time });
+          }}
         />
         <Field
-          label="Start time"
-          type="time"
-          value={draft.time}
-          error={errors.time}
-          onChange={(e) => set({ time: e.target.value })}
+          label="Event ends"
+          type="datetime-local"
+          value={draft.endsAt}
+          error={errors.endsAt}
+          onChange={(e) => set({ endsAt: e.target.value })}
         />
-      </div>
+      </fieldset>
+      <fieldset className="rounded-card flex flex-col gap-3 border p-3.5">
+        <legend className="text-muted px-1 text-[11px] font-bold tracking-wider">
+          WHEN TICKETS ARE ON SALE
+        </legend>
+        <Field
+          label="Tickets open"
+          type="datetime-local"
+          value={draft.salesOpenAt}
+          error={errors.salesOpenAt}
+          onChange={(e) => set({ salesOpenAt: e.target.value })}
+        />
+        <Field
+          label="Tickets close"
+          type="datetime-local"
+          value={draft.salesCloseAt}
+          error={errors.salesCloseAt}
+          onChange={(e) => set({ salesCloseAt: e.target.value })}
+        />
+        <p className="text-muted text-xs">
+          Tickets can still be sold after the event starts, until the time you set here. Times are
+          in India time (IST).
+        </p>
+      </fieldset>
       <VenuePicker draft={draft} error={errors.venuePin} set={set} />
       <Field
         label="Venue name (shown to everyone)"

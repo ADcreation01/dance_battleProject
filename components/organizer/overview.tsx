@@ -1,15 +1,18 @@
 "use client";
 
-import { Download, Monitor, Play, ScanLine, CreditCard } from "lucide-react";
+import { Download, Monitor, Play, ScanLine, CreditCard, Square } from "lucide-react";
 import Link from "next/link";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { LiveBadge } from "@/components/ui/badge";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { Button, buttonClass } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
 import { can } from "@/lib/auth/access";
 import { useSession } from "@/lib/auth/session";
+import { toStatus, type EventStatus } from "@/lib/data/event-builder-rows";
 import { useOrganizerRead } from "@/lib/data/event-builder";
+import { setEventStatus } from "@/lib/data/event-manage";
+import { getSupabase } from "@/lib/supabase/client";
 import { fetchOverview } from "@/lib/data/overview-live";
 import type { Figures } from "@/lib/data/overview-rows";
 import { downloadCsv } from "@/lib/export/csv";
@@ -91,7 +94,12 @@ function LiveOverview({ eventId }: { eventId: string }) {
       title={d.title}
       startsAt={d.startsAt}
       venue={d.venue}
-      live={d.status === "live"}
+      status={toStatus(d.status)}
+      onStatus={async (next) => {
+        const result = await setEventStatus(await getSupabase(), eventId, next);
+        if (result.ok) reload();
+        return result.ok ? null : result.message;
+      }}
       figures={d.figures}
     />
   );
@@ -101,6 +109,7 @@ function LiveOverview({ eventId }: { eventId: string }) {
 function PreviewOverview({ eventId }: { eventId: string }) {
   const event = findEvent(eventId);
   const sample = useEventFigures(eventId);
+  const [status, setStatus] = useState<EventStatus | null>(null);
   if (!event) return null;
   const figures: Figures = {
     ...sample,
@@ -123,7 +132,11 @@ function PreviewOverview({ eventId }: { eventId: string }) {
       title={event.name}
       startsAt={event.startsAt}
       venue={event.venue}
-      live={event.status === "live"}
+      status={status ?? (event.status === "live" ? "live" : "published")}
+      onStatus={async (next) => {
+        setStatus(next);
+        return null;
+      }}
       figures={figures}
       schedule={scheduleToday}
     />
@@ -135,7 +148,8 @@ function OverviewScreen({
   title,
   startsAt,
   venue,
-  live,
+  status,
+  onStatus,
   figures,
   schedule,
 }: {
@@ -143,13 +157,32 @@ function OverviewScreen({
   title: string;
   startsAt: string | null;
   venue: string;
-  live: boolean;
+  status: EventStatus;
+  /** Starts or ends the event. Returns null when it worked, or what to tell the organizer. */
+  onStatus: (next: "live" | "done") => Promise<string | null>;
   figures: Figures;
   /** The day's order of events. The database has no schedule yet, so the live screen omits it. */
   schedule?: Schedule;
 }) {
   const { session } = useSession();
+  const live = status === "live";
+  const [busy, setBusy] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+  const [statusError, setStatusError] = useState("");
   const base = `/organizer/events/${eventId}`;
+
+  async function change(next: "live" | "done") {
+    setBusy(true);
+    setStatusError("");
+    const failed = await onStatus(next);
+    setBusy(false);
+    if (failed) {
+      setStatusError(failed);
+      return;
+    }
+    setConfirmEnd(false);
+    toast(next === "live" ? "Event started" : "Event ended");
+  }
   const actions = [
     { tool: "payments", href: `${base}/payments`, label: "Approve payments", icon: CreditCard },
     { tool: "gate", href: `/gate/${eventId}`, label: "Open scanner", icon: ScanLine },
@@ -191,6 +224,53 @@ function OverviewScreen({
           Export CSV
         </Button>
       </div>
+
+      {(status === "published" || live || status === "done") && (
+        <section
+          aria-label="Event day"
+          className="rounded-card bg-surface flex flex-wrap items-center gap-3 border p-3.5"
+        >
+          <div className="min-w-0 flex-1">
+            <h2 className="text-muted text-[11px] font-bold tracking-wider">EVENT DAY</h2>
+            <p className="text-[13px]">
+              {status === "published" &&
+                "Not started. Start the event when the doors open: judges and the battle screen follow it."}
+              {live &&
+                !confirmEnd &&
+                "The event is running. Tickets keep selling until they close."}
+              {live && confirmEnd && "End the event now? The event shows as finished."}
+              {status === "done" && "The event is finished."}
+            </p>
+            {statusError && (
+              <p role="alert" className="text-danger mt-1 text-xs">
+                {statusError}
+              </p>
+            )}
+          </div>
+          {status === "published" && (
+            <Button disabled={busy} onClick={() => void change("live")}>
+              <Play aria-hidden className="size-4" />
+              Start event
+            </Button>
+          )}
+          {live && !confirmEnd && (
+            <Button variant="secondary" onClick={() => setConfirmEnd(true)}>
+              <Square aria-hidden className="size-4" />
+              End event
+            </Button>
+          )}
+          {live && confirmEnd && (
+            <div className="grid w-full grid-cols-2 gap-2.5 sm:w-auto">
+              <Button variant="secondary" onClick={() => setConfirmEnd(false)}>
+                Keep running
+              </Button>
+              <Button variant="danger" disabled={busy} onClick={() => void change("done")}>
+                Yes, end event
+              </Button>
+            </div>
+          )}
+        </section>
+      )}
 
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
         <Stat

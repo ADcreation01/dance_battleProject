@@ -12,6 +12,7 @@ import { getSupabase, type Db } from "@/lib/supabase/client";
 import {
   audienceRow,
   categoryRow,
+  closesAtOf,
   judgeRow,
   draftFromRows,
   eventFields,
@@ -141,9 +142,10 @@ export async function saveDraft(
   // A draft has no registrations, so its categories can be rewritten whole.
   const cleared = await db.from("categories").delete().eq("event_id", eventId);
   if (cleared.error) return problem(cleared.error);
-  const rows = draft.categories.map((c, i) => categoryRow(c, eventId, draft.date, i));
+  const closesAt = closesAtOf(draft);
+  const rows = draft.categories.map((c, i) => categoryRow(c, eventId, closesAt, i));
   if (draft.audience.on) {
-    rows.push(audienceRow(draft.audience, eventId, draft.date, rows.length));
+    rows.push(audienceRow(draft.audience, eventId, closesAt, rows.length));
   }
   if (rows.length) {
     const inserted = await db.from("categories").insert(rows);
@@ -212,7 +214,9 @@ export async function fetchDraft(
 ): Promise<EventDraft | null> {
   const event = await db
     .from("events")
-    .select("id, title, poster_url, venue, venue_lat, venue_lng, city, about, starts_at, status")
+    .select(
+      "id, title, poster_url, venue, venue_lat, venue_lng, city, about, starts_at, ends_at, tickets_open_at, tickets_close_at, status",
+    )
     .eq("id", eventId)
     .maybeSingle();
   if (event.error) throw event.error;

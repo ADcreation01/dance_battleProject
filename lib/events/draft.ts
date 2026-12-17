@@ -22,8 +22,6 @@ export type CategoryDraft = {
   capacity: number;
   ageMin: number | null;
   ageMax: number | null;
-  /** "YYYY-MM-DD", IST. Empty until chosen. */
-  closesOn: string;
 };
 
 /** The organizer's bank account for transfers, as typed (EVT-1, PAY-1). */
@@ -119,9 +117,16 @@ export type EventDraft = {
   /** The draft's row in the events table once it has been saved. Empty in the preview. */
   eventId: string;
   title: string;
-  /** "YYYY-MM-DD" and "HH:MM", both IST. */
+  /** When the event starts: "YYYY-MM-DD" and "HH:MM", both IST. */
   date: string;
   time: string;
+  /**
+   * The rest of the schedule, as "YYYY-MM-DDTHH:MM" in IST (what a date-and-time field holds).
+   * Empty until chosen. Tickets can still be sold after the event has started.
+   */
+  endsAt: string;
+  salesOpenAt: string;
+  salesCloseAt: string;
   venue: string;
   /** The venue pin on the map (EVT-1). Null until picked. */
   venueLat: number | null;
@@ -145,6 +150,9 @@ export const emptyDraft = (): EventDraft => ({
   title: "",
   date: "",
   time: "11:00",
+  endsAt: "",
+  salesOpenAt: "",
+  salesCloseAt: "",
   venue: "",
   venueLat: null,
   venueLng: null,
@@ -178,7 +186,6 @@ export function newCategory(format: Format, id: string): CategoryDraft {
     capacity: format === "workshop" ? 30 : 32,
     ageMin: null,
     ageMax: null,
-    closesOn: "",
   };
 }
 
@@ -195,7 +202,6 @@ export function changeFormat(category: CategoryDraft, format: Format): CategoryD
     capacity: category.capacity,
     ageMin: category.ageMin,
     ageMax: category.ageMax,
-    closesOn: category.closesOn,
   };
 }
 
@@ -204,6 +210,35 @@ export const priceToPaise = (rupees: number) => Math.round(rupees * 100);
 /** IST wall-clock time to an ISO string in UTC. IST is UTC+5:30 all year. */
 export function istToUtc(date: string, time: string): string {
   return new Date(`${date}T${time}:00+05:30`).toISOString();
+}
+
+/** "YYYY-MM-DDTHH:MM" (a date-and-time field's value, IST) to an ISO string in UTC. */
+export const istLocalToUtc = (local: string): string =>
+  new Date(`${local.slice(0, 16)}:00+05:30`).toISOString();
+
+/** The event's start as a date-and-time field value. Empty until a date is chosen. */
+export const startLocal = (draft: Pick<EventDraft, "date" | "time">): string =>
+  draft.date ? `${draft.date}T${draft.time || "00:00"}` : "";
+
+/**
+ * What is wrong with the order of the schedule. Only compares what has been filled in, so a half
+ * finished draft shows no error until both dates of a pair exist. Values are "YYYY-MM-DDTHH:MM",
+ * which sort as text in time order.
+ */
+export function scheduleIssues(
+  draft: Pick<EventDraft, "date" | "time" | "endsAt" | "salesOpenAt" | "salesCloseAt">,
+): { endsAt?: string; salesOpenAt?: string; salesCloseAt?: string } {
+  const start = startLocal(draft);
+  const issues: { endsAt?: string; salesOpenAt?: string; salesCloseAt?: string } = {};
+  if (start && draft.endsAt && draft.endsAt <= start) {
+    issues.endsAt = "The event must end after it starts.";
+  }
+  if (draft.salesOpenAt && draft.salesCloseAt && draft.salesCloseAt <= draft.salesOpenAt) {
+    issues.salesCloseAt = "Tickets must close after they open.";
+  } else if (draft.endsAt && draft.salesCloseAt && draft.salesCloseAt > draft.endsAt) {
+    issues.salesCloseAt = "Tickets must close before the event ends.";
+  }
+  return issues;
 }
 
 /** "name@bank": letters, digits, dot, dash or underscore, then @ and the bank handle. */
@@ -233,24 +268,27 @@ export function publishIssues(draft: EventDraft): string[] {
   issues.push(...audienceIssues(draft.audience));
   issues.push(...judgeIssues(draft.judges));
   issues.push(...paymentIssues(draft));
-  for (const c of draft.categories) {
-    if (!c.closesOn) issues.push(`Set the registration close date for ${c.name}.`);
-    else if (draft.date && c.closesOn > draft.date) {
-      issues.push(`${c.name} closes after the event. Pick an earlier date.`);
-    }
-  }
+  if (!draft.endsAt) issues.push("Set when the event ends.");
+  if (!draft.salesOpenAt) issues.push("Set when tickets open.");
+  if (!draft.salesCloseAt) issues.push("Set when tickets close.");
+  issues.push(...Object.values(scheduleIssues(draft)));
   return issues;
 }
 
-/** EVT-3: registration closes at the close date (end of that day, IST) or when the seats are gone. */
+/**
+ * EVT-3: tickets are on sale from the opening time to the closing time, both exact, or until the
+ * seats are gone. The window can run past the event's start. An empty side has no limit.
+ */
 export function registrationOpen(
-  category: Pick<CategoryDraft, "closesOn" | "capacity">,
+  category: Pick<CategoryDraft, "capacity">,
   registered: number,
+  window: { opensAt?: string | null; closesAt?: string | null },
   now: Date,
 ): boolean {
   if (registered >= category.capacity) return false;
-  if (!category.closesOn) return true;
-  return now.getTime() < new Date(`${category.closesOn}T23:59:59.999+05:30`).getTime();
+  if (window.opensAt && now.getTime() < Date.parse(window.opensAt)) return false;
+  if (window.closesAt && now.getTime() >= Date.parse(window.closesAt)) return false;
+  return true;
 }
 
 /** EVT-5: an event can be deleted only before its first registration; after that it is cancelled. */

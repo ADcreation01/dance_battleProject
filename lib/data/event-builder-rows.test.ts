@@ -3,6 +3,7 @@ import { emptyDraft, newCategory } from "@/lib/events/draft";
 import { newJudge } from "@/lib/events/judge-profile";
 import {
   categoryRow,
+  closesAtOf,
   draftFromRows,
   audienceRow,
   judgeRow,
@@ -20,8 +21,8 @@ describe("EVT-1 draft rows", () => {
     ...newCategory("solo_stage", "c1"),
     priceRupees: 250,
     capacity: 20,
-    closesOn: "2026-12-20",
   };
+  const closesAt = "2026-12-26T08:30:00.000Z";
 
   it("EVT-1 turns the date and time into UTC and trims text", () => {
     const fields = eventFields({
@@ -36,6 +37,64 @@ describe("EVT-1 draft rows", () => {
     expect(fields.venue_lat).toBeNull();
   });
 
+  it("EVT-3 saves the event end and the ticket window, each with a time", () => {
+    const fields = eventFields({
+      ...emptyDraft(),
+      date: "2026-12-26",
+      time: "10:30",
+      endsAt: "2026-12-26T20:00",
+      salesOpenAt: "2026-12-17T09:00",
+      salesCloseAt: "2026-12-26T14:00",
+    });
+    expect(fields).toMatchObject({
+      starts_at: "2026-12-26T05:00:00.000Z",
+      ends_at: "2026-12-26T14:30:00.000Z",
+      tickets_open_at: "2026-12-17T03:30:00.000Z",
+      tickets_close_at: "2026-12-26T08:30:00.000Z",
+    });
+    expect(eventFields(emptyDraft())).toMatchObject({
+      ends_at: null,
+      tickets_open_at: null,
+      tickets_close_at: null,
+    });
+  });
+
+  it("EVT-3 categories close with the ticket window; a draft without one gets a far date", () => {
+    expect(closesAtOf({ salesCloseAt: "2026-12-26T14:00", endsAt: "2026-12-26T20:00" })).toBe(
+      "2026-12-26T08:30:00.000Z",
+    );
+    expect(closesAtOf({ salesCloseAt: "", endsAt: "" })).toBe("2099-12-31T18:29:00.000Z");
+  });
+
+  it("EVT-3 reads the schedule back as IST date-and-time values", () => {
+    const draft = draftFromRows(
+      {
+        id: "e1",
+        title: "T",
+        poster_url: null,
+        venue: null,
+        venue_lat: null,
+        venue_lng: null,
+        city: null,
+        about: null,
+        starts_at: "2026-12-26T05:00:00.000Z",
+        ends_at: "2026-12-26T14:30:00.000Z",
+        tickets_open_at: "2026-12-17T03:30:00.000Z",
+        tickets_close_at: "2026-12-26T08:30:00.000Z",
+      },
+      [],
+      [],
+      "",
+    );
+    expect(draft).toMatchObject({
+      date: "2026-12-26",
+      time: "10:30",
+      endsAt: "2026-12-26T20:00",
+      salesOpenAt: "2026-12-17T09:00",
+      salesCloseAt: "2026-12-26T14:00",
+    });
+  });
+
   it("EVT-1 saves the venue pin", () => {
     const fields = eventFields({ ...emptyDraft(), venueLat: 12.9352, venueLng: 77.6245 });
     expect(fields).toMatchObject({ venue_lat: 12.9352, venue_lng: 77.6245 });
@@ -47,12 +106,12 @@ describe("EVT-1 draft rows", () => {
       judgingNote: "  Bring your own music.  ",
       prizes: ["₹10,000", " Trophy ", ""],
     };
-    const row = categoryRow(withNote, "e1", "2026-12-26", 0);
+    const row = categoryRow(withNote, "e1", closesAt, 0);
     expect(row.judging).toMatchObject({
       description: "Bring your own music.",
       prizes: ["₹10,000", "Trophy", ""],
     });
-    expect(categoryRow(category, "e1", "2026-12-26", 0).judging).not.toHaveProperty("description");
+    expect(categoryRow(category, "e1", closesAt, 0).judging).not.toHaveProperty("description");
     const back = draftFromRows(
       {
         id: "e1",
@@ -72,7 +131,7 @@ describe("EVT-1 draft rows", () => {
     expect(back.categories[0]!.judgingNote).toBe("Bring your own music.");
     expect(back.categories[0]!.prizes).toEqual(["₹10,000", "Trophy", ""]);
     // Nothing typed: nothing saved.
-    expect(categoryRow(category, "e1", "2026-12-26", 0).judging).not.toHaveProperty("prizes");
+    expect(categoryRow(category, "e1", closesAt, 0).judging).not.toHaveProperty("prizes");
   });
 
   it("EVT-1 writes a judge to a row and reads it back", () => {
@@ -111,8 +170,8 @@ describe("EVT-1 draft rows", () => {
     expect(judgeRow({ ...j, photo: "" }, "e1", null, 0).image_url).toBeNull();
   });
 
-  it("EVT-1 writes the audience ticket as a one-person category on sale until the event day ends", () => {
-    const row = audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", "2026-12-26", 3);
+  it("EVT-1 writes the audience ticket as a one-person category on sale until the ticket window closes", () => {
+    const row = audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", closesAt, 3);
     expect(row).toMatchObject({
       format: "audience",
       name: "Audience ticket",
@@ -120,14 +179,14 @@ describe("EVT-1 draft rows", () => {
       price_paise: 20000,
       capacity: 150,
       position: 3,
-      closes_at: "2026-12-26T18:29:00.000Z",
+      closes_at: closesAt,
     });
   });
 
-  it("EVT-3 stores price in paise and closes at the end of the close day, IST", () => {
-    const row = categoryRow(category, "e1", "2026-12-26", 2);
+  it("EVT-3 stores price in paise and closes when the ticket window closes", () => {
+    const row = categoryRow(category, "e1", closesAt, 2);
     expect(row.price_paise).toBe(25000);
-    expect(row.closes_at).toBe("2026-12-20T18:29:00.000Z");
+    expect(row.closes_at).toBe(closesAt);
     expect(row.position).toBe(2);
   });
 
@@ -140,7 +199,7 @@ describe("EVT-1 draft rows", () => {
   });
 
   it("EVT-1 reads a saved draft back the way it was written", () => {
-    const row = categoryRow(category, "e1", "2026-12-26", 0);
+    const row = categoryRow(category, "e1", closesAt, 0);
     const draft = draftFromRows(
       {
         id: "e1",
@@ -170,16 +229,15 @@ describe("EVT-1 draft rows", () => {
     expect(draft.categories[0]).toMatchObject({
       id: "c1",
       priceRupees: 250,
-      closesOn: "2026-12-20",
       method: "score",
       criteria: category.criteria,
     });
   });
 
   it("EVT-1 reads the audience ticket back into its own panel, not the category list", () => {
-    const dancer = { ...categoryRow(category, "e1", "2026-12-26", 0), id: "c1" };
+    const dancer = { ...categoryRow(category, "e1", closesAt, 0), id: "c1" };
     const audience = {
-      ...audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", "2026-12-26", 1),
+      ...audienceRow({ on: true, priceRupees: 200, seats: 150 }, "e1", closesAt, 1),
       id: "c2",
     };
     const draft = draftFromRows(
@@ -203,7 +261,7 @@ describe("EVT-1 draft rows", () => {
   });
 
   it("EVT-1 skips a category whose format is unknown", () => {
-    const row = { ...categoryRow(category, "e1", "", 0), id: "c1", format: "mystery" };
+    const row = { ...categoryRow(category, "e1", closesAt, 0), id: "c1", format: "mystery" };
     const draft = draftFromRows(
       {
         id: "e1",

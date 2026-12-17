@@ -55,8 +55,8 @@ export function StepCategories({ draft, errors }: { draft: EventDraft; errors: E
   return (
     <div className="flex flex-col gap-3.5">
       <p className="text-muted text-[13px]">
-        Each category has its own price, seats and close date. Registration closes at the close date
-        or when the seats are gone. There is no waitlist.
+        Each category has its own price and seats. Tickets are on sale for the time you set in the
+        first step, or until the seats are gone. There is no waitlist.
       </p>
 
       {errors.categories && (
@@ -122,13 +122,6 @@ export function StepCategories({ draft, errors }: { draft: EventDraft; errors: E
               }
             />
           </div>
-          <Field
-            label="Registration closes on"
-            type="date"
-            value={c.closesOn}
-            error={errors[`${c.id}.closesOn`]}
-            onChange={(e) => patch(c.id, { closesOn: e.target.value })}
-          />
           <p className="text-muted text-xs">
             {formatLabels[c.format]} · {templates[c.format].about}
           </p>

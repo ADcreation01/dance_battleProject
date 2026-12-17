@@ -7,6 +7,7 @@ import { PageHeader } from "@/components/layout/page-header";
 import { buttonClass } from "@/components/ui/button";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { useCatalogue } from "@/lib/data/catalogue-store";
+import { salesState, whenLabel } from "@/lib/events/sales";
 
 /** REG-1: finds the event and its open categories, then shows the form. */
 export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string }) {
@@ -34,11 +35,12 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
 
   const categories = categoriesOf(event.id);
   const open = categories.filter((c) => c.seatsLeft > 0 && Date.parse(c.closesAt) > now);
+  const sales = salesState(event, now);
 
-  if (event.status === "past" || open.length === 0) {
+  if (sales !== "open" || open.length === 0) {
     return (
       <EmptyState
-        title="Registration is closed"
+        title={sales === "not_open" ? "Tickets are not on sale yet" : "Registration is closed"}
         action={
           <Link
             href={`/dancer/events/${event.slug}`}
@@ -48,9 +50,13 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
           </Link>
         }
       >
-        {event.status === "past"
-          ? "This event has finished."
-          : "Every category is full or closed. Check the event page for updates."}
+        {sales === "not_open" && event.ticketsOpenAt
+          ? `Tickets open on ${whenLabel(event.ticketsOpenAt)}. Come back then.`
+          : event.status === "past"
+            ? "This event has finished."
+            : sales === "closed"
+              ? "Ticket sales for this event have closed."
+              : "Every category is full or closed. Check the event page for updates."}
       </EmptyState>
     );
   }

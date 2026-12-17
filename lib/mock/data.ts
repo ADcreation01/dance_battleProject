@@ -30,6 +30,9 @@ export type MockEvent = {
   status: EventStatus;
   startsAt: string;
   endsAt: string;
+  /** The ticket window. Missing for sample data and older events: no extra limit. */
+  ticketsOpenAt?: string;
+  ticketsCloseAt?: string;
   city: string;
   venue: string;
   /** The venue pin, once the organizer has picked it on the map. */

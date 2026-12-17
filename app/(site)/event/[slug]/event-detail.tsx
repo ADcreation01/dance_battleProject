@@ -19,10 +19,11 @@ import { LiveBadge, Pill } from "@/components/ui/badge";
 import { buttonClass } from "@/components/ui/button";
 import { Container, Section } from "@/components/ui/section";
 import { ShareButton } from "@/components/ui/share-button";
-import { formatDate, formatDayMonth, formatPrice, formatTime } from "@/lib/format";
+import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
 import { socialLinks } from "@/lib/events/judge-profile";
+import { salesNoteNow, salesStateNow, whenLabel } from "@/lib/events/sales";
 import { explainJudging, prizeList } from "@/lib/events/judging-text";
 import { templates } from "@/lib/events/templates";
 import type { MockCategory, MockEvent } from "@/lib/mock/data";
@@ -88,7 +89,7 @@ function CategoryCard({
             </div>
             <p className="mt-1.5 flex flex-wrap justify-between gap-2 text-xs">
               <SeatsLeft category={category} />
-              <span className="text-muted">Closes {formatDayMonth(category.closesAt)}</span>
+              <span className="text-muted">Closes {whenLabel(category.closesAt)}</span>
             </p>
           </div>
         )}
@@ -306,7 +307,10 @@ export function EventDetail({
   const list = categories.filter((c) => c.eventId === event.id);
   const past = event.status === "past";
   const from = lowestPrice(categories, event.id);
-  const canRegister = !past && list.some((c) => c.seatsLeft > 0);
+  // Tickets follow their own window, not the event's start: they can sell while the event runs.
+  const sales = salesStateNow(event);
+  const canRegister = sales === "open" && list.some((c) => c.seatsLeft > 0);
+  const note = past ? "" : salesNoteNow(event);
   const seatsOpen = list.reduce((sum, c) => sum + c.seatsLeft, 0);
   // The pin the organizer picked; older events fall back to a search by venue name.
   const map =
@@ -428,6 +432,17 @@ export function EventDetail({
               {past && <Champions event={event} categories={categories} inApp={inApp} />}
 
               <Section title="Choose your pass" eyebrow="Categories and tickets">
+                {note && (
+                  <p
+                    role="status"
+                    className={cn(
+                      "glass-card mb-3 rounded-2xl px-4 py-3 text-sm font-semibold",
+                      sales === "open" ? "text-success" : "text-warning",
+                    )}
+                  >
+                    {note}
+                  </p>
+                )}
                 {list.length ? (
                   <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
                     {list.map((category) => (

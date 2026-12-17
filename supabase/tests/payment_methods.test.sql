@@ -15,8 +15,8 @@ from unnest(array[81, 82, 83]) as n;
 insert into public.organizers (id, owner_id, name, city, phone, social, upi_id, status) values
   ('bbbbbbbb-0000-4000-8000-000000000081', 'aaaaaaaa-0000-4000-8000-000000000081', 'Pay Org', 'Pune', '9845012381', '@pay', 'pay@okaxis', 'approved'),
   ('bbbbbbbb-0000-4000-8000-000000000082', 'aaaaaaaa-0000-4000-8000-000000000082', 'Other Org', 'Pune', '9845012382', '@other', 'other@okaxis', 'approved');
-insert into public.events (id, organizer_id, title, slug, poster_url, venue, venue_lat, venue_lng, city, starts_at, status) values
-  ('cccccccc-0000-4000-8000-000000000081', 'bbbbbbbb-0000-4000-8000-000000000081', 'Pay Jam', 'pay-jam', 'p.jpg', 'Hall', 18.5, 73.8, 'Pune', now() + interval '30 days', 'draft');
+insert into public.events (id, organizer_id, title, slug, poster_url, venue, venue_lat, venue_lng, city, starts_at, ends_at, tickets_open_at, tickets_close_at, status) values
+  ('cccccccc-0000-4000-8000-000000000081', 'bbbbbbbb-0000-4000-8000-000000000081', 'Pay Jam', 'pay-jam', 'p.jpg', 'Hall', 18.5, 73.8, 'Pune', now() + interval '30 days', now() + interval '30 days 6 hours', now(), now() + interval '30 days 2 hours', 'draft');
 insert into public.categories (id, event_id, name, format, price_paise, capacity, closes_at)
 values ('dddddddd-0000-4000-8000-000000000081', 'cccccccc-0000-4000-8000-000000000081', '1v1', '1v1', 30000, 8, now() + interval '20 days');
 

@@ -15,8 +15,8 @@ from unnest(array[71, 72]) as n;
 insert into public.organizers (id, owner_id, name, city, phone, social, upi_id, status) values
   ('bbbbbbbb-0000-4000-8000-000000000071', 'aaaaaaaa-0000-4000-8000-000000000071', 'Pin Org', 'Pune', '9845012371', '@pin', 'pin@okaxis', 'approved'),
   ('bbbbbbbb-0000-4000-8000-000000000072', 'aaaaaaaa-0000-4000-8000-000000000072', 'Other Org', 'Pune', '9845012372', '@other', 'other@okaxis', 'approved');
-insert into public.events (id, organizer_id, title, slug, poster_url, venue, city, starts_at, status) values
-  ('cccccccc-0000-4000-8000-000000000071', 'bbbbbbbb-0000-4000-8000-000000000071', 'Pin Jam', 'pin-jam', 'p.jpg', 'Hall', 'Pune', now() + interval '30 days', 'draft');
+insert into public.events (id, organizer_id, title, slug, poster_url, venue, city, starts_at, ends_at, tickets_open_at, tickets_close_at, status) values
+  ('cccccccc-0000-4000-8000-000000000071', 'bbbbbbbb-0000-4000-8000-000000000071', 'Pin Jam', 'pin-jam', 'p.jpg', 'Hall', 'Pune', now() + interval '30 days', now() + interval '30 days 6 hours', now(), now() + interval '30 days 2 hours', 'draft');
 insert into public.categories (event_id, name, format, capacity, closes_at)
 values ('cccccccc-0000-4000-8000-000000000071', '1v1', '1v1', 8, now() + interval '20 days');
 

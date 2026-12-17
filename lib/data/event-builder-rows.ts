@@ -4,7 +4,7 @@ import { formatLabels, type Format } from "@/lib/mock/data";
 import {
   emptyAudience,
   emptyBank,
-  istToUtc,
+  istLocalToUtc,
   newCategory,
   priceToPaise,
   type AudienceDraft,
@@ -32,6 +32,9 @@ export const istDay = (iso: string) =>
 /** "HH:MM" of an instant in IST. */
 export const istClock = (iso: string) =>
   new Date(new Date(iso).getTime() + IST_MS).toISOString().slice(11, 16);
+/** "YYYY-MM-DDTHH:MM" of an instant in IST: what a date-and-time field holds. Empty for no instant. */
+export const istLocal = (iso: string | null | undefined) =>
+  iso ? `${istDay(iso)}T${istClock(iso)}` : "";
 
 /** The `judging` column of a category. Criteria carry a weight and a top score, as the SQL reads them. */
 export function judgingOf(c: CategoryDraft) {
@@ -46,11 +49,14 @@ export function judgingOf(c: CategoryDraft) {
   };
 }
 
-/** Registration closes at the end of the close day, IST. Falls back to the event day when blank. */
-export const closesAtOf = (closesOn: string, eventDate: string) =>
-  istToUtc(closesOn || eventDate || "2099-12-31", "23:59");
+/**
+ * When a category stops selling: the ticket window's closing time. The column cannot be empty, so
+ * a draft with no closing time yet gets a date far away. Publishing needs a real one.
+ */
+export const closesAtOf = (draft: Pick<EventDraft, "salesCloseAt" | "endsAt">) =>
+  istLocalToUtc(draft.salesCloseAt || draft.endsAt || "2099-12-31T23:59");
 
-export function categoryRow(c: CategoryDraft, eventId: string, eventDate: string, index: number) {
+export function categoryRow(c: CategoryDraft, eventId: string, closesAt: string, index: number) {
   return {
     event_id: eventId,
     name: c.name.trim(),
@@ -60,14 +66,14 @@ export function categoryRow(c: CategoryDraft, eventId: string, eventDate: string
     capacity: c.capacity,
     age_min: c.ageMin,
     age_max: c.ageMax,
-    closes_at: closesAtOf(c.closesOn, eventDate),
+    closes_at: closesAt,
     judging: judgingOf(c),
     position: index,
   };
 }
 
-/** The audience ticket as a category: format 'audience', one person per ticket, on sale until the event day ends. */
-export function audienceRow(a: AudienceDraft, eventId: string, eventDate: string, index: number) {
+/** The audience ticket as a category: format 'audience', one person per ticket, on sale for the whole ticket window. */
+export function audienceRow(a: AudienceDraft, eventId: string, closesAt: string, index: number) {
   return {
     event_id: eventId,
     name: formatLabels.audience,
@@ -77,7 +83,7 @@ export function audienceRow(a: AudienceDraft, eventId: string, eventDate: string
     capacity: a.seats,
     age_min: null,
     age_max: null,
-    closes_at: closesAtOf(eventDate, eventDate),
+    closes_at: closesAt,
     judging: { method: "none" as const, rounds: 0, judges: 0, criteria: [] },
     position: index,
   };
@@ -141,7 +147,10 @@ export function eventFields(draft: EventDraft) {
     venue_lng: draft.venueLng,
     city: draft.city.trim() || null,
     about: draft.about.trim() || null,
-    starts_at: draft.date ? istToUtc(draft.date, draft.time || "11:00") : null,
+    starts_at: draft.date ? istLocalToUtc(`${draft.date}T${draft.time || "11:00"}`) : null,
+    ends_at: draft.endsAt ? istLocalToUtc(draft.endsAt) : null,
+    tickets_open_at: draft.salesOpenAt ? istLocalToUtc(draft.salesOpenAt) : null,
+    tickets_close_at: draft.salesCloseAt ? istLocalToUtc(draft.salesCloseAt) : null,
   };
 }
 
@@ -166,6 +175,9 @@ export type EventRow = {
   city: string | null;
   about: string | null;
   starts_at: string | null;
+  ends_at?: string | null;
+  tickets_open_at?: string | null;
+  tickets_close_at?: string | null;
 };
 export type CategoryRow = {
   id: string;
@@ -203,6 +215,9 @@ export function draftFromRows(
     title: event.title,
     date: event.starts_at ? istDay(event.starts_at) : "",
     time: event.starts_at ? istClock(event.starts_at) : "11:00",
+    endsAt: istLocal(event.ends_at),
+    salesOpenAt: istLocal(event.tickets_open_at),
+    salesCloseAt: istLocal(event.tickets_close_at),
     venue: event.venue ?? "",
     venueLat: event.venue_lat,
     venueLng: event.venue_lng,
@@ -242,7 +257,6 @@ export function draftFromRows(
           capacity: row.capacity,
           ageMin: row.age_min,
           ageMax: row.age_max,
-          closesOn: istDay(row.closes_at),
         },
       ];
     }),

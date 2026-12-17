@@ -77,6 +77,48 @@ describe("EVT-3 events and categories from the database", () => {
     expect(at("2026-12-26T15:30:01Z")).toBe("past");
   });
 
+  it("EVT-3 an event with no end time is treated as lasting six hours", () => {
+    const at = (iso: string) =>
+      toCatalogue({
+        events: [event({ ends_at: null })],
+        categories: [],
+        organizers: [],
+        taken: {},
+        now: Date.parse(iso),
+      }).events[0]!.status;
+    expect(at("2026-12-26T10:00:00Z")).toBe("live");
+    expect(at("2026-12-26T11:31:00Z")).toBe("past");
+  });
+
+  it("EVT-3 carries the ticket window, and a category closes no later than the window", () => {
+    const window = {
+      tickets_open_at: "2026-12-10T03:30:00Z",
+      tickets_close_at: "2026-12-26T08:30:00Z",
+    };
+    const { events, categories } = toCatalogue({
+      events: [event(window)],
+      categories: [
+        category({ id: "late", closes_at: "2026-12-26T15:00:00Z" }),
+        category({ id: "early", closes_at: "2026-12-20T00:00:00Z" }),
+      ],
+      organizers: [],
+      taken: {},
+      now,
+    });
+    expect(events[0]).toMatchObject({
+      ticketsOpenAt: window.tickets_open_at,
+      ticketsCloseAt: window.tickets_close_at,
+    });
+    expect(categories.find((c) => c.id === "late")!.closesAt).toBe(window.tickets_close_at);
+    expect(categories.find((c) => c.id === "early")!.closesAt).toBe("2026-12-20T00:00:00Z");
+  });
+
+  it("EVT-3 an event without a window has none, so older events keep working", () => {
+    const { events } = build([event()]);
+    expect(events[0]).not.toHaveProperty("ticketsOpenAt");
+    expect(events[0]).not.toHaveProperty("ticketsCloseAt");
+  });
+
   it("leaves out drafts and cancelled events, and the categories of events it left out", () => {
     const { events, categories } = build(
       [event({ id: "d", status: "draft" }), event({ id: "x", status: "cancelled" }), event()],

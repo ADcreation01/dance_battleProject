@@ -649,6 +649,8 @@ export type Database = {
           slug: string;
           starts_at: string | null;
           status: string;
+          tickets_close_at: string | null;
+          tickets_open_at: string | null;
           title: string;
           updated_at: string;
           venue: string | null;
@@ -670,6 +672,8 @@ export type Database = {
           slug: string;
           starts_at?: string | null;
           status?: string;
+          tickets_close_at?: string | null;
+          tickets_open_at?: string | null;
           title: string;
           updated_at?: string;
           venue?: string | null;
@@ -690,6 +694,8 @@ export type Database = {
           slug?: string;
           starts_at?: string | null;
           status?: string;
+          tickets_close_at?: string | null;
+          tickets_open_at?: string | null;
           title?: string;
           updated_at?: string;
           venue?: string | null;

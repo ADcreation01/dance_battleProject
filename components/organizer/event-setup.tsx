@@ -1,6 +1,6 @@
 "use client";
 
-import { Ban, Pencil } from "lucide-react";
+import { Ban, CalendarClock, Pencil } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Pill } from "@/components/ui/badge";
@@ -9,10 +9,24 @@ import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
-import { fetchSetup, cancelEvent, deleteEvent, saveCategoryLimits } from "@/lib/data/event-manage";
-import { istDay, statusLabels, type EventStatus } from "@/lib/data/event-builder-rows";
+import {
+  fetchSetup,
+  cancelEvent,
+  deleteEvent,
+  saveCategoryLimits,
+  saveSchedule,
+  type Schedule,
+} from "@/lib/data/event-manage";
+import { istLocal, statusLabels, type EventStatus } from "@/lib/data/event-builder-rows";
 import { useOrganizerRead } from "@/lib/data/event-builder";
-import { canDeleteEvent, capacityIssue, priceToPaise } from "@/lib/events/draft";
+import {
+  canDeleteEvent,
+  capacityIssue,
+  istLocalToUtc,
+  priceToPaise,
+  scheduleIssues,
+} from "@/lib/events/draft";
+import { whenLabel } from "@/lib/events/sales";
 import { templates } from "@/lib/events/templates";
 import { formatDate, formatPrice } from "@/lib/format";
 import { categoriesOf, findEvent, formatLabels, type Format } from "@/lib/mock/data";
@@ -20,12 +34,14 @@ import { cleanReason } from "@/lib/payments/review";
 import { getSupabase } from "@/lib/supabase/client";
 import { hasSupabase } from "@/lib/supabase/env";
 
-type Override = { capacity?: number; closesOn?: string; priceRupees?: number };
+type Override = { capacity?: number; priceRupees?: number };
 
 /** What the setup screen shows, from sample data or from the database. */
 export type SetupModel = {
   title: string;
   startsAt: string;
+  /** The whole schedule as "YYYY-MM-DDTHH:MM" in IST; a field is empty when not set. */
+  schedule: Schedule;
   venue: string;
   city: string;
   status: EventStatus;
@@ -39,13 +55,13 @@ export type SetupModel = {
     pricePaise: number;
     capacity: number;
     registered: number;
-    closesAt: string;
   }[];
 };
-type Values = { seats: number; price: number; closesOn: string };
+type Values = { seats: number; price: number };
 /** Each returns null when it worked, or what to tell the organizer. */
 type Actions = {
   save: (id: string, values: Values) => Promise<string | null>;
+  saveSchedule: (values: Schedule) => Promise<string | null>;
   cancel: (reason: string) => Promise<string | null>;
   remove: () => Promise<string | null>;
 };
@@ -76,6 +92,12 @@ function LiveEventSetup({ eventId }: { eventId: string }) {
     startsAt: data.startsAt ?? new Date().toISOString(),
     venue: data.venue,
     city: data.city,
+    schedule: {
+      startsAt: istLocal(data.startsAt),
+      endsAt: data.schedule.endsAt,
+      salesOpenAt: data.schedule.salesOpenAt,
+      salesCloseAt: data.schedule.salesCloseAt,
+    },
     status: data.status,
     deletable: data.deletable,
     categories: data.categories.map((c) => ({
@@ -86,7 +108,6 @@ function LiveEventSetup({ eventId }: { eventId: string }) {
       pricePaise: c.pricePaise,
       capacity: c.capacity,
       registered: c.registered,
-      closesAt: c.closesAt,
     })),
   };
   const actions: Actions = {
@@ -94,9 +115,12 @@ function LiveEventSetup({ eventId }: { eventId: string }) {
       const result = await saveCategoryLimits(await getSupabase(), id, {
         pricePaise: priceToPaise(v.price),
         capacity: v.seats,
-        closesOn: v.closesOn,
-        eventDate: data.startsAt ? istDay(data.startsAt) : "",
       });
+      if (result.ok) reload();
+      return result.ok ? null : result.message;
+    },
+    saveSchedule: async (values) => {
+      const result = await saveSchedule(await getSupabase(), eventId, values);
       if (result.ok) reload();
       return result.ok ? null : result.message;
     },
@@ -119,6 +143,7 @@ function PreviewEventSetup({ eventId }: { eventId: string }) {
   const event = findEvent(eventId);
   const [overrides, setOverrides] = useState<Record<string, Override>>({});
   const [cancelled, setCancelled] = useState(false);
+  const [schedule, setSchedule] = useState<Schedule | null>(null);
   if (!event) return null;
   const categories = categoriesOf(eventId).map((c) => {
     const o = overrides[c.id] ?? {};
@@ -130,13 +155,18 @@ function PreviewEventSetup({ eventId }: { eventId: string }) {
       pricePaise: o.priceRupees !== undefined ? priceToPaise(o.priceRupees) : c.pricePaise,
       capacity: o.capacity ?? c.capacity,
       registered: c.capacity - c.seatsLeft,
-      closesAt: o.closesOn ? `${o.closesOn}T12:00:00+05:30` : c.closesAt,
     };
   });
   const total = categories.reduce((n, c) => n + c.registered, 0);
   const model: SetupModel = {
     title: event.name,
     startsAt: event.startsAt,
+    schedule: schedule ?? {
+      startsAt: istLocal(event.startsAt),
+      endsAt: istLocal(event.endsAt),
+      salesOpenAt: istLocal(event.ticketsOpenAt ?? event.startsAt),
+      salesCloseAt: istLocal(event.ticketsCloseAt ?? event.endsAt),
+    },
     venue: event.venue,
     city: event.city,
     status: cancelled ? "cancelled" : "published",
@@ -147,8 +177,12 @@ function PreviewEventSetup({ eventId }: { eventId: string }) {
     save: async (id, v) => {
       setOverrides((o) => ({
         ...o,
-        [id]: { capacity: v.seats, priceRupees: v.price, closesOn: v.closesOn },
+        [id]: { capacity: v.seats, priceRupees: v.price },
       }));
+      return null;
+    },
+    saveSchedule: async (values) => {
+      setSchedule(values);
       return null;
     },
     cancel: async () => {
@@ -168,7 +202,9 @@ function PreviewEventSetup({ eventId }: { eventId: string }) {
 function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }) {
   type Row = SetupModel["categories"][number];
   const [editing, setEditing] = useState<Row | null>(null);
-  const [form, setForm] = useState({ seats: "", price: "", closes: "" });
+  const [form, setForm] = useState({ seats: "", price: "" });
+  const [times, setTimes] = useState<Schedule | null>(null);
+  const [timesError, setTimesError] = useState("");
   const [formError, setFormError] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -184,11 +220,40 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
   function open(c: Row) {
     setEditing(c);
     setFormError("");
-    setForm({
-      seats: String(c.capacity),
-      price: String(c.pricePaise / 100),
-      closes: istDay(c.closesAt),
+    setForm({ seats: String(c.capacity), price: String(c.pricePaise / 100) });
+  }
+
+  function openTimes() {
+    setTimes({ ...model.schedule });
+    setTimesError("");
+  }
+
+  async function saveTimes() {
+    if (!times) return;
+    const missing = Object.values(times).some((v) => !v);
+    const order = scheduleIssues({
+      date: times.startsAt.slice(0, 10),
+      time: times.startsAt.slice(11, 16),
+      endsAt: times.endsAt,
+      salesOpenAt: times.salesOpenAt,
+      salesCloseAt: times.salesCloseAt,
     });
+    const problem = missing
+      ? "Fill in all four times."
+      : (order.endsAt ?? order.salesCloseAt ?? null);
+    if (problem) {
+      setTimesError(problem);
+      return;
+    }
+    setBusy(true);
+    const failed = await actions.saveSchedule(times);
+    setBusy(false);
+    if (failed) {
+      setTimesError(failed);
+      return;
+    }
+    setTimes(null);
+    toast("Times saved");
   }
 
   async function save() {
@@ -197,17 +262,13 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
     const price = Number(form.price);
     const problem =
       capacityIssue(seats, editing.registered) ??
-      (!Number.isInteger(price) || price < 0 ? "Enter a whole number of rupees." : null) ??
-      (!form.closes ? "Choose the close date." : null) ??
-      (form.closes > istDay(model.startsAt)
-        ? "Registration must close on or before the event date."
-        : null);
+      (!Number.isInteger(price) || price < 0 ? "Enter a whole number of rupees." : null);
     if (problem) {
       setFormError(problem);
       return;
     }
     setBusy(true);
-    const failed = await actions.save(editing.id, { seats, price, closesOn: form.closes });
+    const failed = await actions.save(editing.id, { seats, price });
     setBusy(false);
     if (failed) {
       setFormError(failed);
@@ -244,6 +305,26 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
         <Pill tone={status.tone}>{status.label}</Pill>
       </div>
 
+      <section aria-label="Schedule" className="flex flex-col gap-2.5">
+        <h2 className="text-muted text-[11px] font-bold tracking-wider">EVENT AND TICKET TIMES</h2>
+        <div className="rounded-card bg-surface flex items-start gap-3 border p-3.5">
+          <div className="min-w-0 flex-1 text-[13px]">
+            <TimeRow label="Event starts" value={model.schedule.startsAt} />
+            <TimeRow label="Event ends" value={model.schedule.endsAt} />
+            <TimeRow label="Tickets open" value={model.schedule.salesOpenAt} />
+            <TimeRow label="Tickets close" value={model.schedule.salesCloseAt} />
+          </div>
+          <Button variant="secondary" size="sm" onClick={openTimes} disabled={closed}>
+            <CalendarClock aria-hidden className="size-4" />
+            Change
+          </Button>
+        </div>
+        <p className="text-muted text-xs">
+          Tickets stay on sale after the event starts, until the closing time. Times are in India
+          time (IST).
+        </p>
+      </section>
+
       <section aria-label="Categories" className="flex flex-col gap-2.5">
         <h2 className="text-muted text-[11px] font-bold tracking-wider">CATEGORIES</h2>
         {categories.map((c) => {
@@ -259,8 +340,7 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
                   {c.about ? ` · ${c.about}` : ""}
                 </p>
                 <p className="mt-1 text-xs">
-                  <b>{formatPrice(c.pricePaise)}</b> · {c.registered}/{c.capacity} seats · closes{" "}
-                  {formatDate(c.closesAt)}
+                  <b>{formatPrice(c.pricePaise)}</b> · {c.registered}/{c.capacity} seats
                 </p>
               </div>
               <Button
@@ -301,6 +381,53 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
         </Button>
       </section>
 
+      <Sheet open={times !== null} onClose={() => setTimes(null)} title="Event and ticket times">
+        {times && (
+          <form
+            method="post"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void saveTimes();
+            }}
+            className="flex flex-col gap-3"
+          >
+            <Field
+              label="Event starts"
+              type="datetime-local"
+              value={times.startsAt}
+              onChange={(e) => setTimes({ ...times, startsAt: e.target.value })}
+            />
+            <Field
+              label="Event ends"
+              type="datetime-local"
+              value={times.endsAt}
+              onChange={(e) => setTimes({ ...times, endsAt: e.target.value })}
+            />
+            <Field
+              label="Tickets open"
+              type="datetime-local"
+              value={times.salesOpenAt}
+              onChange={(e) => setTimes({ ...times, salesOpenAt: e.target.value })}
+            />
+            <Field
+              label="Tickets close"
+              type="datetime-local"
+              value={times.salesCloseAt}
+              onChange={(e) => setTimes({ ...times, salesCloseAt: e.target.value })}
+            />
+            {timesError && (
+              <p role="alert" className="text-danger text-xs">
+                {timesError}
+              </p>
+            )}
+            <Button type="submit" block disabled={busy}>
+              Save times
+            </Button>
+          </form>
+        )}
+      </Sheet>
+
       <Sheet
         open={editing !== null}
         onClose={() => setEditing(null)}
@@ -329,12 +456,6 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
               onChange={(e) => setForm({ ...form, seats: e.target.value.replace(/\D/g, "") })}
             />
           </div>
-          <Field
-            label="Registration closes on"
-            type="date"
-            value={form.closes}
-            onChange={(e) => setForm({ ...form, closes: e.target.value })}
-          />
           {editing && editing.registered > 0 && (
             <p className="text-muted text-xs">
               {editing.registered} already registered at the old price keep what they paid.
@@ -388,5 +509,14 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
         </div>
       </Sheet>
     </div>
+  );
+}
+
+function TimeRow({ label, value }: { label: string; value: string }) {
+  return (
+    <p className="flex justify-between gap-3 py-0.5">
+      <span className="text-muted">{label}</span>
+      <b>{value ? whenLabel(istLocalToUtc(value)) : "Not set"}</b>
+    </p>
   );
 }

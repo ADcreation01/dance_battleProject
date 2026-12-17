@@ -18,6 +18,8 @@ export type EventRow = {
   city: string | null;
   starts_at: string | null;
   ends_at: string | null;
+  tickets_open_at?: string | null;
+  tickets_close_at?: string | null;
   status: string;
 };
 
@@ -51,10 +53,10 @@ export const shortName = (title: string) => title.replace(/\s+20\d\d$/, "");
 function eventStatus(row: EventRow, now: number): MockEvent["status"] {
   if (row.status === "live") return "live";
   if (row.status === "done") return "past";
-  // Nothing in the app sets the "live" status, so a published event is live from its start time
-  // until its end time, and past after that.
+  // The organizer starts and ends the event in the app. Until then a published event still shows as
+  // live from its start time until its end time, and past after that (six hours when no end is set).
   const start = Date.parse(row.starts_at ?? "");
-  const end = Date.parse(row.ends_at ?? row.starts_at ?? "");
+  const end = row.ends_at ? Date.parse(row.ends_at) : start + 6 * 3600_000;
   if (Number.isFinite(end) && end < now) return "past";
   if (Number.isFinite(start) && start <= now) return "live";
   return "upcoming";
@@ -110,6 +112,8 @@ export function socialsFromRow(
   return out;
 }
 
+const earlier = (a: string, b: string | null) => (b && Date.parse(b) < Date.parse(a) ? b : a);
+
 export function toCatalogue(input: {
   events: readonly EventRow[];
   categories: readonly CategoryRow[];
@@ -132,6 +136,8 @@ export function toCatalogue(input: {
       status: eventStatus(row, now),
       startsAt: row.starts_at ?? row.ends_at ?? new Date(now).toISOString(),
       endsAt: row.ends_at ?? row.starts_at ?? new Date(now).toISOString(),
+      ...(row.tickets_open_at ? { ticketsOpenAt: row.tickets_open_at } : {}),
+      ...(row.tickets_close_at ? { ticketsCloseAt: row.tickets_close_at } : {}),
       city: row.city ?? "",
       venue: row.venue ?? "",
       ...(row.venue_lat != null && row.venue_lng != null
@@ -156,6 +162,7 @@ export function toCatalogue(input: {
       schedule: [],
     }));
   const known = new Set(events.map((e) => e.id));
+  const windowClose = new Map(input.events.map((e) => [e.id, e.tickets_close_at ?? null]));
   const categories: MockCategory[] = input.categories
     .filter((row) => known.has(row.event_id))
     .map((row) => {
@@ -173,7 +180,8 @@ export function toCatalogue(input: {
         ...(row.entry_size > 1 ? { perCrew: true, teamSize: row.entry_size } : {}),
         capacity: row.capacity,
         seatsLeft: Math.max(0, row.capacity - (input.taken[row.id] ?? 0)),
-        closesAt: row.closes_at,
+        // A category closes at its own time or when the event's ticket window closes, whichever is first.
+        closesAt: earlier(row.closes_at, windowClose.get(row.event_id) ?? null),
         ...(row.judging !== undefined ? { judging: judgingFromRow(row.judging, format) } : {}),
       };
     });
@@ -186,7 +194,7 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
     db
       .from("events")
       .select(
-        "id, organizer_id, title, slug, venue, venue_lat, venue_lng, city, starts_at, ends_at, status",
+        "id, organizer_id, title, slug, venue, venue_lat, venue_lng, city, starts_at, ends_at, tickets_open_at, tickets_close_at, status",
       ),
     db
       .from("categories")

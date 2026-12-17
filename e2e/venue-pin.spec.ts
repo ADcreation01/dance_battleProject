@@ -40,7 +40,10 @@ test("EVT-1 the venue is searched, pinned on the map and saved; the step needs t
 
     await page.goto("/organizer/events/new");
     await page.getByLabel("Event name").fill(TITLE);
-    await page.getByLabel("Date").fill("2027-02-20");
+    await page.getByLabel("Event starts").fill("2027-02-20T11:00");
+    await page.getByLabel("Event ends").fill("2027-02-20T20:00");
+    await page.getByLabel("Tickets open").fill("2027-02-01T09:00");
+    await page.getByLabel("Tickets close").fill("2027-02-20T14:00");
     await page.getByLabel("Venue name (shown to everyone)").fill("Typed by hand");
     await page.getByLabel("City").fill("Bengaluru");
 

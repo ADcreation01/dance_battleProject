@@ -3,6 +3,10 @@
 Nothing reaches a hosted database or Cloudflare except through GitHub. The workflows are in
 `.github/workflows`. Do these once, in order.
 
+> This page sets up the first (staging) environment. How **UAT and production** are kept apart, and how
+> every later release moves from UAT to production (database first, then the site, with backups and a
+> rollback), is in [environments-and-releases.md](environments-and-releases.md).
+
 ## 1. GitHub
 
 1. Create an empty private repository on github.com and add it as `origin`.

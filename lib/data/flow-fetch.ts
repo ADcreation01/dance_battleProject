@@ -1,6 +1,6 @@
 // Reads what the flow page needs: stages, battles and closed rounds are public, and entry names come
 // from the public view. Free of "use client" so the server can use it too.
-import { formatDayMonth } from "@/lib/format";
+import { whenLabel } from "@/lib/events/sales";
 import type { Flow } from "@/lib/mock/show";
 import type { Db } from "@/lib/supabase/client";
 import { toFlow, type FlowBattleRow, type FlowRoundRow, type FlowStageRow } from "./flow-rows";
@@ -37,7 +37,7 @@ export async function fetchFlow(db: Db, category: FlowCategory): Promise<Flow> {
     taken: Math.max(0, category.capacity - category.seatsLeft),
     capacity: category.capacity,
     closesAt: category.closesAt,
-    closesLabel: formatDayMonth(category.closesAt),
+    closesLabel: whenLabel(category.closesAt),
     now: Date.now(),
     stages: (stages.data ?? []) as FlowStageRow[],
     battles: (battles.data ?? []) as FlowBattleRow[],
