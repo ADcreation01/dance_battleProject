@@ -181,7 +181,10 @@ test("EVT-3 event today: tickets open for 30 minutes, the organizer starts and e
     await dancer.goto(`/dancer/register/${SLUG}`);
     await expect(dancer.getByText("Tickets are not on sale yet")).toHaveCount(0);
     await expect(dancer.getByText("Registration is closed")).toHaveCount(0);
-    await expect(dancer.getByRole("button", { name: "Get my ticket" })).toBeVisible();
+    // The action button depends on the account: artists see "Continue to payment", others "Get my ticket".
+    await expect(
+      dancer.getByRole("button", { name: /^(Get my ticket|Continue to payment)$/ }),
+    ).toBeVisible();
 
     // 4. The organizer starts the event. It shows as running, and tickets still sell.
     await organizer.goto(`/organizer/events/${EVENT}`);
@@ -197,7 +200,9 @@ test("EVT-3 event today: tickets open for 30 minutes, the organizer starts and e
 
     await dancer.goto(`/dancer/register/${SLUG}`);
     await expect(dancer.getByText("Registration is closed")).toHaveCount(0);
-    await expect(dancer.getByRole("button", { name: "Get my ticket" })).toBeVisible();
+    await expect(
+      dancer.getByRole("button", { name: /^(Get my ticket|Continue to payment)$/ }),
+    ).toBeVisible();
 
     // 5. After the closing time the same event, still running, takes no more tickets.
     await must(
