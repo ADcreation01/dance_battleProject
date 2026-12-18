@@ -142,7 +142,8 @@ None of these may be shared between UAT and production. Secrets are never commit
 | Setting                                                                 | Where it is set                                          | Notes                                                                                                |
 | ----------------------------------------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
 | `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`             | Cloudflare build variables of each Worker                | Build time. Two different projects.                                                                  |
-| `SUPABASE_SERVICE_ROLE_KEY`                                             | Cloudflare secret of each Worker                         | Server only                                                                                          |
+| `SUPABASE_SERVICE_ROLE_KEY`                                             | Cloudflare secret of each Worker                         | Server only. Used by the ticket email timer.                                                         |
+| `BREVO_API_KEY`, `MAIL_FROM`                                            | Cloudflare secrets of each Worker                        | Ticket emails. Until set, mails wait in the queue.                                                   |
 | `TICKET_SECRET`                                                         | Cloudflare secret of each Worker                         | A different value in each. **Never change it once tickets exist**, or every issued QR stops working. |
 | `APP_URL`                                                               | Worker variable                                          | The address of that environment                                                                      |
 | Login email (SMTP, templates, Site URL, redirect URLs)                  | Supabase dashboard of each project                       | Real domain needed for production email                                                              |
@@ -232,8 +233,9 @@ Do these in order. Each secret goes straight into GitHub or Cloudflare; never pa
    its first deploy; do not create it by hand.
 5. **Cloudflare Worker secrets, once, after the first production deploy:** from your own terminal,
    `pnpm exec wrangler secret put TICKET_SECRET --env production` (32+ random characters, different
-   from UAT; never change it after tickets exist) and the same for `SUPABASE_SERVICE_ROLE_KEY` if the
-   app uses it.
+   from UAT; never change it after tickets exist) and the same for `SUPABASE_SERVICE_ROLE_KEY`, which the
+   ticket email timer needs. Then the ticket email secrets `BREVO_API_KEY` and `MAIL_FROM` (`docs/deploy.md`
+   section 7).
 6. **Supabase login email on project 2:** repeat the SMTP and email template setup from
    `docs/deploy.md` section 4. Set the Site URL and redirect URL to the production address.
 7. **First super admin:** after the first release, the SQL in `docs/deploy.md` section 5, in the

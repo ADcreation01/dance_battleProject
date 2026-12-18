@@ -1,5 +1,5 @@
 import { defineConfig, devices } from "@playwright/test";
-import { e2eEnv } from "./e2e/support/env";
+import { e2eEnv, e2eTicketSecret } from "./e2e/support/env";
 
 const env = e2eEnv();
 const port = new URL(env.appUrl).port || "3100";
@@ -43,10 +43,14 @@ export default defineConfig({
     reuseExistingServer: true,
     timeout: 180_000,
     env: {
-      TICKET_SECRET: "e2e-only-ticket-secret-not-a-real-key-0123456789",
+      TICKET_SECRET: e2eTicketSecret,
       APP_URL: env.appUrl,
       NEXT_PUBLIC_SUPABASE_URL: env.supabaseUrl,
       NEXT_PUBLIC_SUPABASE_ANON_KEY: env.anonKey,
+      // Ticket emails (PAY-2): the mail route reads the queue with the service role and sends to Mailpit.
+      SUPABASE_SERVICE_ROLE_KEY: env.serviceKey,
+      MAIL_FROM: "tickets@battlekrew.test",
+      MAIL_DEV_URL: env.mailpitUrl,
     },
   },
 });

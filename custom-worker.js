@@ -1,4 +1,4 @@
-// The Worker's entry point: OpenNext, with two small additions.
+// The Worker's entry point: OpenNext, with three small additions.
 //
 // 1. One response header corrected on pages. OpenNext marks prebuilt pages "stale-while-revalidate"
 //    for a month. Browsers obey that, so after a deploy they would show the old page once, and the
@@ -9,7 +9,10 @@
 //    every 5 seconds; this lets one database read answer a whole audience. It is the Worker's own
 //    cache and only holds responses the route marked `s-maxage=5`. If the cache is unavailable the
 //    request simply goes through.
+// 3. A timer that runs once a minute (the `crons` setting in wrangler.jsonc). It asks the app to send
+//    the ticket emails that are due (PAY-2). See lib/email/scheduled.ts.
 import openNext from "./.open-next/worker.js";
+import { runMailFlush } from "./lib/email/scheduled.ts";
 
 const SHARED = /^\/api\/(live|flow)\/[0-9a-f-]{36}$/i;
 // The public pages that list or show events. They are the same for everyone and are rendered on
@@ -24,6 +27,18 @@ function forBrowsers(response) {
 }
 
 const worker = {
+  async scheduled(_controller, env, ctx) {
+    try {
+      const result = await runMailFlush(env, (request) => openNext.fetch(request, env, ctx));
+      // 200 sent what was due, 503 means mail is not set up yet (the mails wait in the queue).
+      if (result !== 200 && result !== "skipped" && result !== 503) {
+        console.error(`Mail timer: the mail route answered ${result}.`);
+      }
+    } catch {
+      console.error("Mail timer: the mail route could not be called.");
+    }
+  },
+
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     if (request.method === "GET" && SHARED.test(url.pathname) && globalThis.caches?.default) {

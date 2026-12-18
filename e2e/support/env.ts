@@ -4,6 +4,9 @@ import { execSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+/** The ticket secret of the test server (playwright.config.ts) and of tests that need the mail key. */
+export const e2eTicketSecret = "e2e-only-ticket-secret-not-a-real-key-0123456789";
+
 export type E2eEnv = {
   appUrl: string;
   supabaseUrl: string;

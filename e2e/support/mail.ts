@@ -30,3 +30,16 @@ export async function waitForCode(email: string, before: Set<string>, timeoutMs 
   }
   throw new Error(`No login code arrived for ${email}. Is the local Supabase stack running?`);
 }
+
+/** The ticket emails in the mailbox for `email`, newest first. */
+export async function ticketMailsTo(email: string): Promise<{ ID: string; Subject: string }[]> {
+  const query = encodeURIComponent(`to:${email} subject:"Your ticket for"`);
+  const res = await fetch(`${e2eEnv().mailpitUrl}/api/v1/search?query=${query}&limit=20`);
+  const body = (await res.json()) as { messages?: { ID: string; Subject: string }[] };
+  return body.messages ?? [];
+}
+
+export async function mailBody(id: string): Promise<{ Text: string; HTML: string }> {
+  const res = await fetch(`${e2eEnv().mailpitUrl}/api/v1/message/${id}`);
+  return (await res.json()) as { Text: string; HTML: string };
+}

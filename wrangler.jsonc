@@ -11,12 +11,16 @@
   // Public, not a secret. This is the UAT address; change it when the domain is bought.
   // Secrets (TICKET_SECRET, SUPABASE_SERVICE_ROLE_KEY) are set with `wrangler secret put`, never written here.
   "vars": { "APP_URL": "https://battlekrew.battlekrew.workers.dev" },
+  // Once a minute: sends the ticket emails that are due (PAY-2). The free plan allows 5 timers in all.
+  "triggers": { "crons": ["* * * * *"] },
 
   "env": {
     "production": {
       // A separate Worker with its own secrets. `vars` are not inherited, so APP_URL is repeated.
       "name": "battlekrew-prod",
       "vars": { "APP_URL": "https://battlekrew-prod.battlekrew.workers.dev" },
+      // Not inherited from the top level, so repeated.
+      "triggers": { "crons": ["* * * * *"] },
     },
   },
 }

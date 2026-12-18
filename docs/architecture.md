@@ -38,7 +38,7 @@ Status: draft for review, 2026-12-06. Source of truth for product scope: the PRD
 | Backend | Supabase: Postgres 15+, Auth, Storage, Realtime, pg_cron | Free plan |
 | DB workflow | Supabase CLI migrations in `supabase/migrations`, generated TS types | Never edit the DB by hand in production |
 | QR | `qrcode` to render; BarcodeDetector API with `@zxing/browser` fallback to scan | |
-| Email | Supabase Auth custom SMTP via Brevo or Resend | Built-in mailer is 2 emails/hour, not usable |
+| Email | Supabase Auth custom SMTP via Brevo or Resend; app emails (ticket) through Brevo's web API | Built-in mailer is 2 emails/hour, not usable; a Worker cannot open SMTP, so app mail uses the web API |
 | Errors | Sentry free | Client + server |
 | Tests | Vitest (unit), Playwright (e2e, mobile viewport), pgTAP or SQL tests for RLS | |
 | Package manager | pnpm | |
@@ -88,6 +88,7 @@ All tables have `id uuid pk default gen_random_uuid()`, `created_at`, `updated_a
 | entries | category_id, user_id or crew_id, roster uuid[], status (pending_payment, pending_review, approved, rejected, cancelled, no_show), seed, queue_position, queue_status (waiting, on_stage, done, absent) | owner, organizer team, assigned judges (name only) | owner (create/cancel), organizer team |
 | payments | entry_id, amount_paise, utr (12 digits), proof_path, status (submitted, approved, rejected), reviewed_by, reviewed_at, reject_reason | owner, approvers | RPC only (`submit_payment`, `approve_payment`, `reject_payment`); a rejected payment stays as history and the entry returns to `pending_payment` |
 | tickets | entry_id, token_hash (sha256 hex), checked_in_at, checked_in_by | owner, gate staff | RPC only |
+| ticket_emails | ticket_id (unique, deleted with the ticket), send_after (45 s after the ticket exists), claimed_at, attempts (max 5), sent_at, last_error | nobody (no policy) | database trigger on `tickets`; `claim_ticket_emails` and `finish_ticket_email`, callable only by the server's service role |
 | stages | category_id, kind (prelim, bracket, smoke, final), size, order, status | public | organizer team |
 | battles | stage_id, slot, entry_a, entry_b, rounds, current_round, status (pending, live, decided), winner, walkover bool | public | RPC only |
 | battle_rounds | battle_id, round, a_votes, b_votes, tie_votes, result (a, b, tie) | public (event visible) | RPC only (written when a round closes) |
@@ -106,6 +107,7 @@ Public views for safe columns of private tables: `public_organizers` (id, name, 
 
 - `approve_payment(payment_id, ticket_id, token_hash)` → sets approved, creates the ticket with the hash the server computed, safe to repeat (PAY-2, TIX-1)
 - `reject_payment(payment_id, reason)`
+- `claim_ticket_emails(limit)` and `finish_ticket_email(id, error)` (service role only): the app's mail route takes the ticket emails that are due (45 s after the ticket was made, so a 30 s undo cancels the mail), sends them and reports back; failed mails are retried later, up to 5 attempts. Crew tickets go to the captain.
 - `check_in(event_id, token_hash)` → valid / already (at) / not_approved / wrong_event / invalid (TIX-2); idempotent. `sync_check_ins` takes offline scans, earliest wins; `undo_check_in`; `gate_list(event_id)` feeds the offline list (TIX-3) and carries `entry_no`, so staff can find a ticket by the code under the QR
 - `ensure_stage(category_id)` (BAT-2, STG-1, AUD-1): the organizer team puts a category on the run of show. The stage kind comes from the format (1v1, 2v2, 3v3, crew, timed battle → bracket; solo stage, group choreo → final; audition → prelim); asking again returns the same stage; only for published or live events. The event setup screen calls it, then `seed_bracket`.
 - `seed_bracket(stage_id, entry_ids[])` (BAT-2): 4, 8, 16 or 32 approved entries in seed order; standard seeding; safe to repeat until the first battle starts. `swap_bracket_entries` swaps two first-round slots before the start.
@@ -166,6 +168,7 @@ Scheduled job deletes payment proofs 90 days after the event ends.
 | NEXT_PUBLIC_SUPABASE_ANON_KEY | client + server | no (RLS protects) |
 | SUPABASE_SERVICE_ROLE_KEY | server only | yes, never in client code |
 | TICKET_SECRET | server only | yes; makes QR tokens from ticket ids. Set as a Cloudflare secret, never in the repo |
+| BREVO_API_KEY, MAIL_FROM | server only | yes; send the ticket emails (Brevo web API, sender address). Cloudflare secrets. Without them mails wait in the queue |
 | SENTRY_DSN | client + server | no |
 | APP_URL | server | no (placeholder `https://battlekrew.<account>.workers.dev` until the domain is bought) |
 

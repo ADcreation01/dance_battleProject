@@ -1191,6 +1191,51 @@ export type Database = {
           },
         ];
       };
+      ticket_emails: {
+        Row: {
+          attempts: number;
+          claimed_at: string | null;
+          created_at: string;
+          id: string;
+          last_error: string | null;
+          send_after: string;
+          sent_at: string | null;
+          ticket_id: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attempts?: number;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          send_after?: string;
+          sent_at?: string | null;
+          ticket_id: string;
+          updated_at?: string;
+        };
+        Update: {
+          attempts?: number;
+          claimed_at?: string | null;
+          created_at?: string;
+          id?: string;
+          last_error?: string | null;
+          send_after?: string;
+          sent_at?: string | null;
+          ticket_id?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "ticket_emails_ticket_id_fkey";
+            columns: ["ticket_id"];
+            isOneToOne: true;
+            referencedRelation: "tickets";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       tickets: {
         Row: {
           checked_in_at: string | null;
@@ -1411,6 +1456,7 @@ export type Database = {
       };
       check_in: { Args: { p_event: string; p_token_hash: string }; Returns: Json };
       claim_invites: { Args: Record<PropertyKey, never>; Returns: number };
+      claim_ticket_emails: { Args: { p_limit?: number }; Returns: Json };
       close_round: { Args: { p_battle: string }; Returns: undefined };
       compute_audition_result: {
         Args: { p_stage: string };
@@ -1436,6 +1482,7 @@ export type Database = {
       };
       decide_battle: { Args: { p_battle: string; p_winner: string }; Returns: undefined };
       ensure_stage: { Args: { p_category: string }; Returns: string };
+      finish_ticket_email: { Args: { p_error?: string; p_id: string }; Returns: undefined };
       gate_list: {
         Args: { p_event: string };
         Returns: {

@@ -73,3 +73,29 @@ it on the admin screen.
 ## 6. After the first deploy
 
 Run the release-check smoke test on a real phone.
+
+## 7. Ticket emails (Brevo, free)
+
+When a ticket is issued (a payment approved, or a free category), the dancer gets an email with a link to
+their ticket. The app sends it through Brevo's web API, because a Cloudflare Worker cannot use the SMTP
+connection that Gmail needs. The mail is queued for 45 seconds first, so an approval that is undone within
+the 30 second undo window is never mailed. A once-a-minute timer on each Worker sends what is due. Until the
+steps below are done nothing breaks: the mails wait in the queue and go out once the setup is finished.
+
+1. Make a free account at brevo.com (300 emails a day).
+2. Brevo > Senders, Domains & Dedicated IPs > Senders > add the sender address (your Gmail before the domain
+   exists, `tickets@<domain>` after) and confirm it with the email Brevo sends. Gmail senders often land in
+   spam; authenticating the domain later fixes most of it.
+3. Brevo > SMTP & API > API keys > create a key.
+4. From your own terminal, once per Worker (add `--env production` for the production Worker; the commands ask
+   for the value, so it never goes in the repo or in a chat):
+   - `pnpm exec wrangler secret put BREVO_API_KEY`
+   - `pnpm exec wrangler secret put MAIL_FROM` (the sender address from step 2)
+   - `pnpm exec wrangler secret put SUPABASE_SERVICE_ROLE_KEY` (Supabase > Project settings > API keys >
+     service role; server only, never in a browser, never in the repo), if it is not set yet.
+5. Check: approve a test payment, wait about two minutes, and look in the dancer's inbox. A mail that fails is
+   tried again (up to 5 times, a little longer each time); `select last_error from ticket_emails where sent_at
+is null` in the SQL editor says why.
+
+On a developer's computer the same mails go to Mailpit (http://127.0.0.1:54324); nothing is configured for
+that.
