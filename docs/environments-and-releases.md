@@ -107,6 +107,34 @@ serves the old site (UAT and production both). So:
 
 A site rollback is only safe because migrations are backward compatible (section 3, rule 1).
 
+### Site rollback: how, and what the rehearsal showed
+
+Rehearsed on UAT on 2026-12-18: back to an older version and forward again, each in about 6 seconds,
+`/api/health` and `/events` stayed up the whole time.
+
+1. List the versions: `pnpm exec wrangler deployments list` (add `--env production` for production).
+   Each entry has a version id and a time. Or use Cloudflare > Workers > the Worker > Deployments.
+2. Pick the target. It must be a version that (a) was healthy, (b) is built for this environment's own
+   database, and (c) is newer than the last "Secret Change" entry. See the pitfalls below.
+3. Roll back: `pnpm exec wrangler rollback <version-id> --message "why"` (add `--env production`). Or click
+   "Rollback" on that version in the Cloudflare dashboard.
+4. Check `<APP_URL>/api/health` and `/events`.
+5. Roll forward the same way (target the newest good version) once a fix is released.
+
+Pitfalls found in the rehearsal:
+
+- Secrets belong to a version. Setting or changing a secret creates a new version. Rolling back to a version
+  older than that change brings the old secret values back, so production would have no `TICKET_SECRET` and
+  could not issue tickets. Never roll back past a "Secret Change" entry.
+- The site's database address is baked in when it is built. A version built with the wrong environment's
+  values talks to the wrong database. On 2026-12-18 two UAT versions pointed at the production project.
+  Do not roll back to those. Check a candidate before use: the Supabase address in its page scripts must
+  be this environment's project.
+- A site rollback does not undo migrations. Use it only while the older site still works with the current
+  database.
+- Production releases normally go through the "Release to production" workflow. A rollback is the one
+  emergency step done by hand; tell the product owner when you do it.
+
 ## 5. Settings that differ per environment
 
 None of these may be shared between UAT and production. Secrets are never committed.
