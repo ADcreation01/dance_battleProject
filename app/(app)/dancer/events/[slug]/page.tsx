@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { EventDetail } from "@/app/(site)/event/[slug]/event-detail";
-import { getCatalogue } from "@/lib/data/catalogue-server";
+import { getCatalogue, getEventChampions } from "@/lib/data/catalogue-server";
+import { hasSupabase } from "@/lib/supabase/env";
 
 export const metadata: Metadata = { title: "Event" };
 
@@ -13,5 +14,9 @@ export default async function Page({ params }: PageProps<"/dancer/events/[slug]"
   const { events, categories } = await getCatalogue();
   const event = events.find((e) => e.slug === slug);
   if (!event) notFound();
-  return <EventDetail event={event} categories={categories} inApp />;
+  const champions =
+    hasSupabase && event.status === "past"
+      ? await getEventChampions(categories.filter((c) => c.eventId === event.id))
+      : undefined;
+  return <EventDetail event={event} categories={categories} champions={champions} inApp />;
 }

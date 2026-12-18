@@ -74,7 +74,7 @@ users, events, registrations and check-ins.
 
 ## 8. Run of show, tournament, projector (LIVE-1, BAT-1 to BAT-7, STG, AUD)
 
-1. Organizer or host: /control/<event>. Seed a bracket (4, 8, 16 or 32), start a battle, next round, no-show (walkover), 7-to-smoke, timed battle.
+1. Organizer: /organizer/events/<event>/setup, "Run of show": seed a bracket (4, 8, 16 or 32), swap two dancers, add a solo stage or audition. Then organizer or host: /control/<event>. Start a battle, next round, no-show (walkover), 7-to-smoke, timed battle.
 2. Projector: /screen/<event> on the big screen. No login needed.
 3. Public: /live/<event> (updates every 5 seconds), /flow/<category> (bracket), /leaderboard/<category>.
 4. The "Live" tab lists events that are running now.

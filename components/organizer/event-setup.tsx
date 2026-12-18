@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
+import { ShowSetup } from "@/components/organizer/show-setup";
 import {
   fetchSetup,
   cancelEvent,
@@ -135,7 +136,13 @@ function LiveEventSetup({ eventId }: { eventId: string }) {
       return result.ok ? null : result.message;
     },
   };
-  return <SetupScreen model={model} actions={actions} />;
+  return (
+    <SetupScreen
+      model={model}
+      actions={actions}
+      show={<ShowSetup eventId={eventId} status={data.status} />}
+    />
+  );
 }
 
 /** Sample data, for trying the screen with no database. */
@@ -199,7 +206,16 @@ function PreviewEventSetup({ eventId }: { eventId: string }) {
   return <SetupScreen model={model} actions={actions} />;
 }
 
-function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }) {
+function SetupScreen({
+  model,
+  actions,
+  show,
+}: {
+  model: SetupModel;
+  actions: Actions;
+  /** The run-of-show section, only with the database (it reads entries and stages). */
+  show?: React.ReactNode;
+}) {
   type Row = SetupModel["categories"][number];
   const [editing, setEditing] = useState<Row | null>(null);
   const [form, setForm] = useState({ seats: "", price: "" });
@@ -361,6 +377,8 @@ function SetupScreen({ model, actions }: { model: SetupModel; actions: Actions }
           changed after people register.
         </p>
       </section>
+
+      {show}
 
       <section aria-label="Cancel event" className="rounded-card border-danger border p-3.5">
         <h2 className="text-danger text-[11px] font-bold tracking-wider">CANCEL EVENT</h2>

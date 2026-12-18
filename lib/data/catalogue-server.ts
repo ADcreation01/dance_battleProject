@@ -8,6 +8,7 @@ import { cache } from "react";
 import { categories as mockCategories, events as mockEvents } from "@/lib/mock/data";
 import { supabaseKey, supabaseUrl } from "@/lib/supabase/env";
 import { type Catalogue, fetchCatalogue } from "./catalogue";
+import { type CategoryChampions, championsFromBoard, championsFromFlow } from "./champions-rows";
 import { fetchFlow, type FlowCategory } from "./flow-fetch";
 import { fetchCrewPage, fetchProfile } from "./people-fetch";
 import { fetchScreen } from "./screen-fetch";
@@ -74,6 +75,23 @@ export async function getFlow(category: FlowCategory) {
   } catch {
     return null;
   }
+}
+
+/**
+ * Who won each category of a finished event (PUB-1): a scored category from its published results,
+ * a bracket from its decided final. Categories with nothing to show are left out.
+ */
+export async function getEventChampions(
+  categories: readonly (FlowCategory & { name: string })[],
+): Promise<CategoryChampions[]> {
+  if (!supabaseUrl || !supabaseKey) return [];
+  const found = await Promise.all(
+    categories.map(async (c) => {
+      const scored = championsFromBoard(c.id, c.name, await getCategoryBoard(c.id));
+      return scored ?? championsFromFlow(c.id, c.name, await getFlow(c));
+    }),
+  );
+  return found.filter((c): c is CategoryChampions => c !== null);
 }
 
 /** A public profile by handle (PRO-1), or null if there is none or it cannot be read. */

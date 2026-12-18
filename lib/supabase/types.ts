@@ -1432,6 +1432,7 @@ export type Database = {
         }[];
       };
       decide_battle: { Args: { p_battle: string; p_winner: string }; Returns: undefined };
+      ensure_stage: { Args: { p_category: string }; Returns: string };
       gate_list: {
         Args: { p_event: string };
         Returns: {

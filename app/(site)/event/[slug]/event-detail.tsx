@@ -22,6 +22,7 @@ import { ShareButton } from "@/components/ui/share-button";
 import { formatDate, formatPrice, formatTime } from "@/lib/format";
 import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
+import type { CategoryChampions } from "@/lib/data/champions-rows";
 import { socialLinks } from "@/lib/events/judge-profile";
 import { salesNoteNow, salesStateNow, whenLabel } from "@/lib/events/sales";
 import { explainJudging, prizeList } from "@/lib/events/judging-text";
@@ -260,26 +261,39 @@ function HowJudged({ categories, inApp }: { categories: readonly MockCategory[];
   );
 }
 
+/**
+ * With the database the winners come in as `champions` (published results and decided brackets).
+ * Without it the sample boards stand in, so the screen can still be reviewed.
+ */
 function Champions({
   event,
   categories,
+  champions,
   inApp,
 }: {
   event: MockEvent;
   categories: readonly MockCategory[];
+  champions?: readonly CategoryChampions[];
   inApp: boolean;
 }) {
-  const finished = categories
-    .filter((c) => c.eventId === event.id)
-    .filter((c) => boards[c.id]?.kind === "final");
+  const finished: readonly CategoryChampions[] =
+    champions ??
+    categories
+      .filter((c) => c.eventId === event.id && boards[c.id]?.kind === "final")
+      .map((c) => ({
+        categoryId: c.id,
+        name: c.name,
+        unit: boards[c.id]!.unit,
+        rows: boards[c.id]!.rows,
+      }));
   return (
     <Section title="Champions" eyebrow="Results">
       {finished.length ? (
         <ul className={cn("grid gap-4", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
           {finished.map((category) => (
-            <li key={category.id} className="glass-card rounded-3xl p-4 pb-0">
+            <li key={category.categoryId} className="glass-card rounded-3xl p-4 pb-0">
               <h3 className="display-name mb-3 text-lg">{category.name}</h3>
-              <Podium rows={boards[category.id]!.rows} unit={boards[category.id]!.unit} />
+              <Podium rows={category.rows} unit={category.unit} />
             </li>
           ))}
         </ul>
@@ -297,10 +311,13 @@ function Champions({
 export function EventDetail({
   event,
   categories,
+  champions,
   inApp = false,
 }: {
   event: MockEvent;
   categories: readonly MockCategory[];
+  /** Winners of a finished event, read from the database. Left out, the sample boards are used. */
+  champions?: readonly CategoryChampions[];
   inApp?: boolean;
 }) {
   const Wrap = inApp ? PhoneWrap : Container;
@@ -429,7 +446,14 @@ export function EventDetail({
             )}
           >
             <div>
-              {past && <Champions event={event} categories={categories} inApp={inApp} />}
+              {past && (
+                <Champions
+                  event={event}
+                  categories={categories}
+                  champions={champions}
+                  inApp={inApp}
+                />
+              )}
 
               <Section title="Choose your pass" eyebrow="Categories and tickets">
                 {note && (

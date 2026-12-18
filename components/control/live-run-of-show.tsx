@@ -1,6 +1,7 @@
 "use client";
 
 import { Pause, Play, SkipForward, UserX, Zap } from "lucide-react";
+import Link from "next/link";
 import { RingFace } from "@/components/stage/countdown-ring";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
@@ -49,12 +50,20 @@ export function LiveRunOfShow({ eventId }: { eventId: string }) {
           Cannot reach the show. Check your connection; this page keeps trying.
         </p>
       )}
-      {state.status === "ready" && <Show data={state.data} actions={actions} />}
+      {state.status === "ready" && <Show eventId={eventId} data={state.data} actions={actions} />}
     </div>
   );
 }
 
-function Show({ data, actions }: { data: ControlData; actions: ControlActions }) {
+function Show({
+  eventId,
+  data,
+  actions,
+}: {
+  eventId: string;
+  data: ControlData;
+  actions: ControlActions;
+}) {
   const current = data.queue.find((b) => b.id === data.currentId) ?? null;
   const upNext = data.queue.filter((b) => b.status === "pending");
   const done = data.queue.filter((b) => b.status === "decided");
@@ -106,7 +115,13 @@ function Show({ data, actions }: { data: ControlData; actions: ControlActions })
             <h2 className="text-muted mb-1.5 text-[13px] font-semibold">Up next</h2>
             {upNext.length === 0 ? (
               <p className="text-muted text-xs">
-                No battles waiting. Seed a bracket in the event setup.
+                No battles waiting.{" "}
+                <Link
+                  href={`/organizer/events/${eventId}/setup`}
+                  className="text-foreground underline"
+                >
+                  Seed a bracket in the event setup.
+                </Link>
               </p>
             ) : (
               <ul className="flex flex-col gap-1.5">
