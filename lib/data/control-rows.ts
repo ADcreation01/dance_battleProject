@@ -13,11 +13,13 @@ export type QueueBattleRow = {
   entry_b: string | null;
   winner: string | null;
   walkover: boolean;
+  /** Only the projector reads these two: which stage and category the battle belongs to. */
+  stage_id?: string;
   stages: {
     kind: string;
     size: number | null;
     position: number;
-    categories: { name: string; judging?: unknown };
+    categories: { id?: string; name: string; judging?: unknown };
   };
 };
 

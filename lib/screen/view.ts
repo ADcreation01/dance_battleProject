@@ -37,3 +37,19 @@ export const viewKeys: Record<string, ProjectorView | null> = {
   "0": null,
   Escape: null,
 };
+
+/**
+ * LIVE-2: what the ring on the projector shows during a bracket battle. The clock counts while the
+ * round is open; once the votes are revealed, or when no clock was started, the ring just says VS
+ * (null). A paused clock keeps the seconds it was paused at.
+ */
+export function roundClockLeft(input: {
+  open: boolean;
+  started: boolean;
+  revealed: boolean;
+  pausedLeft: number | null;
+  counted: number | null;
+}): number | null {
+  if (!input.open || !input.started || input.revealed) return null;
+  return input.pausedLeft ?? input.counted ?? 0;
+}

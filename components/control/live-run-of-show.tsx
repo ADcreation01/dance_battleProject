@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Chip } from "@/components/ui/chip";
 import { canStart, describeRound, standings, type ControlBattle } from "@/lib/data/control-rows";
 import { useControlLive, type ControlActions, type ControlData } from "@/lib/data/control-live";
+import { ROUND_SECONDS } from "@/lib/battle/round-clock";
 import { formatClock } from "@/lib/format";
 import { useCountdown } from "@/lib/hooks/use-countdown";
 import { cn } from "@/lib/utils";
@@ -18,6 +19,7 @@ const modes = [
   { key: "timed", label: "Timed battle" },
   { key: "audition", label: "Audition" },
   { key: "score", label: "Solo stage" },
+  { key: "results", label: "Bracket" },
   { key: "waiting", label: "Break" },
 ] as const;
 
@@ -100,7 +102,14 @@ function Show({
           ) : current ? (
             <>
               <BattleCard battle={current} data={data} />
-              {timed && current.status === "live" && <Clock data={data} actions={actions} />}
+              {current.status === "live" && (timed || data.screen === "battle") && (
+                <Clock
+                  data={data}
+                  actions={actions}
+                  screen={timed ? "timed" : "battle"}
+                  total={timed ? data.timerTotal : ROUND_SECONDS}
+                />
+              )}
               <BattleActions battle={current} data={data} actions={actions} />
             </>
           ) : (
@@ -298,18 +307,33 @@ function BattleActions({
   );
 }
 
-function Clock({ data, actions }: { data: ControlData; actions: ControlActions }) {
+function Clock({
+  data,
+  actions,
+  screen,
+  total,
+}: {
+  data: ControlData;
+  actions: ControlActions;
+  /** "timed" for a timed battle, "battle" for the round of a bracket battle. */
+  screen: "timed" | "battle";
+  total: number;
+}) {
   const counted = useCountdown(data.timerEndsAt);
   const paused = data.timerPausedLeft !== null;
   const started = data.timerEndsAt !== null || paused;
-  const left = data.timerPausedLeft ?? counted ?? data.timerTotal;
+  const left = data.timerPausedLeft ?? counted ?? total;
 
   return (
     <div className="rounded-card bg-surface flex flex-col items-center gap-3 border p-4">
-      <RingFace left={left} total={data.timerTotal} className="relative size-36" />
+      <RingFace left={left} total={total} className="relative size-36" />
       <p role="status" className="text-[13px]">
         {!started ? (
-          <span className="text-muted">Judges see the clock. Their vote opens at zero.</span>
+          <span className="text-muted">
+            {screen === "timed"
+              ? "Judges see the clock. Their vote opens at zero."
+              : "The big screen shows the round clock. Judges can vote any time."}
+          </span>
         ) : paused ? (
           <b className="text-warning">Paused at {formatClock(left)}</b>
         ) : (
@@ -320,10 +344,10 @@ function Clock({ data, actions }: { data: ControlData; actions: ControlActions }
         <Button
           block
           disabled={actions.busy}
-          onClick={() => void actions.startClock(data.timerTotal)}
+          onClick={() => void actions.startClock(total, screen)}
         >
           <Play aria-hidden className="size-5" />
-          Start {formatClock(data.timerTotal)} clock
+          Start {formatClock(total)} clock
         </Button>
       ) : (
         <div className="grid w-full grid-cols-2 gap-2.5">

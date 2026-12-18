@@ -13,12 +13,12 @@ export function generateStaticParams() {
   return hasSupabase ? [] : events.map((event) => ({ eventId: event.id }));
 }
 
-/** Where a phone follows along: the app's own address without the scheme. */
-const followUrl = (slug: string) => {
+/** Where a phone follows the live battle: the app's own address without the scheme. */
+const followUrl = (eventId: string) => {
   try {
-    return `${new URL(process.env.APP_URL ?? "").host}/event/${slug}`;
+    return `${new URL(process.env.APP_URL ?? "").host}/live/${eventId}`;
   } catch {
-    return `battlekrew.app/event/${slug}`;
+    return `battlekrew.app/live/${eventId}`;
   }
 };
 
@@ -34,7 +34,7 @@ export default async function ScreenPage({ params }: PageProps<"/screen/[eventId
       eventId={event.id}
       eventName={event.name}
       venue={`${event.venue}, ${event.city}`}
-      follow={followUrl(event.slug)}
+      follow={followUrl(event.id)}
     />
   );
 }

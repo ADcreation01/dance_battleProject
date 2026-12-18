@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { toast } from "@/components/ui/toast";
+import { ROUND_SECONDS } from "@/lib/battle/round-clock";
 import { battleWinner, tallyRound, type Vote } from "@/lib/battle/run";
 import { useCountdown } from "@/lib/hooks/use-countdown";
 import { formatClock } from "@/lib/format";
@@ -12,8 +13,6 @@ import { setLiveState, useLiveState } from "@/lib/judge/live-state";
 import { battles } from "@/lib/mock/judging";
 import { judgesOnline } from "@/lib/mock/organizer";
 import { cn } from "@/lib/utils";
-
-const ROUND_SECONDS = 60;
 
 /** What the three sample judges vote in each round, so the reveal can be walked through. */
 const sampleVotes: Vote[][] = [

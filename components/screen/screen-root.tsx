@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { ROUND_SECONDS } from "@/lib/battle/round-clock";
 import { ProjectorCanvas } from "@/components/stage/projector-canvas";
 import { useOnline } from "@/lib/hooks/use-online";
 import { useCountdown } from "@/lib/hooks/use-countdown";
@@ -8,18 +9,18 @@ import { useWakeLock } from "@/lib/hooks/use-wake-lock";
 import { useLiveState } from "@/lib/judge/live-state";
 import { battles } from "@/lib/mock/judging";
 import { judgesOnline } from "@/lib/mock/organizer";
-import { upNextBattle } from "@/lib/mock/screen";
+import { championData, upNextBattle } from "@/lib/mock/screen";
 import { hasSupabase } from "@/lib/supabase/env";
 import { LiveScreen } from "./live-screen";
 import { projectorView, viewKeys, viewLabels, type ProjectorView } from "@/lib/screen/view";
-import { AuditionView } from "./audition-view";
+import { onStage, type AuditionQueue } from "@/lib/battle/queue";
+import { artists } from "@/lib/mock/judging";
+import { AuditionView, type AuditionShow } from "./audition-view";
 import { BattleView } from "./battle-view";
 import { ChampionView } from "./champion-view";
 import { TimedView } from "./timed-view";
 import { WaitingView } from "./waiting-view";
 import { cn } from "@/lib/utils";
-
-const ROUND_SECONDS = 60;
 
 /**
  * LIVE-2, LIVE-3: the projector. No login, public data only. It follows the organizer's run of
@@ -33,6 +34,34 @@ export function ScreenRoot(props: {
   follow: string;
 }) {
   return hasSupabase ? <LiveScreen {...props} /> : <PreviewScreen {...props} />;
+}
+
+/** Preview only: the sample queue as the audition view shows it, with the running order. */
+function sampleAudition(queue: AuditionQueue): AuditionShow {
+  const number = (id: string) => String(queue.order.indexOf(id) + 1).padStart(2, "0");
+  const person = (id: string) => artists.find((a) => a.id === id);
+  const stageId = onStage(queue);
+  const current = stageId ? person(stageId) : undefined;
+  const done = queue.order.filter((id) => queue.status[id] === "done").length;
+  return {
+    current:
+      current && stageId
+        ? { name: current.name, note: current.note, number: number(stageId) }
+        : null,
+    next: queue.order
+      .filter((id) => queue.status[id] === "waiting")
+      .slice(0, 4)
+      .map((id) => ({ number: number(id), name: person(id)?.name ?? "" })),
+    progress: { done, total: queue.order.length },
+    idle: {
+      title: done > 0 ? "That's everyone" : "Auditions start soon",
+      note:
+        done > 0
+          ? "Results will be announced by the organizer."
+          : "The host will call the first artist.",
+    },
+    total: queue.order.length,
+  };
 }
 
 function PreviewScreen({
@@ -99,13 +128,19 @@ function PreviewScreen({
         {view === "audition" && (
           <AuditionView
             eventName={eventName}
-            queue={live.audition}
+            category="Open auditions"
+            show={sampleAudition(live.audition)}
             left={auditionLeft ?? live.auditionSeconds}
             seconds={live.auditionSeconds}
+            follow={follow}
           />
         )}
-        {view === "champion" && <ChampionView eventName={eventName} />}
-        {view === "waiting" && <WaitingView eventName={eventName} venue={venue} />}
+        {view === "champion" && (
+          <ChampionView eventName={eventName} data={championData} follow={follow} />
+        )}
+        {view === "waiting" && (
+          <WaitingView eventName={eventName} venue={venue} follow={follow} upNext={upNextBattle} />
+        )}
         {!online && (
           <p
             role="status"

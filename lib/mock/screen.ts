@@ -1,5 +1,6 @@
-// Sample bracket result and champion for the projector. Step 4 reads published results.
-export type ChampMatch = { a: string; b: string; winsA: number; winsB: number };
+// Sample bracket result and champion for the projector preview. The live screen builds the same
+// shape from the database (lib/screen/champion.ts).
+import type { ChampMatch, ChampionData } from "@/lib/screen/champion";
 
 export const championBracket: readonly { name: string; matches: readonly ChampMatch[] }[] = [
   {
@@ -34,3 +35,9 @@ export const champion = {
 };
 
 export const upNextBattle = { title: "Blaze vs Echo", note: "Kid Flux vs Viper · Semi 1" };
+
+export const championData: ChampionData = {
+  title: champion.category,
+  rounds: championBracket,
+  champion: { name: champion.name, line: champion.line, facts: champion.facts },
+};

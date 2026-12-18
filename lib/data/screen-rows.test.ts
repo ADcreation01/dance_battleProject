@@ -106,4 +106,48 @@ describe("LIVE-2 projector data", () => {
     expect(data.upNext).toBeNull();
     expect(data.winner).toBeNull();
   });
+
+  it("builds the bracket of the stage on stage and names the champion when the final is done", () => {
+    const inStage = (over: Partial<QueueBattleRow> & { id: string; slot: number }) =>
+      battle({ stage_id: "s1", ...over });
+    const final = inStage({
+      id: "b3",
+      slot: 2,
+      status: "decided",
+      entry_a: "e1",
+      entry_b: "e4",
+      winner: "e4",
+    });
+    const rows = [
+      inStage({ id: "b1", slot: 0, status: "decided", entry_a: "e1", entry_b: "e2", winner: "e1" }),
+      inStage({ id: "b2", slot: 1, status: "decided", entry_a: "e3", entry_b: "e4", winner: "e4" }),
+      final,
+    ];
+    const data = toScreenData(
+      { ...live, screen: "results", battle_id: null },
+      rows,
+      names,
+      [],
+      [],
+      judges,
+      [
+        { battle_id: "b3", result: "b" },
+        { battle_id: "b3", result: "b" },
+      ],
+    );
+    expect(data.bracket?.champion?.name).toBe("Kid Flux");
+    expect(data.bracket?.rounds.map((r) => r.name)).toEqual(["Semi", "Final"]);
+  });
+
+  it("has no bracket when no bracket battle has been played and none is on stage", () => {
+    const data = toScreenData(
+      null,
+      [battle({ id: "b1", slot: 0, stage_id: "s1" })],
+      names,
+      [],
+      [],
+      judges,
+    );
+    expect(data.bracket).toBeNull();
+  });
 });

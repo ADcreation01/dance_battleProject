@@ -21,7 +21,7 @@ import {
   type QueueRow,
 } from "./stage-rows";
 
-export type ControlScreen = "waiting" | "battle" | "timed" | "score" | "audition";
+export type ControlScreen = "waiting" | "battle" | "timed" | "score" | "audition" | "results";
 
 export type ControlData = {
   screen: string;
@@ -169,7 +169,8 @@ export type ControlActions = {
   nextRound: () => Promise<void>;
   decide: (winnerEntryId: string) => Promise<void>;
   noShow: (entryId: string) => Promise<void>;
-  startClock: (seconds: number) => Promise<void>;
+  /** Starts the clock on the projector. A timed battle uses "timed"; a bracket round "battle". */
+  startClock: (seconds: number, screen?: "timed" | "battle") => Promise<void>;
   pauseClock: (secondsLeft: number) => Promise<void>;
   resumeClock: (secondsLeft: number) => Promise<void>;
   resetClock: () => Promise<void>;
@@ -297,8 +298,8 @@ export function useControlLive(eventId: string): {
         return db.rpc("decide_battle", { p_battle: id ?? "", p_winner: winner });
       }),
     noShow: (entryId) => run((db) => db.rpc("mark_no_show", { p_entry: entryId })),
-    startClock: (seconds) =>
-      run(patch({ screen: "timed", timer_ends_at: endsIn(seconds), timer_paused_remaining: null })),
+    startClock: (seconds, screen = "timed") =>
+      run(patch({ screen, timer_ends_at: endsIn(seconds), timer_paused_remaining: null })),
     pauseClock: (left) => run(patch({ timer_paused_remaining: left, timer_ends_at: null })),
     resumeClock: (left) =>
       run(patch({ timer_ends_at: endsIn(left), timer_paused_remaining: null })),
