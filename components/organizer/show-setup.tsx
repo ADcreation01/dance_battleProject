@@ -101,6 +101,11 @@ function StageCard({
     <div className={card}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
+          {category.style && (
+            <p className="text-accent text-[11px] font-bold tracking-wider uppercase">
+              {category.style}
+            </p>
+          )}
           <p className="font-semibold">{category.name}</p>
           <p className="text-muted text-xs">
             {how} {category.approved.length} approved.
@@ -138,6 +143,11 @@ function BracketCard({
     <div className={card}>
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
+          {category.style && (
+            <p className="text-accent text-[11px] font-bold tracking-wider uppercase">
+              {category.style}
+            </p>
+          )}
           <p className="font-semibold">{category.name}</p>
           <p className="text-muted text-xs">
             {seeded

@@ -17,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button, buttonClass } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 import { Field, TextAreaField } from "@/components/ui/field";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
@@ -32,6 +33,7 @@ import {
   type ArtistProfile,
 } from "@/lib/data/artist-profile";
 import { useOrganizerRead } from "@/lib/data/event-builder";
+import { cleanStyle, hasStyle, STYLE_MAX, stylePresets } from "@/lib/events/styles";
 import { findProfile } from "@/lib/mock/people";
 import { getSupabase } from "@/lib/supabase/client";
 import { hasSupabase } from "@/lib/supabase/env";
@@ -276,9 +278,9 @@ export function ArtistScreen({
     setter({ file, url });
   }
 
-  function addStyle() {
-    const next = style.trim();
-    if (!next || form.styles.includes(next)) return;
+  function addStyle(raw = style) {
+    const next = cleanStyle(raw);
+    if (!next || hasStyle(form.styles, next)) return;
     set("styles", [...form.styles, next]);
     setStyle("");
   }
@@ -536,7 +538,7 @@ export function ArtistScreen({
             <input
               aria-label="New style"
               value={style}
-              maxLength={30}
+              maxLength={STYLE_MAX}
               placeholder="Add a style"
               onChange={(e) => setStyle(e.target.value)}
               onKeyDown={(e) => {
@@ -551,12 +553,21 @@ export function ArtistScreen({
               variant="secondary"
               size="sm"
               className="h-14"
-              disabled={!style.trim() || form.styles.includes(style.trim())}
-              onClick={addStyle}
+              disabled={!cleanStyle(style) || hasStyle(form.styles, style)}
+              onClick={() => addStyle()}
             >
               <Plus aria-hidden className="size-4" />
               Add
             </Button>
+          </div>
+          <div role="group" aria-label="Quick add" className="mt-2 flex flex-wrap gap-2">
+            {stylePresets
+              .filter((p) => !hasStyle(form.styles, p))
+              .map((p) => (
+                <Chip key={p} onClick={() => addStyle(p)}>
+                  {p}
+                </Chip>
+              ))}
           </div>
           {errors.styles && (
             <p role="alert" className="text-danger mt-1.5 text-xs">

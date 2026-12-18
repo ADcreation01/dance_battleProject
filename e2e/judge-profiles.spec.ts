@@ -74,6 +74,7 @@ test("EVT-1 the organizer lists a judge with details and the event page shows th
         {
           id: "e2e-c1",
           name: "1v1 Breaking",
+          style: "Breaking",
           format: "1v1",
           entrySize: 1,
           rounds: 2,
@@ -206,6 +207,7 @@ test("EVT-4 the judge warning goes away when enough judges are added", async ({ 
       {
         id: "e2e-c1",
         name: "Solo Stage",
+        style: "Popping",
         format: "solo_stage",
         entrySize: 1,
         rounds: 1,

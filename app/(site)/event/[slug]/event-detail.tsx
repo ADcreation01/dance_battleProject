@@ -24,6 +24,7 @@ import { googleMapsUrl } from "@/lib/maps/places";
 import { lowestPrice } from "@/lib/data/catalogue";
 import type { CategoryChampions } from "@/lib/data/champions-rows";
 import { socialLinks } from "@/lib/events/judge-profile";
+import { groupByStyle } from "@/lib/events/styles";
 import { salesNoteNow, salesStateNow, whenLabel } from "@/lib/events/sales";
 import { explainJudging, prizeList } from "@/lib/events/judging-text";
 import { templates } from "@/lib/events/templates";
@@ -232,6 +233,11 @@ function HowJudged({ categories, inApp }: { categories: readonly MockCategory[];
       <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
         {items.map(({ category, lines, note, prizes }) => (
           <li key={category.id} className="glass-card rounded-3xl p-4">
+            {category.style && (
+              <p className="text-accent text-[11px] font-bold tracking-wider uppercase">
+                {category.style}
+              </p>
+            )}
             <h3 className="display-name text-lg">{category.name}</h3>
             <ul className="text-muted mt-1.5 list-disc space-y-1 pl-4 text-[13px]">
               {lines.map((line) => (
@@ -468,16 +474,32 @@ export function EventDetail({
                   </p>
                 )}
                 {list.length ? (
-                  <ul className={cn("grid gap-3", inApp ? "wide:grid-cols-2" : "sm:grid-cols-2")}>
-                    {list.map((category) => (
-                      <CategoryCard
-                        key={category.id}
-                        category={category}
-                        past={past}
-                        selectable={canRegister && category.seatsLeft > 0}
-                      />
+                  <div className="flex flex-col gap-5">
+                    {groupByStyle(list).map((group, _, groups) => (
+                      <div key={group.style || "other"}>
+                        {(group.style || groups.length > 1) && (
+                          <h3 className="display-title mb-2 text-2xl">
+                            {group.style || "Other tickets"}
+                          </h3>
+                        )}
+                        <ul
+                          className={cn(
+                            "grid gap-3",
+                            inApp ? "wide:grid-cols-2" : "sm:grid-cols-2",
+                          )}
+                        >
+                          {group.categories.map((category) => (
+                            <CategoryCard
+                              key={category.id}
+                              category={category}
+                              past={past}
+                              selectable={canRegister && category.seatsLeft > 0}
+                            />
+                          ))}
+                        </ul>
+                      </div>
                     ))}
-                  </ul>
+                  </div>
                 ) : (
                   <p className="text-muted">Categories will be announced soon.</p>
                 )}

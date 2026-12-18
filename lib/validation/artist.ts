@@ -1,6 +1,7 @@
 // The artist profile form (PRO-3). The same schema checks the form and the save, so what the
 // screen accepts is what the database stores. zod/mini keeps the page small.
 import * as z from "zod/mini";
+import { STYLE_MAX } from "@/lib/events/styles";
 
 export const maxStyles = 10;
 export const maxVideos = 6;
@@ -42,7 +43,7 @@ export const artistSchema = z.object({
   city: z.string().check(z.trim(), z.maxLength(60, "Use a shorter city name.")),
   bio: z.string().check(z.trim(), z.maxLength(400, "Use 400 characters or fewer.")),
   styles: z
-    .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(30)))
+    .array(z.string().check(z.trim(), z.minLength(1), z.maxLength(STYLE_MAX)))
     .check(z.maxLength(maxStyles, `Keep it to ${maxStyles} styles.`)),
   videos: z
     .array(

@@ -310,6 +310,7 @@ export type Database = {
           position: number;
           price_paise: number;
           results_mode: string;
+          style: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -328,6 +329,7 @@ export type Database = {
           position?: number;
           price_paise?: number;
           results_mode?: string;
+          style?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -345,6 +347,7 @@ export type Database = {
           position?: number;
           price_paise?: number;
           results_mode?: string;
+          style?: string | null;
           updated_at?: string;
         };
         Relationships: [

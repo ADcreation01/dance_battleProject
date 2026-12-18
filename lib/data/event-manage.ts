@@ -11,6 +11,8 @@ import { holdsSeat, istLocal, toStatus, type EventStatus } from "./event-builder
 export type SetupCategory = {
   id: string;
   name: string;
+  /** The dance style, "" for older events and audience tickets. */
+  style: string;
   format: string;
   pricePaise: number;
   capacity: number;
@@ -43,7 +45,7 @@ export async function fetchSetup(db: Db, eventId: string): Promise<EventSetupDat
   if (!event.data) return null;
   const categories = await db
     .from("categories")
-    .select("id, name, format, price_paise, capacity, closes_at")
+    .select("id, name, style, format, price_paise, capacity, closes_at")
     .eq("event_id", eventId)
     .order("position");
   if (categories.error) throw categories.error;
@@ -71,6 +73,7 @@ export async function fetchSetup(db: Db, eventId: string): Promise<EventSetupDat
     categories: (categories.data ?? []).map((c) => ({
       id: c.id,
       name: c.name,
+      style: c.style ?? "",
       format: c.format,
       pricePaise: c.price_paise,
       capacity: c.capacity,

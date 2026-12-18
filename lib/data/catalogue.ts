@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { EventStatus, MockCategory, MockEvent } from "@/lib/mock/data";
 import { formatLabels } from "@/lib/mock/data";
+import { groupByStyle } from "@/lib/events/styles";
 import { templates, type JudgingMethod } from "@/lib/events/templates";
 import type { Database } from "@/lib/supabase/types";
 
@@ -27,6 +28,7 @@ export type CategoryRow = {
   id: string;
   event_id: string;
   name: string;
+  style?: string | null;
   format: string;
   entry_size: number;
   price_paise: number;
@@ -112,6 +114,12 @@ export function socialsFromRow(
   return out;
 }
 
+/** The dance styles of an event, from its categories, in the order they were added. */
+const stylesOf = (rows: readonly { style?: string | null }[]) =>
+  groupByStyle(rows)
+    .map((g) => g.style)
+    .filter(Boolean);
+
 const earlier = (a: string, b: string | null) => (b && Date.parse(b) < Date.parse(a) ? b : a);
 
 export function toCatalogue(input: {
@@ -147,7 +155,7 @@ export function toCatalogue(input: {
         name: names.get(row.organizer_id) ?? "Organizer",
         verified: names.has(row.organizer_id),
       },
-      styles: [],
+      styles: stylesOf(input.categories.filter((c) => c.event_id === row.id)),
       art: index % 2 === 0 ? "primary" : "secondary",
       judges: (input.judges ?? [])
         .filter((j) => j.event_id === row.id)
@@ -171,6 +179,7 @@ export function toCatalogue(input: {
         id: row.id,
         eventId: row.event_id,
         name: row.name,
+        ...(row.style ? { style: row.style } : {}),
         format,
         about:
           format === "audience"
@@ -198,7 +207,9 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       ),
     db
       .from("categories")
-      .select("id, event_id, name, format, entry_size, price_paise, capacity, closes_at, judging")
+      .select(
+        "id, event_id, name, style, format, entry_size, price_paise, capacity, closes_at, judging",
+      )
       .order("position"),
     db.from("public_organizers").select("id, name"),
     db.from("public_entries").select("category_id").eq("status", "approved"),

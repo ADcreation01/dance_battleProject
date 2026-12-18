@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/field";
 import { Sheet } from "@/components/ui/sheet";
 import { EmptyState, PageSkeleton } from "@/components/ui/states";
 import { toast } from "@/components/ui/toast";
+import { groupByStyle } from "@/lib/events/styles";
 import { ShowSetup } from "@/components/organizer/show-setup";
 import {
   fetchSetup,
@@ -51,6 +52,7 @@ export type SetupModel = {
   categories: {
     id: string;
     name: string;
+    style: string;
     formatLabel: string;
     about: string;
     pricePaise: number;
@@ -104,6 +106,7 @@ function LiveEventSetup({ eventId }: { eventId: string }) {
     categories: data.categories.map((c) => ({
       id: c.id,
       name: c.name,
+      style: c.style,
       formatLabel: c.format in formatLabels ? formatLabels[c.format as Format] : c.format,
       about: c.format in templates ? templates[c.format as Format].about : "",
       pricePaise: c.pricePaise,
@@ -157,6 +160,7 @@ function PreviewEventSetup({ eventId }: { eventId: string }) {
     return {
       id: c.id,
       name: c.name,
+      style: c.style ?? "",
       formatLabel: formatLabels[c.format],
       about: c.about,
       pricePaise: o.priceRupees !== undefined ? priceToPaise(o.priceRupees) : c.pricePaise,
@@ -343,35 +347,42 @@ function SetupScreen({
 
       <section aria-label="Categories" className="flex flex-col gap-2.5">
         <h2 className="text-muted text-[11px] font-bold tracking-wider">CATEGORIES</h2>
-        {categories.map((c) => {
-          return (
-            <div
-              key={c.id}
-              className="rounded-card bg-surface flex items-center gap-3 border p-3.5"
-            >
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{c.name}</p>
-                <p className="text-muted text-xs">
-                  {c.formatLabel}
-                  {c.about ? ` · ${c.about}` : ""}
-                </p>
-                <p className="mt-1 text-xs">
-                  <b>{formatPrice(c.pricePaise)}</b> · {c.registered}/{c.capacity} seats
-                </p>
-              </div>
-              <Button
-                variant="secondary"
-                size="sm"
-                onClick={() => open(c)}
-                aria-label={`Edit ${c.name}`}
-                disabled={closed}
+        {groupByStyle(categories).flatMap((group, _, groups) => [
+          group.style || groups.length > 1 ? (
+            <h3 key={`style-${group.style || "other"}`} className="display-title mt-1 text-xl">
+              {group.style || "Other"}
+            </h3>
+          ) : null,
+          ...group.categories.map((c) => {
+            return (
+              <div
+                key={c.id}
+                className="rounded-card bg-surface flex items-center gap-3 border p-3.5"
               >
-                <Pencil aria-hidden className="size-4" />
-                Edit
-              </Button>
-            </div>
-          );
-        })}
+                <div className="min-w-0 flex-1">
+                  <p className="font-semibold">{c.name}</p>
+                  <p className="text-muted text-xs">
+                    {c.formatLabel}
+                    {c.about ? ` · ${c.about}` : ""}
+                  </p>
+                  <p className="mt-1 text-xs">
+                    <b>{formatPrice(c.pricePaise)}</b> · {c.registered}/{c.capacity} seats
+                  </p>
+                </div>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => open(c)}
+                  aria-label={`Edit ${c.name}`}
+                  disabled={closed}
+                >
+                  <Pencil aria-hidden className="size-4" />
+                  Edit
+                </Button>
+              </div>
+            );
+          }),
+        ])}
         <p className="text-muted text-xs">
           Formats, rounds and judging are set in the wizard when you create an event. They cannot be
           changed after people register.

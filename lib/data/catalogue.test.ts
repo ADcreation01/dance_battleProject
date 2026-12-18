@@ -53,6 +53,20 @@ describe("EVT-3 events and categories from the database", () => {
     expect(categories[0]).toMatchObject({ id: "c1", eventId: "e1", pricePaise: 30000 });
   });
 
+  it("EVT-2 carries each category's dance style, and lists the event's styles once, in order", () => {
+    const { events, categories } = build(
+      [event()],
+      [
+        category({ id: "a", style: "Breaking" }),
+        category({ id: "b", style: "Popping" }),
+        category({ id: "c", style: "breaking" }),
+        category({ id: "d", style: null }),
+      ],
+    );
+    expect(categories.map((c) => c.style)).toEqual(["Breaking", "Popping", "breaking", undefined]);
+    expect(events[0]!.styles).toEqual(["Breaking", "Popping"]);
+  });
+
   it("maps live and done, and treats a published event that already ended as past", () => {
     const { events } = build([
       event({ id: "a", status: "live" }),

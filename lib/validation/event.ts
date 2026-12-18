@@ -9,6 +9,7 @@ import {
   type CategoryDraft,
   type EventDraft,
 } from "@/lib/events/draft";
+import { styleIssue } from "@/lib/events/styles";
 import { inviteSchema } from "./registration";
 
 const text = (min: number, message: string, max = 80) =>
@@ -102,6 +103,8 @@ export function checkStep(step: number, draft: EventDraft): Errors {
     if (draft.categories.length === 0) errors.categories = "Add at least one category.";
     for (const c of draft.categories) {
       collect(errors, `${c.id}.`, categorySchema.safeParse(c));
+      const style = styleIssue(c.style);
+      if (style) errors[`${c.id}.style`] = style;
       if (c.ageMin !== null && c.ageMax !== null && c.ageMin > c.ageMax) {
         errors[`${c.id}.ageMax`] = "The top age must be at least the lowest age.";
       }

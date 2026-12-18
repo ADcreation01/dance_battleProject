@@ -103,6 +103,7 @@ test("EVT-1 the payment panel checks the bank account, and an event publishes wi
         {
           id: "e2e-c1",
           name: "1v1 Breaking",
+          style: "Breaking",
           format: "1v1",
           entrySize: 1,
           rounds: 2,

@@ -94,3 +94,24 @@ describe("PRO-3 phone number, one per artist", () => {
     expect(cleanPhone("not a number")).toBeNull();
   });
 });
+
+describe("PRO-3 an artist's styles match the event styles", () => {
+  const base = {
+    name: "Raze",
+    handle: "raze",
+    city: "Pune",
+    bio: "",
+    videos: [],
+    judge: false,
+    instagram: "",
+    youtube: "",
+    website: "",
+  };
+
+  it("keeps several styles, including ones the artist typed, up to 40 letters each", () => {
+    const long = "x".repeat(40);
+    const result = parseArtist({ ...base, styles: ["Breaking", "Tutting", long] });
+    expect(result.ok).toBe(true);
+    expect(parseArtist({ ...base, styles: ["x".repeat(41)] }).ok).toBe(false);
+  });
+});

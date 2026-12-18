@@ -77,6 +77,7 @@ test("EVT-3 event today: tickets open for 30 minutes, the organizer starts and e
         {
           id: "e2e-c1",
           name: "1v1 Breaking",
+          style: "Breaking",
           format: "1v1",
           entrySize: 1,
           rounds: 2,

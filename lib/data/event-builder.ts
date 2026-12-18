@@ -225,7 +225,7 @@ export async function fetchDraft(
     db
       .from("categories")
       .select(
-        "id, name, format, entry_size, price_paise, capacity, age_min, age_max, closes_at, judging",
+        "id, name, style, format, entry_size, price_paise, capacity, age_min, age_max, closes_at, judging",
       )
       .eq("event_id", eventId)
       .order("position"),

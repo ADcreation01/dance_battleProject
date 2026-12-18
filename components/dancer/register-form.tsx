@@ -20,6 +20,7 @@ import { formatDate, formatPrice } from "@/lib/format";
 import { useHydrated } from "@/lib/hooks/use-hydrated";
 import { formatLabels, type MockCategory, type MockEvent } from "@/lib/mock/data";
 import { hasSupabase } from "@/lib/supabase/env";
+import { groupByStyle } from "@/lib/events/styles";
 import { cn } from "@/lib/utils";
 import type { Register, RegisterInput } from "@/lib/validation/registration";
 import { ActionBar } from "./action-bar";
@@ -323,37 +324,46 @@ function RegisterFormBody({
             </span>
             <span className="display-name text-lg">Categories: pick one or more</span>
           </legend>
-          {competing.map((c) => {
-            const open = isOpen(c);
-            return (
-              <label
-                key={c.id}
-                className={cn(
-                  "rounded-control bg-surface has-checked:border-primary has-checked:bg-primary-deep has-checked:shadow-[0_8px_30px_-12px_var(--color-primary)] flex min-h-16 cursor-pointer items-center gap-3 border px-4 py-2.5 transition-[background-color,border-color,box-shadow] duration-150",
-                  !open && "opacity-40",
-                )}
-              >
-                <input
-                  type="checkbox"
-                  checked={selected.includes(c.id)}
-                  disabled={!open}
-                  onChange={() => toggleCategory(c)}
-                  className="accent-primary size-5 shrink-0"
-                />
-                <span className="min-w-0 flex-1">
-                  <span className="block font-semibold">{c.name}</span>
-                  <span className="text-muted block text-xs">
-                    {formatLabels[c.format]}
-                    {c.perCrew ? " · crew captain registers" : ""}
-                    {!open ? (c.seatsLeft === 0 ? " · full" : " · closed") : ""}
-                  </span>
-                </span>
-                <span className="bg-background/60 display-name rounded-full border px-3 py-1.5 text-base">
-                  {formatPrice(c.pricePaise)}
-                </span>
-              </label>
-            );
-          })}
+          {groupByStyle(competing).map((group) => (
+            <div key={group.style || "other"} className="flex flex-col gap-2">
+              {group.style && (
+                <p className="text-accent mt-1 text-[11px] font-bold tracking-wider uppercase">
+                  {group.style}
+                </p>
+              )}
+              {group.categories.map((c) => {
+                const open = isOpen(c);
+                return (
+                  <label
+                    key={c.id}
+                    className={cn(
+                      "rounded-control bg-surface has-checked:border-primary has-checked:bg-primary-deep has-checked:shadow-[0_8px_30px_-12px_var(--color-primary)] flex min-h-16 cursor-pointer items-center gap-3 border px-4 py-2.5 transition-[background-color,border-color,box-shadow] duration-150",
+                      !open && "opacity-40",
+                    )}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={selected.includes(c.id)}
+                      disabled={!open}
+                      onChange={() => toggleCategory(c)}
+                      className="accent-primary size-5 shrink-0"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-semibold">{c.name}</span>
+                      <span className="text-muted block text-xs">
+                        {formatLabels[c.format]}
+                        {c.perCrew ? " · crew captain registers" : ""}
+                        {!open ? (c.seatsLeft === 0 ? " · full" : " · closed") : ""}
+                      </span>
+                    </span>
+                    <span className="bg-background/60 display-name rounded-full border px-3 py-1.5 text-base">
+                      {formatPrice(c.pricePaise)}
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
+          ))}
           <p
             role={pickError ? "alert" : undefined}
             className={pickError ? "text-danger text-xs" : "text-muted text-xs"}

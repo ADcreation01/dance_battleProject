@@ -18,6 +18,7 @@ import {
   SOCIAL_KINDS,
   type JudgeDraft,
 } from "@/lib/events/judge-profile";
+import { cleanStyle } from "@/lib/events/styles";
 import { templates, type JudgingMethod } from "@/lib/events/templates";
 
 const object = (value: unknown): Record<string, unknown> =>
@@ -60,6 +61,7 @@ export function categoryRow(c: CategoryDraft, eventId: string, closesAt: string,
   return {
     event_id: eventId,
     name: c.name.trim(),
+    style: cleanStyle(c.style) || null,
     format: c.format,
     entry_size: c.entrySize,
     price_paise: priceToPaise(c.priceRupees),
@@ -77,6 +79,7 @@ export function audienceRow(a: AudienceDraft, eventId: string, closesAt: string,
   return {
     event_id: eventId,
     name: formatLabels.audience,
+    style: null,
     format: "audience" as const,
     entry_size: 1,
     price_paise: priceToPaise(a.priceRupees),
@@ -182,6 +185,7 @@ export type EventRow = {
 export type CategoryRow = {
   id: string;
   name: string;
+  style?: string | null;
   format: string;
   entry_size: number;
   price_paise: number;
@@ -234,7 +238,7 @@ export function draftFromRows(
     categories: categories.flatMap((row): CategoryDraft[] => {
       // The audience ticket has its own place in the wizard, not in the list of dancer categories.
       if (!isFormat(row.format) || row.format === "audience") return [];
-      const base = newCategory(row.format, row.id);
+      const base = newCategory(row.format, row.id, row.style ?? "");
       const judging = object(row.judging);
       const criteria = Array.isArray(judging.criteria)
         ? judging.criteria.flatMap((item) => {

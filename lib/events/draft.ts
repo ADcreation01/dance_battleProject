@@ -1,12 +1,16 @@
 // EVT-1, EVT-3, EVT-5: the event an organizer is building, what it needs before it can go live,
 // and the rules for closing registration and for deleting or cancelling.
-import { formatLabels, type Format } from "@/lib/mock/data";
+import type { Format } from "@/lib/mock/data";
 import { judgeIssues, type JudgeDraft } from "./judge-profile";
+import { cleanStyle, defaultCategoryName, styleIssue } from "./styles";
 import { templates, type JudgingMethod } from "./templates";
 
 export type CategoryDraft = {
   id: string;
   name: string;
+  /** The dance style this category sits under: a preset or one the organizer typed. "" until set. */
+  style: string;
+  /** The base format. A custom category picks one, and runs like it. */
   format: Format;
   entrySize: number;
   rounds: number;
@@ -168,12 +172,17 @@ export const emptyDraft = (): EventDraft => ({
   step: 1,
 });
 
-/** A new category with everything from its format template filled in. */
-export function newCategory(format: Format, id: string): CategoryDraft {
+/**
+ * A new category with everything from its format template filled in. With a style it is named
+ * after it ("Breaking 1v1").
+ */
+export function newCategory(format: Format, id: string, style = ""): CategoryDraft {
   const t = templates[format];
+  const clean = cleanStyle(style);
   return {
     id,
-    name: formatLabels[format],
+    name: defaultCategoryName(clean, format),
+    style: clean,
     format,
     entrySize: t.entrySize,
     rounds: t.rounds,
@@ -189,10 +198,25 @@ export function newCategory(format: Format, id: string): CategoryDraft {
   };
 }
 
+/**
+ * A category the organizer names themselves, such as "Under 16 showdown". It runs like its base
+ * format (bracket, scores or audition) but can have its own team size.
+ */
+export function customCategory(
+  input: { name: string; style: string; format: Format; entrySize: number },
+  id: string,
+): CategoryDraft {
+  return {
+    ...newCategory(input.format, id, input.style),
+    name: input.name.trim(),
+    entrySize: input.entrySize,
+  };
+}
+
 /** Changing the format re-applies the template, but keeps the name, price and limits typed. */
 export function changeFormat(category: CategoryDraft, format: Format): CategoryDraft {
-  const fresh = newCategory(format, category.id);
-  const nameWasDefault = category.name === formatLabels[category.format];
+  const fresh = newCategory(format, category.id, category.style);
+  const nameWasDefault = category.name === defaultCategoryName(category.style, category.format);
   return {
     ...fresh,
     name: nameWasDefault ? fresh.name : category.name,
@@ -265,6 +289,9 @@ export function publishIssues(draft: EventDraft): string[] {
   if (!draft.venue.trim()) issues.push("Add the venue.");
   if (draft.venueLat === null || draft.venueLng === null) issues.push("Pick the venue on the map.");
   if (draft.categories.length === 0) issues.push("Add at least one category.");
+  if (draft.categories.some((c) => styleIssue(c.style))) {
+    issues.push("Give every category a dance style.");
+  }
   issues.push(...audienceIssues(draft.audience));
   issues.push(...judgeIssues(draft.judges));
   issues.push(...paymentIssues(draft));

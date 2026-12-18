@@ -105,6 +105,18 @@ describe("BAT-2 the setup list of a finished registration", () => {
     expect(rows[0]!.started).toBe(true);
   });
 
+  it("EVT-2 carries the dance style of each category", () => {
+    const rows = toShowCategories(
+      input({
+        categories: [
+          { id: "c1", name: "Breaking 1v1", style: "Breaking", format: "1v1" },
+          { id: "c2", name: "Solo", format: "solo_stage" },
+        ],
+      }),
+    );
+    expect(rows.map((r) => r.style)).toEqual(["Breaking", ""]);
+  });
+
   it("finds the stage of a solo category", () => {
     const rows = toShowCategories(
       input({

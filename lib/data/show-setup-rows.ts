@@ -40,6 +40,8 @@ export function moveEntry<T>(list: readonly T[], from: number, by: -1 | 1): T[] 
 export type ShowCategory = {
   id: string;
   name: string;
+  /** The dance style, "" when none was set. */
+  style: string;
   format: string;
   kind: StageKind;
   stage: { id: string; status: string } | null;
@@ -56,7 +58,7 @@ export type ShowCategory = {
 };
 
 export type ShowInput = {
-  categories: { id: string; name: string; format: string }[];
+  categories: { id: string; name: string; style?: string | null; format: string }[];
   stages: { id: string; category_id: string; kind: string; status: string; size: number | null }[];
   entries: { id: string; category_id: string; entry_no: number }[];
   names: ReadonlyMap<string, string>;
@@ -81,6 +83,7 @@ export function toShowCategories(input: ShowInput): ShowCategory[] {
       {
         id: c.id,
         name: c.name,
+        style: c.style ?? "",
         format: c.format,
         kind,
         stage: stage ? { id: stage.id, status: stage.status } : null,

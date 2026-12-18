@@ -63,6 +63,8 @@ export type MockCategory = {
   id: string;
   eventId: string;
   name: string;
+  /** The dance style the category sits under. Missing for sample data, audience tickets and older events. */
+  style?: string;
   format: Format;
   about: string;
   pricePaise: number;

@@ -11,7 +11,7 @@ import { toShowCategories, type ShowCategory } from "./show-setup-rows";
 export async function fetchShowSetup(db: Db, eventId: string): Promise<ShowCategory[]> {
   const categories = await db
     .from("categories")
-    .select("id, name, format")
+    .select("id, name, style, format")
     .eq("event_id", eventId)
     .order("position");
   if (categories.error) throw categories.error;

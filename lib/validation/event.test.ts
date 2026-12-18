@@ -105,13 +105,23 @@ describe("EVT-3 step 2: categories, prices and limits", () => {
   });
 
   const good = {
-    ...newCategory("1v1", "c1"),
+    ...newCategory("1v1", "c1", "Breaking"),
     priceRupees: 300,
     capacity: 64,
   };
 
   it("needs at least one category", () => {
     expect(checkStep(2, draft()).categories).toBeDefined();
+  });
+
+  it("EVT-2 needs a dance style on every category, 2 to 40 letters", () => {
+    expect(checkStep(2, draft({ categories: [{ ...good, style: "" }] }))["c1.style"]).toBe(
+      "Name the dance style, at least 2 letters.",
+    );
+    expect(
+      checkStep(2, draft({ categories: [{ ...good, style: "x".repeat(41) }] }))["c1.style"],
+    ).toBe("Keep the style under 40 letters.");
+    expect(checkStep(2, draft({ categories: [{ ...good, style: "Waacking" }] }))).toEqual({});
   });
 
   it("passes a good category, and a free one", () => {

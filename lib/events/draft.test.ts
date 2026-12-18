@@ -7,6 +7,7 @@ import {
   canDeleteEvent,
   capacityIssue,
   changeFormat,
+  customCategory,
   emptyBank,
   emptyDraft,
   generateEventCode,
@@ -34,7 +35,44 @@ const ready = () => ({
   venueLat: 12.9352,
   venueLng: 77.6245,
   upiId: "stagenight@okhdfcbank",
-  categories: [newCategory("1v1", "c1")],
+  categories: [newCategory("1v1", "c1", "Breaking")],
+});
+
+describe("EVT-2 categories under a dance style", () => {
+  it("names a new category after its style and format", () => {
+    expect(newCategory("1v1", "a", "Breaking")).toMatchObject({
+      name: "Breaking 1v1",
+      style: "Breaking",
+    });
+    expect(newCategory("crew", "a").name).toBe("Crew battle");
+  });
+
+  it("makes a custom category that runs like its base format with its own team size", () => {
+    const c = customCategory(
+      { name: " Under 16 showdown ", style: "Popping", format: "crew", entrySize: 3 },
+      "x",
+    );
+    expect(c).toMatchObject({
+      name: "Under 16 showdown",
+      style: "Popping",
+      format: "crew",
+      entrySize: 3,
+      method: "vote",
+    });
+  });
+
+  it("keeps a typed name when the format changes, but renames a default one", () => {
+    const plain = newCategory("1v1", "a", "Breaking");
+    expect(changeFormat(plain, "2v2").name).toBe("Breaking 2v2");
+    const typed = { ...plain, name: "Open floor" };
+    expect(changeFormat(typed, "2v2").name).toBe("Open floor");
+    expect(changeFormat(typed, "2v2").style).toBe("Breaking");
+  });
+
+  it("will not publish while a category has no style", () => {
+    const draft = { ...ready(), categories: [newCategory("1v1", "c1")] };
+    expect(publishIssues(draft)).toEqual(["Give every category a dance style."]);
+  });
 });
 
 describe("EVT-1 payment details: UPI ID, bank account or both", () => {

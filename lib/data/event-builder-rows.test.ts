@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { emptyDraft, newCategory } from "@/lib/events/draft";
+import { customCategory, emptyDraft, newCategory } from "@/lib/events/draft";
 import { newJudge } from "@/lib/events/judge-profile";
 import {
   categoryRow,
@@ -232,6 +232,63 @@ describe("EVT-1 draft rows", () => {
       method: "score",
       criteria: category.criteria,
     });
+  });
+
+  it("EVT-2 saves a category's dance style and its own team size, and reads both back", () => {
+    const custom = customCategory(
+      { name: "Under 16 showdown", style: " Waacking ", format: "2v2", entrySize: 4 },
+      "c9",
+    );
+    const row = categoryRow(custom, "e1", closesAt, 0);
+    expect(row).toMatchObject({
+      style: "Waacking",
+      name: "Under 16 showdown",
+      format: "2v2",
+      entry_size: 4,
+    });
+    expect(categoryRow({ ...custom, style: "" }, "e1", closesAt, 0).style).toBeNull();
+    expect(
+      audienceRow({ on: true, priceRupees: 0, seats: 10 }, "e1", closesAt, 1).style,
+    ).toBeNull();
+    const draft = draftFromRows(
+      {
+        id: "e1",
+        title: "T",
+        poster_url: null,
+        venue: null,
+        venue_lat: null,
+        venue_lng: null,
+        city: null,
+        about: null,
+        starts_at: null,
+      },
+      [{ ...row, id: "c9" }],
+      [],
+      "",
+    );
+    expect(draft.categories[0]).toMatchObject({
+      style: "Waacking",
+      name: "Under 16 showdown",
+      entrySize: 4,
+      format: "2v2",
+    });
+    const old = draftFromRows(
+      {
+        id: "e1",
+        title: "T",
+        poster_url: null,
+        venue: null,
+        venue_lat: null,
+        venue_lng: null,
+        city: null,
+        about: null,
+        starts_at: null,
+      },
+      [{ ...row, id: "c9", style: null }],
+      [],
+      "",
+    );
+    expect(old.categories[0]!.style).toBe("");
   });
 
   it("EVT-1 reads the audience ticket back into its own panel, not the category list", () => {
