@@ -63,9 +63,10 @@ app/
   judge/[eventId]/        judge app (one screen that follows live_state)
   gate/[eventId]/         QR scanner (staff)
   control/[eventId]/      run-of-show control (organizer, host)
+  mc/[eventId]/           MC page (organizer, host): the whole run in order, one "Complete and go next" button (LIVE-5)
   screen/[eventId]/       projector battle screen (no login, public data only)
 components/  ui/ (shadcn), stage/ (battle screen, bracket, podium), judge/, forms/
-lib/         supabase/ (client, server, types), scoring/, bracket/, offline/, qr/, validation/
+lib/         supabase/ (client, server, types), scoring/, bracket/, mc/, offline/, qr/, validation/
 supabase/    migrations/, seed.sql, tests/
 docs/        architecture.md (this), decisions/ (ADRs)
 ```
@@ -127,7 +128,7 @@ and the SQL versions are tested against the same fixtures.
 ## 5. Realtime
 
 - Channel `event:{eventId}` (Postgres changes on `live_state`, `battles`, `votes` after reveal).
-- Subscribers: judges, control, gate, battle screen. Public pages poll the cached route every 5 s.
+- Subscribers: judges, control, MC page, gate, battle screen. Public pages poll the cached route every 5 s.
 - Votes are never broadcast before reveal (RLS blocks reading others' votes until battle status is `decided` or reveal flag set).
 
 ## 6. Offline design
