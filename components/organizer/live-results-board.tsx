@@ -45,8 +45,9 @@ export function LiveResultsBoard({ eventId }: { eventId: string }) {
       <div className="flex flex-col gap-3.5">
         <h1 className="display-title page-title text-4xl">Results</h1>
         <p className={note}>
-          No category has a score sheet yet. Add scoring criteria to a category in Event &
-          categories.
+          Nothing is scored in this event. Battles are decided on the run of show, and the champion
+          shows on the event page. To rank a solo stage or group category here, add scoring criteria
+          to it in Event &amp; categories.
         </p>
       </div>
     );

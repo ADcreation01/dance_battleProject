@@ -81,6 +81,30 @@ test("LIVE-1 the control screen starts the round clock of a bracket battle and t
   await expect(page.getByRole("timer")).toHaveCount(0, { timeout: 15_000 });
 });
 
+// LIVE-2: the organizer team names a winner with no round played. The screen names the winner and
+// does not claim a 0-0 score or that judges are still voting.
+test("LIVE-2 a winner named by the organizer shows no 0-0 score and no voting message", async ({
+  page,
+  clean,
+}) => {
+  void clean;
+  test.setTimeout(120_000);
+  const dancers = await enterDancers(4);
+  const nameOf = new Map(dancers.map((d) => [d.entryId, d.name]));
+  const { stageId, organizer } = await seedBracket(dancers);
+  const battle = (await battlesOf(stageId))[0]!;
+  await rpc(organizer, "start_battle", { p_battle: battle.id });
+  await rpc(organizer, "decide_battle", { p_battle: battle.id, p_winner: battle.entry_a });
+
+  await page.goto(`/screen/${ids.event}`);
+  await expect(page.getByText(`${nameOf.get(battle.entry_a!)!} wins the battle`)).toBeVisible({
+    timeout: 20_000,
+  });
+  await expect(page.getByText("DECIDED BY THE HOST")).toBeVisible();
+  await expect(page.getByText("JUDGES ARE VOTING")).toHaveCount(0);
+  await expect(page.getByLabel("Rounds won")).toHaveCount(0);
+});
+
 // LIVE-3: the host puts the bracket on the projector. While a battle is still to come it shows who
 // is through and "To be decided"; once the final is decided it names the champion.
 test("LIVE-3 the Bracket button puts the bracket on the screen and it names the champion", async ({

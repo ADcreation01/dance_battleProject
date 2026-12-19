@@ -90,6 +90,9 @@ export function BattleView({
   const roundResult = shown ? results[round - 1] : undefined;
   const winsA = results.filter((r) => r === "a").length;
   const winsB = results.filter((r) => r === "b").length;
+  // The organizer team can name a winner with no round played: there are no rounds and no votes,
+  // so a 0–0 score and "judges are voting" would be wrong.
+  const calledByHost = !!winner && results.length === 0 && judges.length === 0;
   const [label, ...rest] = battle.label.split(" · ");
   return (
     <div className="relative h-full w-full">
@@ -126,14 +129,18 @@ export function BattleView({
           showTime={left !== null}
         />
       </div>
-      <p
-        className="display-title absolute top-[630px] left-1/2 -translate-x-1/2 text-[72px]"
-        aria-label="Rounds won"
-      >
-        <span className="text-side-a">{winsA}</span> – <span className="text-side-b">{winsB}</span>
-      </p>
+      {!calledByHost && (
+        <p
+          className="display-title absolute top-[630px] left-1/2 -translate-x-1/2 text-[72px]"
+          aria-label="Rounds won"
+        >
+          <span className="text-side-a">{winsA}</span> –{" "}
+          <span className="text-side-b">{winsB}</span>
+        </p>
+      )}
       <ol
         aria-label="Rounds"
+        hidden={calledByHost}
         className="display-name absolute top-[730px] left-1/2 flex -translate-x-1/2 items-center gap-3 text-[22px]"
       >
         <li>ROUND</li>
@@ -156,8 +163,13 @@ export function BattleView({
         aria-label="Judges"
         className="absolute inset-x-0 top-[790px] flex justify-center gap-6"
       >
-        {judges.length === 0 && (
+        {judges.length === 0 && !winner && (
           <p className="text-muted display-name text-[34px] tracking-[0.1em]">JUDGES ARE VOTING</p>
+        )}
+        {calledByHost && (
+          <p className="text-muted display-name text-[34px] tracking-[0.1em]">
+            DECIDED BY THE HOST
+          </p>
         )}
         {judges.map((judge, index) => {
           const vote = shown ? judge.vote : undefined;

@@ -41,3 +41,36 @@ describe("LIVE-2 / BAT-3 the battle screen never shows a vote before the reveal"
     expect(render(["a", "b", "tie"], ["tie"])).toMatch(/Tied: extension round/);
   });
 });
+
+describe("LIVE-2 a battle the organizer team decided with no round played", () => {
+  const decided = (judges: { name: string; vote?: "a" | "b" | "tie" }[], results: ("a" | "b")[]) =>
+    renderToStaticMarkup(
+      createElement(BattleView, {
+        eventName: "Winter Clash 2026",
+        battle: battles[0]!,
+        round: 1,
+        left: null,
+        total: 60,
+        results,
+        judges,
+        shown: true,
+        winner: "Raze",
+        upNext: null,
+        follow: "battlekrew.app/live",
+      }),
+    );
+
+  it('names the winner without a 0-0 score or "judges are voting"', () => {
+    const html = decided([], []);
+    expect(html).toMatch(/Raze wins the battle/);
+    expect(html).toMatch(/DECIDED BY THE HOST/);
+    expect(html).not.toMatch(/JUDGES ARE VOTING/);
+    expect(html).not.toMatch(/Rounds won/);
+  });
+
+  it("keeps the score when rounds were played", () => {
+    const html = decided([{ name: "Kaizen", vote: "a" }], ["a", "a"]);
+    expect(html).toMatch(/Rounds won/);
+    expect(html).not.toMatch(/DECIDED BY THE HOST/);
+  });
+});
