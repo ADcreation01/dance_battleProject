@@ -6,8 +6,8 @@ select is(
   (select coalesce(string_agg(p.proname, ', ' order by p.proname), '')
    from pg_proc p join pg_namespace n on n.oid = p.pronamespace
    where n.nspname = 'public' and has_function_privilege('anon', p.oid, 'execute')),
-  'category_results, submit_lead',
-  'anonymous visitors can call exactly two functions: the Talk to us form and published results (STG-4)');
+  'category_results, category_seats_taken, submit_lead',
+  'anonymous visitors can call exactly three functions: the Talk to us form, published results (STG-4) and the public seat counts (REG-1)');
 
 select is(
   (select coalesce(string_agg(p.proname, ', ' order by p.proname), '')

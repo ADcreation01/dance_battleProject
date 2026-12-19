@@ -146,6 +146,14 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
       admin().from("public_entries").select("name").eq("category_id", AUDIENCE),
     );
     expect(publicNames).toEqual([]);
+
+    // But the seat is counted: the public page no longer says all 50 places are free.
+    const visitor = await as("dancer");
+    await visitor.goto("/event/winter-clash-2026");
+    await expect(async () => {
+      await visitor.reload();
+      await expect(visitor.getByText("49 of 50 left")).toBeVisible({ timeout: 2000 });
+    }).toPass({ timeout: 40_000 });
   } finally {
     await removeAudience();
     // REG-2: put the seeded name back and drop the saved phone.

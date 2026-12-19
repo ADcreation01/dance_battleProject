@@ -126,7 +126,7 @@ export function toCatalogue(input: {
   events: readonly EventRow[];
   categories: readonly CategoryRow[];
   organizers: readonly { id: string; name: string }[];
-  /** Approved entries per category, from public_entries. */
+  /** Seats held per category (audience tickets and pending payments included), from category_seats_taken. */
   taken: Readonly<Record<string, number>>;
   /** The judge line-ups organizers listed, in order. */
   judges?: readonly JudgePublicRow[];
@@ -212,7 +212,9 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
       )
       .order("position"),
     db.from("public_organizers").select("id, name"),
-    db.from("public_entries").select("category_id").eq("status", "approved"),
+    // Seats held per category, as numbers only. It counts audience tickets and pending payments too,
+    // the same way registering checks capacity (public_entries leaves audience buyers out on purpose).
+    db.rpc("category_seats_taken"),
     db
       .from("event_judges")
       .select("event_id, name, role_title, achievement, about, image_url, socials")
@@ -221,7 +223,7 @@ export async function fetchCatalogue(db: SupabaseClient<Database>): Promise<Cata
   if (events.error || categories.error || organizers.error || entries.error) return null;
   const taken: Record<string, number> = {};
   for (const row of entries.data) {
-    if (row.category_id) taken[row.category_id] = (taken[row.category_id] ?? 0) + 1;
+    taken[row.category_id] = row.taken;
   }
   return toCatalogue({
     events: events.data,

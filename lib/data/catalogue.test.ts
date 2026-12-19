@@ -142,7 +142,7 @@ describe("EVT-3 events and categories from the database", () => {
     expect(categories.map((c) => c.id)).toEqual(["c1"]);
   });
 
-  it("counts seats from approved entries and never goes below zero", () => {
+  it("counts held seats and never goes below zero", () => {
     expect(build(undefined, undefined, { c1: 10 }).categories[0]!.seatsLeft).toBe(54);
     expect(build(undefined, undefined, { c1: 90 }).categories[0]!.seatsLeft).toBe(0);
   });
@@ -271,6 +271,8 @@ describe("PUB-1 the public list when the judges cannot be read", () => {
         };
         return chain;
       },
+      // The seat counts come from a function, answered like a table here.
+      rpc: (name: string) => Promise.resolve(replies[name] ?? { data: [], error: null }),
     }) as never;
   const ok = (data: unknown[]): Reply => ({ data, error: null });
   const broken: Reply = {
@@ -285,7 +287,7 @@ describe("PUB-1 the public list when the judges cannot be read", () => {
         events: ok([event()]),
         categories: ok([category()]),
         public_organizers: ok([{ id: "o1", name: "Stage Night" }]),
-        public_entries: ok([]),
+        category_seats_taken: ok([]),
         event_judges: broken,
       }),
     );
@@ -302,7 +304,7 @@ describe("PUB-1 the public list when the judges cannot be read", () => {
           events: broken,
           categories: ok([]),
           public_organizers: ok([]),
-          public_entries: ok([]),
+          category_seats_taken: ok([]),
         }),
       ),
     ).toBeNull();

@@ -1476,6 +1476,13 @@ export type Database = {
           total: number;
         }[];
       };
+      category_seats_taken: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          category_id: string;
+          taken: number;
+        }[];
+      };
       check_in: { Args: { p_event: string; p_token_hash: string }; Returns: Json };
       claim_invites: { Args: Record<PropertyKey, never>; Returns: number };
       claim_ticket_emails: { Args: { p_limit?: number }; Returns: Json };
