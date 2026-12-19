@@ -61,13 +61,17 @@ export function RegisterScreen({ slug, chosen }: { slug: string; chosen?: string
     );
   }
 
-  // With no category picked, start on a competing one; the form switches to the audience ticket itself.
+  // Tick a category only when the person picked one on the event page, or when there is just one
+  // to compete in. Otherwise start with none ticked, so nobody pays for a category by accident.
+  // With only an audience ticket on sale the form switches to it by itself.
+  const competing = open.filter((c) => c.format !== "audience");
   const initial =
-    open.find((c) => c.id === chosen) ?? open.find((c) => c.format !== "audience") ?? open[0]!;
+    open.find((c) => c.id === chosen) ??
+    (competing.length === 1 ? competing[0] : competing.length === 0 ? open[0] : undefined);
   return (
     <div className="flex flex-col gap-3">
       <PageHeader title="Register" backHref={`/dancer/events/${event.slug}`} />
-      <RegisterForm event={event} categories={categories} initialCategoryId={initial.id} />
+      <RegisterForm event={event} categories={categories} initialCategoryId={initial?.id ?? ""} />
     </div>
   );
 }
