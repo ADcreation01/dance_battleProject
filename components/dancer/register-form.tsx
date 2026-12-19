@@ -168,6 +168,10 @@ function RegisterFormBody({
         ? {
             categoryId: audienceCategory!.id,
             displayName: data.fullName || session?.name || "Audience",
+            // A person who is not an artist: the typed name and city go on their profile.
+            buyer: isArtist
+              ? undefined
+              : { fullName: data.fullName, phone: data.phone, city: data.city },
           }
         : {
             categoryId: chosen[0]!.id,

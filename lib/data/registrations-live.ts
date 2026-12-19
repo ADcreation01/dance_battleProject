@@ -102,6 +102,26 @@ export async function registerEntries(categoryIds: string[]): Promise<Outcome<{ 
   return { ok: true, data: { id: data } };
 }
 
+/**
+ * REG-2: saves what an audience buyer typed (name and city on their profile, phone privately), so
+ * the payments queue and the gate show the name they gave.
+ */
+export async function saveBuyerContact(contact: {
+  fullName: string;
+  phone: string;
+  city: string;
+}): Promise<Outcome<null>> {
+  const { error } = await (
+    await getSupabase()
+  ).rpc("save_my_contact", {
+    p_name: contact.fullName,
+    p_phone: contact.phone,
+    p_city: contact.city,
+  });
+  if (error) return fromDbError(error);
+  return { ok: true, data: null };
+}
+
 /** PAY-1: uploads the shrunk screenshot to the private bucket, then records the UTR with it. */
 export async function sendPayment(
   entryId: string,

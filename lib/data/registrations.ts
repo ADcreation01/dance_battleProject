@@ -14,6 +14,7 @@ import {
   fetchPaymentDetails,
   registerEntries,
   registerEntry,
+  saveBuyerContact,
   sendPayment,
   useLiveRegistrations,
   type Outcome,
@@ -46,8 +47,14 @@ export async function startRegistration(input: {
   displayName: string;
   roster?: string[];
   crewId?: string;
+  /** An audience buyer's details; saved before the ticket is reserved (REG-2). */
+  buyer?: { fullName: string; phone: string; city: string };
 }): Promise<Outcome<{ id: string }>> {
   if (!hasSupabase) return { ok: true, data: { id: createPreview(input).id } };
+  if (input.buyer) {
+    const saved = await saveBuyerContact(input.buyer);
+    if (!saved.ok) return saved;
+  }
   if (input.crewId) return registerEntry(input.categoryId, input.crewId, input.roster);
   return registerEntries(input.categoryIds ?? [input.categoryId]);
 }

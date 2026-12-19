@@ -45,6 +45,28 @@ export type Database = {
         };
         Relationships: [];
       };
+      audience_contacts: {
+        Row: {
+          created_at: string;
+          phone: string;
+          updated_at: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          created_at?: string;
+          phone: string;
+          updated_at?: string;
+          user_id: string;
+        };
+        Update: {
+          created_at?: string;
+          phone?: string;
+          updated_at?: string;
+          user_id?: string;
+        };
+        Relationships: [];
+      };
       audit_log: {
         Row: {
           action: string;
@@ -1513,6 +1535,10 @@ export type Database = {
       };
       reinstate_absent: { Args: { p_entry: string }; Returns: undefined };
       reject_payment: { Args: { p_payment: string; p_reason: string }; Returns: undefined };
+      save_my_contact: {
+        Args: { p_city: string; p_name: string; p_phone: string };
+        Returns: undefined;
+      };
       seed_bracket: { Args: { p_entries: string[]; p_stage: string }; Returns: undefined };
       set_artist_phone: { Args: { p_phone: string }; Returns: undefined };
       set_event_code: { Args: { p_event: string }; Returns: string };

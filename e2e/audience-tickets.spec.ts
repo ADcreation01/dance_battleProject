@@ -21,6 +21,9 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
 }, testInfo) => {
   void clean;
   await removeAudience();
+  const before = await must(
+    admin().from("profiles").select("name").eq("id", ids.dancerUser).single(),
+  );
   try {
     await must(
       admin()
@@ -110,6 +113,16 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
     const approver = await as("approver");
     await approver.goto(`/organizer/events/${ids.event}/payments`);
     await expect(approver.getByText("5123 4567 8901")).toBeVisible();
+    // REG-2: the name typed on the form is what the organizer sees, not the email prefix.
+    await expect(approver.getByText("Meera Watcher").locator("visible=true").first()).toBeVisible();
+    const buyer = await must(
+      admin().from("profiles").select("name, city").eq("id", ids.dancerUser).single(),
+    );
+    expect(buyer).toEqual({ name: "Meera Watcher", city: "Bengaluru" });
+    const phone = await must(
+      admin().from("audience_contacts").select("phone").eq("user_id", ids.dancerUser).single(),
+    );
+    expect(phone).toEqual({ phone: "9876543210" });
     await approver.getByRole("button", { name: /^approve/i }).click();
     await expect(approver.getByRole("button", { name: "Done 1" })).toBeVisible();
 
@@ -135,6 +148,9 @@ test("REG-1 a person who only watches buys an audience ticket and gets a QR tick
     expect(publicNames).toEqual([]);
   } finally {
     await removeAudience();
+    // REG-2: put the seeded name back and drop the saved phone.
+    await admin().from("audience_contacts").delete().eq("user_id", ids.dancerUser);
+    await admin().from("profiles").update({ name: before.name }).eq("id", ids.dancerUser);
   }
 });
 

@@ -30,9 +30,11 @@ function useLiveDetails(): RegistrantDetails {
     void (async () => {
       try {
         const db = await getSupabase();
-        const [profile, contact] = await Promise.all([
+        const [profile, contact, buyer] = await Promise.all([
           db.from("profiles").select("name, city").eq("id", userId).maybeSingle(),
           db.from("artist_contacts").select("phone").eq("user_id", userId).maybeSingle(),
+          // An audience buyer's phone from an earlier ticket (REG-2).
+          db.from("audience_contacts").select("phone").eq("user_id", userId).maybeSingle(),
         ]);
         if (!live) return;
         setLoaded({
@@ -40,7 +42,7 @@ function useLiveDetails(): RegistrantDetails {
           details: {
             fullName: profile.data?.name ?? "",
             city: profile.data?.city ?? "",
-            phone: contact.data?.phone ?? "",
+            phone: contact.data?.phone ?? buyer.data?.phone ?? "",
           },
         });
       } catch {
