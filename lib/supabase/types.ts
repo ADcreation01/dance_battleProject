@@ -1555,6 +1555,7 @@ export type Database = {
         Returns: undefined;
       };
       set_stage_status: { Args: { p_stage: string; p_status: string }; Returns: undefined };
+      stage_progress: { Args: { p_stage: string }; Returns: Json };
       stage_queue: {
         Args: { p_stage: string };
         Returns: {

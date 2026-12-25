@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { Sheet } from "@/components/ui/sheet";
-import { activeView, pillRole, roleViews } from "@/lib/auth/access";
+import { currentView, pillRole, roleViews } from "@/lib/auth/access";
 import { chooseRole, useChosenRole } from "@/lib/auth/active-role";
 import { useSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
@@ -20,7 +20,7 @@ export function RoleSwitcher() {
 
   const views = roleViews(session);
   const held = pillRole(views, chosen);
-  const current = views.find((v) => v.id === activeView(pathname, held)) ?? views[0];
+  const current = currentView(views, pathname, held)!;
 
   return (
     <>

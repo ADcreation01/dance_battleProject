@@ -9,6 +9,7 @@ import { getSupabase, type Db } from "@/lib/supabase/client";
 import { toProgress } from "./control-rows";
 import {
   toMcInput,
+  toScoring,
   type McBattleRow,
   type McCategoryRow,
   type McLiveRow,
@@ -16,7 +17,7 @@ import {
   type McRoundRow,
   type McStageRow,
 } from "@/lib/mc/rows";
-import type { McInput, McStep } from "@/lib/mc/run";
+import type { McInput, McScoring, McStep } from "@/lib/mc/run";
 
 export type McData = { input: McInput; timerEndsAt: number | null; timerPausedLeft: number | null };
 
@@ -86,9 +87,12 @@ async function fetchMc(db: Db, eventId: string): Promise<McData> {
   const withBattles = new Set(battles.map((b) => b.stage_id));
   const queueStages = stages.filter((s) => s.kind !== "bracket" && !withBattles.has(s.id));
 
-  const [rounds, names, queues, progress] = await Promise.all([
+  // A solo stage that is open: how many judges have scored, so the MC knows when to close it.
+  const scoringStages = queueStages.filter((s) => s.status === "live");
+
+  const [rounds, names, queues, progress, scored] = await Promise.all([
     battleIds.length
-      ? db.from("battle_rounds").select("battle_id, result").in("battle_id", battleIds)
+      ? db.from("battle_rounds").select("battle_id, round, result").in("battle_id", battleIds)
       : Promise.resolve({ data: [] as McRoundRow[], error: null }),
     entryIds.length
       ? db.from("public_entries").select("id, name").in("id", entryIds)
@@ -97,11 +101,22 @@ async function fetchMc(db: Db, eventId: string): Promise<McData> {
       queueStages.map(async (s) => [s.id, await db.rpc("stage_queue", { p_stage: s.id })] as const),
     ),
     currentId ? db.rpc("battle_progress", { p_battle: currentId }) : Promise.resolve(null),
+    Promise.all(
+      scoringStages.map(
+        async (s) => [s.id, await db.rpc("stage_progress", { p_stage: s.id })] as const,
+      ),
+    ),
   ]);
   if (rounds.error) throw rounds.error;
 
   const queueMap: Record<string, McQueueRow[]> = {};
   for (const [stageId, res] of queues) queueMap[stageId] = (res.data ?? []) as McQueueRow[];
+
+  const scoring: Record<string, McScoring> = {};
+  for (const [stageId, res] of scored) {
+    const counts = res.error ? null : toScoring(res.data);
+    if (counts) scoring[stageId] = counts;
+  }
 
   const input = toMcInput({
     categories: cats,
@@ -112,6 +127,7 @@ async function fetchMc(db: Db, eventId: string): Promise<McData> {
     queues: queueMap,
     live: (live.data as McLiveRow) ?? null,
     progress: progress && !progress.error ? toProgress(progress.data) : null,
+    scoring,
   });
   return {
     input,

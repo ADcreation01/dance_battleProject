@@ -8,6 +8,9 @@ import {
   type McBattle,
   type McInput,
   type McSide,
+  onNow,
+  scoringLine,
+  type McStage,
 } from "./run";
 
 const side = (id: string, name: string): McSide => ({ id, name });
@@ -395,5 +398,107 @@ describe("LIVE-5 somebody did not turn up", () => {
 
   it("offers nothing when nobody is on stage or next", () => {
     expect(absences(night({ stages: [], battles: [], artists: {} }))).toEqual([]);
+  });
+});
+
+describe("LIVE-5 the On now card", () => {
+  const stage = (
+    id: string,
+    mode: McStage["mode"],
+    status: McStage["status"],
+    position: number,
+  ): McStage => ({ id, categoryId: id, mode, status, position });
+  const show = (stages: McStage[], over: Partial<McInput> = {}): McInput => ({
+    categories: stages.map((s) => ({ id: s.categoryId, name: s.categoryId, position: s.position })),
+    stages,
+    battles: [],
+    artists: Object.fromEntries(
+      stages.map((s) => [s.id, [{ entryId: `${s.id}-1`, name: "Nisha", status: "waiting" }]]),
+    ),
+    live: idle,
+    progress: null,
+    ...over,
+  });
+  const card = (input: McInput) => onNow(input, buildRun(input));
+
+  it("says the show has not started only before anything has run", () => {
+    expect(card(show([stage("solo", "solo", "pending", 0)])).title).toBe("Nothing yet");
+  });
+
+  it("says between items once something is done, and finished when everything is", () => {
+    const partway = show([
+      stage("first", "solo", "done", 0),
+      stage("second", "solo", "pending", 1),
+    ]);
+    expect(card(partway)).toMatchObject({ title: "Between items" });
+    const over = show([stage("first", "solo", "done", 0)]);
+    expect(card(over)).toMatchObject({ title: "Show finished" });
+    expect(buildRun(over)[0]!.rows[0]!.detail).toBe("Done");
+  });
+
+  it("shows an open solo stage as being scored, with how far the judges are", () => {
+    const open = show([stage("solo", "solo", "live", 0)], {
+      live: { ...idle, categoryId: "solo" },
+      scoring: { solo: { judges: 3, judgesDone: 1, sheetsIn: 4, sheetsExpected: 9 } },
+    });
+    const line = "1 of 3 judges finished · 4 of 9 score sheets in.";
+    expect(card(open)).toMatchObject({ title: "Scoring is open", detail: line });
+    expect(buildRun(open)[0]!.rows[0]!.detail).toBe("Being scored");
+    expect(nextMove(open)).toMatchObject({ label: "Close scoring" });
+    expect(nextMove(open).hint).toContain(line);
+  });
+
+  it("words the judges' progress for one judge, all judges and none", () => {
+    const p = (judges: number, judgesDone: number) => ({
+      judges,
+      judgesDone,
+      sheetsIn: judgesDone,
+      sheetsExpected: judges,
+    });
+    expect(scoringLine(p(1, 1))).toBe("The judge has scored everyone.");
+    expect(scoringLine(p(3, 3))).toBe("All 3 judges have scored.");
+    expect(scoringLine(p(0, 0))).toBe("This event has no judge yet.");
+    expect(scoringLine(undefined)).toBe("Judges score on their phones.");
+  });
+});
+
+describe("LIVE-5 the round and the undo bar", () => {
+  const stages: McStage[] = [
+    { id: "s", categoryId: "s", mode: "bracket", status: "live", position: 0 },
+  ];
+  const input = (over: Partial<McBattle>): McInput => ({
+    categories: [{ id: "s", name: "Popping", position: 0 }],
+    stages,
+    battles: [battle({ id: "b1", slot: 0, stageId: "s", a: raze, b: kai, ...over })],
+    artists: {},
+    live: live("b1", "s"),
+    progress: null,
+  });
+  const detail = (over: Partial<McBattle>) => buildRun(input(over))[0]!.rows[0]!.detail;
+  const shown = { status: "live", revealed: true, round: 1 } as const;
+
+  it("says who took the round and the score, in the order of the names", () => {
+    expect(detail({ ...shown, roundResult: "a", won: { a: 1, b: 0 } })).toBe(
+      "Round 1 to Raze · score 1–0",
+    );
+    expect(detail({ ...shown, roundResult: "b", won: { a: 0, b: 1 } })).toBe(
+      "Round 1 to Kai · score 0–1",
+    );
+    expect(detail({ ...shown, roundResult: "tie", won: { a: 0, b: 0 } })).toBe(
+      "Round 1 is level · score 0–0",
+    );
+    expect(detail(shown)).toBe("Round 1 shown");
+  });
+
+  it("does not say who took a round before it is shown", () => {
+    const open = detail({ status: "live", revealed: false, round: 1, roundResult: "a" });
+    expect(open).not.toContain("Raze");
+  });
+
+  it("names what will happen in the undo bar", () => {
+    expect(nextMove(input(shown))).toMatchObject({ undo: "Starting round 2" });
+    expect(nextMove({ ...input({ status: "pending" }), live: idle })).toMatchObject({
+      undo: "Start Raze vs Kai",
+    });
   });
 });

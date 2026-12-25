@@ -129,6 +129,7 @@ export function activeView(pathname: string, chosen?: RoleViewId | null): RoleVi
     case "staff":
     case "gate":
     case "control":
+    case "mc":
       return "staff";
     case "artist":
       return "artist";
@@ -145,4 +146,21 @@ export function safeNext(next: string | null | undefined, fallback = "/dancer"):
     return fallback;
   }
   return next;
+}
+
+/**
+ * The entry the pill shows as current. The organizer team runs the gate, control and MC screens
+ * without holding a door-staff role, so there they read Organizer and not Audience.
+ */
+export function currentView(
+  views: readonly RoleView[],
+  pathname: string,
+  chosen: RoleViewId | null,
+): RoleView | undefined {
+  const wanted = activeView(pathname, chosen);
+  return (
+    views.find((v) => v.id === wanted) ??
+    (wanted === "staff" ? views.find((v) => v.id === "organizer") : undefined) ??
+    views[0]
+  );
 }

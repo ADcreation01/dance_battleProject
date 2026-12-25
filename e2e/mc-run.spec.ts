@@ -27,6 +27,10 @@ test("LIVE-5 the MC runs a bracket: start, rounds, result, next battle, with an 
 
   // The 3 second undo bar replaces a confirm dialog: Undo cancels before anything is written.
   await go(page).click();
+  // The bar names what is about to start, not just "Go next".
+  await expect(page.getByRole("status").filter({ hasText: "Undo" })).toContainText(
+    "Start E2E Dancer 1 vs E2E Dancer 4",
+  );
   await page.getByRole("button", { name: "Undo" }).click();
   await page.waitForTimeout(3500);
   expect((await battlesOf(stageId))[0]!.status).toBe("pending");
@@ -50,6 +54,8 @@ test("LIVE-5 the MC runs a bracket: start, rounds, result, next battle, with an 
     });
   await vote(1);
   await expect(go(page)).toBeEnabled({ timeout: 15_000 });
+  // The MC can announce the round: who took it and the score.
+  await expect(now).toContainText("Round 1 to E2E Dancer 1 · score 1–0", { timeout: 15_000 });
   await go(page).click();
   // The next round starts once the undo bar has run out; a vote sent before then would be late.
   await expect
@@ -159,11 +165,33 @@ test("LIVE-5 the MC opens a solo stage and closes scoring", async ({ as, clean }
   await go(page).click();
   await expect.poll(status, { timeout: 15_000 }).toBe("live");
   await expect(page.getByText("Close scoring")).toBeVisible({ timeout: 15_000 });
+  // While judges score, the card says so and how many have finished, not "waiting for the next one".
+  const card = page.getByRole("region", { name: "On now" });
+  await expect(card).toContainText("Scoring is open", { timeout: 15_000 });
+  await expect(card).toContainText(/judges? (finished|yet|have)/, { timeout: 15_000 });
   await go(page).click();
   await expect.poll(status, { timeout: 15_000 }).toBe("done");
   await expect(page.getByRole("button", { name: "Show finished" })).toBeDisabled({
     timeout: 15_000,
   });
+  await expect(card).not.toContainText("The show has not started.");
+});
+
+test("LIVE-5 the MC page is in the phone tab bar and the pill does not read Audience", async ({
+  as,
+  clean,
+}) => {
+  void clean;
+  const page = await as("organizer");
+  await page.goto(`/mc/${ids.event}`);
+  await expect(page.getByRole("button", { name: /Switch role/ })).toContainText("Organizer", {
+    timeout: 30_000,
+  });
+  const phone = (page.viewportSize()?.width ?? 0) < 1024;
+  const nav = page.getByRole("navigation", { name: phone ? "Main" : "Event" });
+  await expect(
+    nav.getByRole("link", { name: phone ? "MC" : "MC page", exact: true }),
+  ).toBeVisible();
 });
 
 test("LIVE-5 a person with no event role cannot open the MC page", async ({ as }) => {

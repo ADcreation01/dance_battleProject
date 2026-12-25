@@ -13,6 +13,7 @@ import {
   absences,
   buildRun,
   nextMove,
+  onNow,
   type McStep,
   type RunRow,
   type RunSection,
@@ -82,8 +83,7 @@ function Show({
   const left = useCountdown(data.timerEndsAt);
   const locked = busy || pending !== null;
 
-  const now = run.find((s) => s.status === "now") ?? null;
-  const nowRow = now?.rows.find((r) => r.status === "now") ?? null;
+  const card = useMemo(() => onNow(input, run), [input, run]);
   const next = run
     .flatMap((s) => s.rows.map((r) => ({ s, r })))
     .find(({ r }) => r.status === "next");
@@ -115,18 +115,14 @@ function Show({
           aria-label="On now"
           className="rounded-card from-primary-deep to-surface border bg-gradient-to-br p-3.5"
         >
-          <p className="text-muted text-[11px] font-bold tracking-wider">
-            {now ? `ON NOW · ${now.title.toUpperCase()}` : "ON NOW"}
+          <p className="text-muted text-[11px] font-bold tracking-wider uppercase">
+            {card.heading}
           </p>
           <p className="display-title mt-1 text-3xl break-words" aria-live="polite">
-            {nowRow ? nowRow.title : now ? "Between items" : "Nothing yet"}
+            {card.title}
           </p>
           <p className="text-muted mt-0.5 text-[13px]" aria-live="polite">
-            {nowRow
-              ? nowRow.detail
-              : now
-                ? "Open and waiting for the next one."
-                : "The show has not started."}
+            {card.detail}
             {clock && <span className="text-foreground ml-2 font-mono">{clock}</span>}
           </p>
           {next && (
@@ -174,7 +170,7 @@ function Show({
                 block
                 className="h-16 text-lg"
                 disabled={locked || move.kind === "wait" || move.kind === "end"}
-                onClick={() => move.kind === "go" && start(move.label, move.steps)}
+                onClick={() => move.kind === "go" && start(move.undo, move.steps)}
               >
                 {move.kind === "end" ? (
                   <Flag aria-hidden className="size-5" />

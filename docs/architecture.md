@@ -119,6 +119,7 @@ Public views for safe columns of private tables: `public_organizers` (id, name, 
 - `submit_scores(entry_id, stage_id, scores jsonb, client_id)` (JDG-4); `set_penalty` (STG-1); `compute_stage_ranking(stage_id)` → weighted average, drop high/low, penalties, tie-break criterion then head judge, shared place when still level (STG-2, STG-3).
 - `set_live_state(event_id, patch jsonb)` (LIVE-1); timed battles store `turn_ends_at` and `timer_ends_at` so every screen computes the countdown locally (BAT-7).
 - `stage_queue(stage_id)` lists a stage's approved entries in running order with their queue status, for judges and the host (entries are private). `set_stage_status(stage_id, 'live'|'done')` opens or closes a solo stage or audition for judges; brackets open by themselves (JDG-4, AUD-1).
+- `stage_progress(stage_id)` (LIVE-5): judges, judges finished, score sheets in and expected for a solo stage, as counts only; judges, host and the organizer team.
 - `call_next_audition(stage_id)`, `mark_absent(entry_id)`, `reinstate_absent(entry_id)` (AUD-1).
 - `submit_audition_decision(entry_id, stage_id, decision jsonb, client_id)` and `compute_audition_result(stage_id)` (AUD-2, AUD-4): pass or fail by majority with the head judge breaking a split, points averaged, running ranks averaged; the head judge breaks ties.
 
