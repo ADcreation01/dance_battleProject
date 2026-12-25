@@ -160,9 +160,12 @@ Scheduled job deletes payment proofs 90 days after the event ends.
 ## 9. Environments and deployment
 
 - `local` (Supabase CLI in Docker), `staging` and `production` Supabase projects (free plan allows 2 active).
-- GitHub → Cloudflare Workers Builds deploys `main` to production and PR branches to preview URLs.
-- GitHub Actions: on PR run typecheck, lint, unit, e2e; on merge apply migrations with `supabase db push`.
-- Daily GitHub Actions cron pings `/api/health` (which runs one DB query) so the free project never pauses.
+- Sites are deployed by GitHub Actions, not Cloudflare Workers Builds; PR branches get no preview URL.
+  Full route and rules: [environments-and-releases.md](environments-and-releases.md).
+- CI (on every PR and on `main`): typecheck, lint, format check, unit, SQL/RLS and e2e tests, generated types, Worker size.
+- "Release to UAT" runs after CI passes on `main`: migrates the UAT (`staging`) database, then deploys its site.
+- "Release to production" is started by hand with a version tag and needs an approval: backup, migrate, deploy.
+- Daily GitHub Actions crons ping `/api/health` (which runs one DB query) so the free projects never pause, and back up the production database.
 
 ### Environment variables
 
