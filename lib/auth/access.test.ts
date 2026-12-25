@@ -8,6 +8,8 @@ import {
   safeNext,
   type EventTool,
   type Session,
+  currentView,
+  type RoleView,
 } from "./access";
 
 const session = (id: string): Session => findPreviewAccount(id)!.session;
@@ -73,6 +75,18 @@ describe("AUTH-2 role switcher", () => {
     expect(activeView("/judge/winter-clash")).toBe("judge");
     expect(activeView("/gate/winter-clash")).toBe("staff");
     expect(activeView("/dancer/tickets")).toBe("dancer");
+    expect(activeView("/mc/winter-clash")).toBe("staff");
+  });
+
+  it("LIVE-5 reads Organizer, not Audience, on show screens for the organizer team", () => {
+    const view = (id: string, label: string) => ({ id, label, hint: "", href: "/" });
+    const team = [view("dancer", "Audience"), view("organizer", "Organizer")] as RoleView[];
+    for (const path of ["/mc/e1", "/control/e1", "/gate/e1"]) {
+      expect(currentView(team, path, null)?.id).toBe("organizer");
+    }
+    const host = [view("dancer", "Audience"), view("staff", "Event staff")] as RoleView[];
+    expect(currentView(host, "/mc/e1", null)?.id).toBe("staff");
+    expect(currentView(team, "/events", null)?.id).toBe("dancer");
   });
 
   it("defaults the pill to Artist for an artist who never chose, and keeps a later choice", () => {

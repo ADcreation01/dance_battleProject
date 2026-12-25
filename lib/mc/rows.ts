@@ -1,6 +1,6 @@
 // LIVE-5: maps what the database returns into the MC page's input. Free of Supabase so it can be
 // tested with plain objects.
-import type { McArtist, McBattle, McInput, McSide, McStage } from "./run";
+import type { McArtist, McBattle, McInput, McScoring, McSide, McStage } from "./run";
 
 export type McCategoryRow = {
   id: string;
@@ -29,7 +29,7 @@ export type McBattleRow = {
   winner: string | null;
   walkover: boolean;
 };
-export type McRoundRow = { battle_id: string; result: string };
+export type McRoundRow = { battle_id: string; round?: number; result: string };
 export type McQueueRow = {
   entry_id: string;
   name: string | null;
@@ -52,7 +52,22 @@ export type McRaw = {
   queues: Readonly<Record<string, readonly McQueueRow[]>>;
   live: McLiveRow;
   progress: { votesIn: number; judges: number } | null;
+  scoring?: Readonly<Record<string, McScoring>>;
 };
+
+/** The answer of `stage_progress`, or null when it is not the shape we expect. */
+export function toScoring(value: unknown): McScoring | null {
+  if (!value || typeof value !== "object") return null;
+  const v = value as Record<string, unknown>;
+  const keys = ["judges", "judges_done", "sheets_in", "sheets_expected"] as const;
+  if (keys.some((k) => typeof v[k] !== "number")) return null;
+  return {
+    judges: v.judges as number,
+    judgesDone: v.judges_done as number,
+    sheetsIn: v.sheets_in as number,
+    sheetsExpected: v.sheets_expected as number,
+  };
+}
 
 /** Extension rounds after the planned rounds: 3 unless the category says otherwise, 0 to 9. */
 export function maxExtensionsOf(judging: unknown): number {
@@ -108,6 +123,8 @@ export function toMcInput(raw: McRaw): McInput {
       revealed: b.reveal,
       winnerId: b.winner,
       walkover: b.walkover,
+      roundResult: results.find((r) => r.round === b.current_round)?.result as
+        McBattle["roundResult"] | undefined,
       won: {
         a: results.filter((r) => r.result === "a").length,
         b: results.filter((r) => r.result === "b").length,
@@ -137,5 +154,6 @@ export function toMcInput(raw: McRaw): McInput {
       entryId: raw.live?.entry_id ?? null,
     },
     progress: raw.progress,
+    scoring: raw.scoring ?? {},
   };
 }

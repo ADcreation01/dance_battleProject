@@ -30,6 +30,8 @@ export type McBattle = {
   walkover: boolean;
   /** Rounds each side has won, for the result line of a finished battle. */
   won?: { a: number; b: number };
+  /** Who took the current round, once it is closed. */
+  roundResult?: "a" | "b" | "tie";
   /** Extension rounds allowed after the planned rounds (the category's `max_extensions`). */
   maxExtensions: number;
 };
@@ -38,6 +40,14 @@ export type McArtist = {
   entryId: string;
   name: string;
   status: "waiting" | "on_stage" | "done" | "absent";
+};
+
+/** How far the judges are with an open solo stage (`stage_progress`): counts, never scores. */
+export type McScoring = {
+  judges: number;
+  judgesDone: number;
+  sheetsIn: number;
+  sheetsExpected: number;
 };
 
 export type McLive = {
@@ -56,6 +66,8 @@ export type McInput = {
   live: McLive;
   /** Judges who have voted in the open round, and how many judges there are. */
   progress: { votesIn: number; judges: number } | null;
+  /** By stage id, for the solo stages that are open for scoring. */
+  scoring?: Readonly<Record<string, McScoring>>;
 };
 
 // ---------------------------------------------------------------------------------------------
@@ -109,7 +121,17 @@ function battleNow(b: McBattle, progress: McInput["progress"]): string {
     const votes = progress ? ` · ${progress.votesIn} of ${progress.judges} judges in` : "";
     return `Round ${b.round} of ${b.rounds}${votes}`;
   }
-  return `Round ${b.round} shown`;
+  return roundLine(b);
+}
+
+/** "Round 1 to Raze · score 1–0". The score reads in the same order as the two names above it. */
+function roundLine(b: McBattle): string {
+  if (!b.roundResult) return `Round ${b.round} shown`;
+  const who =
+    b.roundResult === "tie"
+      ? `Round ${b.round} is level`
+      : `Round ${b.round} to ${b.roundResult === "a" ? b.a.name : b.b.name}`;
+  return b.won ? `${who} · score ${b.won.a}–${b.won.b}` : who;
 }
 
 /** Stages in the order the show runs them: the event setup's category order, then stage order. */
@@ -159,11 +181,13 @@ export function buildRun(input: McInput): RunSection[] {
         detail:
           a.status === "on_stage"
             ? "On stage"
-            : a.status === "done"
-              ? "Done"
-              : a.status === "absent"
-                ? "Absent"
-                : "Waiting",
+            : a.status === "absent"
+              ? "Absent"
+              : a.status === "done" || (stage.mode === "solo" && stageDone)
+                ? "Done"
+                : stage.mode === "solo" && stage.status === "live"
+                  ? "Being scored"
+                  : "Waiting",
         // A solo stage is scored on the judges' phones in any order, so it has no per-artist state.
         status:
           stageDone && stage.mode === "solo"
@@ -217,6 +241,49 @@ export function buildRun(input: McInput): RunSection[] {
 }
 
 // ---------------------------------------------------------------------------------------------
+// The "On now" card
+// ---------------------------------------------------------------------------------------------
+
+export type OnNow = { heading: string; title: string; detail: string };
+
+/** Where the judges are with an open solo stage, in words. */
+export function scoringLine(p: McScoring | undefined): string {
+  if (!p) return "Judges score on their phones.";
+  if (p.judges === 0) return "This event has no judge yet.";
+  if (p.sheetsExpected === 0) return "Nobody is entered to score.";
+  if (p.judgesDone >= p.judges) {
+    return p.judges === 1
+      ? "The judge has scored everyone."
+      : `All ${p.judges} judges have scored.`;
+  }
+  return `${p.judgesDone} of ${p.judges} judges finished · ${p.sheetsIn} of ${p.sheetsExpected} score sheets in.`;
+}
+
+/** What the card at the top says, from the list and what the database knows. */
+export function onNow(input: McInput, run: readonly RunSection[]): OnNow {
+  const section = run.find((s) => s.status === "now");
+  if (section) {
+    const heading = `On now · ${section.title}`;
+    const row = section.rows.find((r) => r.status === "now");
+    if (row) return { heading, title: row.title, detail: row.detail };
+    const open = input.stages.find((s) => s.id === section.stageId);
+    // A solo stage has no one artist "on": while it is open, the judges are scoring all of them.
+    if (open?.mode === "solo" && open.status === "live") {
+      return { heading, title: "Scoring is open", detail: scoringLine(input.scoring?.[open.id]) };
+    }
+    return { heading, title: "Between items", detail: "Open and waiting for the next one." };
+  }
+  const heading = "On now";
+  if (run.length > 0 && run.every((s) => s.status === "done")) {
+    return { heading, title: "Show finished", detail: "Everything on the run of show is done." };
+  }
+  if (run.some((s) => s.status === "done" || s.rows.some((r) => r.status === "done"))) {
+    return { heading, title: "Between items", detail: "The next one has not started yet." };
+  }
+  return { heading, title: "Nothing yet", detail: "The show has not started." };
+}
+
+// ---------------------------------------------------------------------------------------------
 // The button
 // ---------------------------------------------------------------------------------------------
 
@@ -233,8 +300,8 @@ export type McStep =
   | { rpc: "mark_absent"; entry: string };
 
 export type McMove =
-  /** Run the steps, in order, after the 3 s undo bar. */
-  | { kind: "go"; label: string; hint: string; steps: McStep[] }
+  /** Run the steps, in order, after the 3 s undo bar. `undo` is what that bar says will happen. */
+  | { kind: "go"; label: string; hint: string; undo: string; steps: McStep[] }
   /** The show cannot move yet. `reveal` is the way out when a judge has left. */
   | { kind: "wait"; label: string; hint: string; reveal?: McStep[] }
   /** Only a person can say who won: the extension rounds are used up. */
@@ -309,6 +376,11 @@ export function nextMove(input: McInput): McMove {
     const t = thenTarget(finishing);
     return t ? `Then: ${t.label}.` : "That is the end of the show.";
   };
+  /** "Close scoring, then start Mia": a move that finishes one thing may also start the next. */
+  const andThen = (finishing: string, what: string) => {
+    const t = thenTarget(finishing);
+    return t ? `${what}, then ${t.label.charAt(0).toLowerCase()}${t.label.slice(1)}` : what;
+  };
 
   // 1. A battle is on.
   if (onBattle && onBattle.status === "live") {
@@ -337,6 +409,7 @@ export function nextMove(input: McInput): McMove {
       kind: "go",
       label: extra ? "Extension round" : "Next round",
       hint: extra ? "The judges were level." : `Round ${onBattle.round + 1} of ${onBattle.rounds}.`,
+      undo: extra ? "Starting an extension round" : `Starting round ${onBattle.round + 1}`,
       steps: [{ rpc: "next_round", battle: onBattle.id }],
     };
   }
@@ -354,12 +427,14 @@ export function nextMove(input: McInput): McMove {
         kind: "go",
         label: onStage ? "Done, next artist" : "Call first artist",
         hint: `Up next: ${waiting.name}.`,
+        undo: `Calling ${waiting.name}`,
         steps: [{ rpc: "call_next_audition", stage: open.id }],
       };
     }
     return {
       kind: "go",
       label: "Finish audition",
+      undo: andThen(open.id, "Finish audition"),
       hint: `${onStage ? `${onStage.name} is the last artist. ` : ""}${after(open.id)}`,
       steps: then(
         open.id,
@@ -373,7 +448,8 @@ export function nextMove(input: McInput): McMove {
     return {
       kind: "go",
       label: "Close scoring",
-      hint: `Judges score on their phones. ${after(open.id)}`,
+      undo: andThen(open.id, "Close scoring"),
+      hint: `${scoringLine(input.scoring?.[open.id])} ${after(open.id)}`,
       steps: then(open.id, [close(open.id)]),
     };
   }
@@ -384,6 +460,7 @@ export function nextMove(input: McInput): McMove {
     return {
       kind: "go",
       label: "Go next",
+      undo: target.label,
       hint: `${decided ? `${decided}. ` : ""}${target.label}.`,
       steps: target.steps,
     };
